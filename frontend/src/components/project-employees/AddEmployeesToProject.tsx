@@ -22,6 +22,8 @@ import { projectEmployeeService } from "@/services/api/project-employee.service"
 import { useCurrentPayRate } from "@/hooks/api/usePayRates";
 import { extractPositionsFromPayrates, DEFAULT_POSITION } from "@/types/api/payrate.types";
 import { useProjectModals } from "@/hooks/useModalNavigation";
+import { SearchBar } from "@/components/shared/SearchBar";
+import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
 
 interface AddEmployeesToProjectProps {
@@ -52,6 +54,10 @@ export function AddEmployeesToProject({
   const [recentlyAddedIds, setRecentlyAddedIds] = useState<Set<number>>(new Set());
   const [employeePositions, setEmployeePositions] = useState<Map<number, string>>(new Map());
   const [sorting, setSorting] = useState<SortingState>([]);
+  // Server-side search over the whole employee pool (PAYSUB-52): the modal
+  // previously offered no way to find one employee among ~1.700 rows.
+  const [searchTerm, setSearchTerm] = useState("");
+  const debouncedSearch = useDebounce(searchTerm, 500);
 
   const { sortBy, sortOrder } = useMemo(() => {
     if (sorting.length === 0) return { sortBy: undefined, sortOrder: undefined as 'desc' | 'asc' | undefined };
@@ -69,6 +75,7 @@ export function AddEmployeesToProject({
     pageSize: 50,
     sortBy,
     sortOrder,
+    search: debouncedSearch.trim() || undefined,
   });
 
   const { mutateAsync: assignSingle, isPending: isAssigning } = useAssignEmployeeToProject();
@@ -327,15 +334,28 @@ export function AddEmployeesToProject({
     <div className="h-full flex flex-col">
       {/* Employee List */}
       <div className="flex-1 overflow-hidden p-6">
+        {/* Search over the whole pool, not just the current page (PAYSUB-52). */}
+        <div className="pb-3">
+          <SearchBar
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            placeholder="Tìm theo tên, CCCD hoặc mã nhân viên"
+            className="w-full sm:max-w-xs"
+          />
+        </div>
         {availableEmployees.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 space-y-4 p-6">
             <div className="p-4 rounded-full bg-muted/50">
               <Users className="w-8 h-8 text-muted-foreground" />
             </div>
             <div className="text-center space-y-2">
-              <h3 className="typography-title-large">Không có nhân viên khả dụng</h3>
+              <h3 className="typography-title-large">
+                {debouncedSearch.trim() ? "Không tìm thấy nhân viên" : "Không có nhân viên khả dụng"}
+              </h3>
               <p className="typography-body-medium text-muted-foreground max-w-sm">
-                Tất cả nhân viên đã được giao vào dự án này.
+                {debouncedSearch.trim()
+                  ? `Không có kết quả nào cho "${debouncedSearch.trim()}"`
+                  : "Tất cả nhân viên đã được giao vào dự án này."}
               </p>
             </div>
           </div>

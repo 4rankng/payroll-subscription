@@ -6,11 +6,16 @@ import type { ProjectEmployeeAssignment } from "@/types/api/project-employee.typ
 import type { Project } from "@/types/api/project.types";
 
 const updateAssignmentMock = vi.fn();
+const changeScheduleMock = vi.fn();
 const toastMock = vi.fn();
 
 vi.mock("@/hooks/api/useProjectEmployees", () => ({
   useUpdateEmployeeProjectAssignment: () => ({
     mutateAsync: updateAssignmentMock,
+    isPending: false,
+  }),
+  useChangePaymentSchedule: () => ({
+    mutateAsync: changeScheduleMock,
     isPending: false,
   }),
 }));
@@ -116,6 +121,8 @@ describe("ProjectEmployeesList — Sửa assignment", () => {
   beforeEach(() => {
     updateAssignmentMock.mockReset();
     updateAssignmentMock.mockResolvedValue({});
+    changeScheduleMock.mockReset();
+    changeScheduleMock.mockResolvedValue({});
     toastMock.mockReset();
     mockManagement();
   });
@@ -136,7 +143,7 @@ describe("ProjectEmployeesList — Sửa assignment", () => {
     render(<ProjectEmployeesList project={project} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Sửa" }));
-    fireEvent.change(screen.getByRole("combobox"), {
+    fireEvent.change(screen.getAllByRole("combobox")[0], {
       target: { value: "công nhân" },
     });
     fireEvent.change(screen.getByDisplayValue("2026-01-05"), {
@@ -157,6 +164,36 @@ describe("ProjectEmployeesList — Sửa assignment", () => {
     await waitFor(() => {
       expect(toastMock).toHaveBeenCalled();
     });
+  });
+
+  it("saves a payment cycle change through the schedule mutation", async () => {
+    render(<ProjectEmployeesList project={project} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sửa" }));
+    fireEvent.change(screen.getAllByRole("combobox")[1], {
+      target: { value: "monthly" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+
+    expect(updateAssignmentMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(changeScheduleMock).toHaveBeenCalledWith({
+        assignmentId: 3,
+        data: { new_schedule: "monthly" },
+      });
+    });
+  });
+
+  it("leaves the payment cycle alone when it is unchanged", async () => {
+    render(<ProjectEmployeesList project={project} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sửa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+
+    await waitFor(() => {
+      expect(toastMock).toHaveBeenCalled();
+    });
+    expect(changeScheduleMock).not.toHaveBeenCalled();
   });
 
   it("lists the payrate positions plus the assignment's current position", () => {

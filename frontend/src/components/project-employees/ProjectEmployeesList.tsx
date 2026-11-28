@@ -20,14 +20,14 @@ import {
 } from "@/components/ui/select";
 import { Unlink, User, Calendar, ChevronLeft, ChevronRight, Pencil, Clock } from "lucide-react";
 import { Project } from "@/types/api/project.types";
-import { ProjectEmployeeAssignment, ProjectEmployeeListParams } from "@/types/api/project-employee.types";
+import { ProjectEmployeeAssignment, ProjectEmployeeListParams, VIETNAMESE_ASSIGNMENT_LABELS } from "@/types/api/project-employee.types";
 import { FilterPill } from "@/components/shared/FilterPill";
 import { SearchBar } from "@/components/shared/SearchBar";
 import { canPartnerManageProject } from "@/lib/permissions";
 import { formatPositionLabel } from "@/components/projects/details/shift-pay-summary";
 import { cn } from "@/lib/utils";
 import { useProjectEmployeeManagement } from "@/hooks/business/useProjectEmployeeManagement";
-import { useUpdateEmployeeProjectAssignment } from "@/hooks/api/useProjectEmployees";
+import { useUpdateEmployeeProjectAssignment, useChangePaymentSchedule } from "@/hooks/api/useProjectEmployees";
 import { useCurrentPayRate } from "@/hooks/api/usePayRates";
 import { extractPositionsFromPayrates } from "@/types/api/payrate.types";
 import { toast } from "@/components/ui/sonner";
@@ -55,6 +55,7 @@ export function ProjectEmployeesList({
   const [editingAssignment, setEditingAssignment] = useState<ProjectEmployeeAssignment | null>(null);
   const [editPosition, setEditPosition] = useState<string>("");
   const [editStartDate, setEditStartDate] = useState<string>("");
+  const [editSchedule, setEditSchedule] = useState<NonNullable<ProjectEmployeeAssignment["payment_schedule"]>>("weekly");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(20);
   const [checkInFilter, setCheckInFilter] = useState<string>("all");
@@ -94,6 +95,9 @@ export function ProjectEmployeesList({
   // Assignment edit (PUT /employees/:id/projects): position + start date.
   const { mutateAsync: updateAssignment, isPending: isUpdatingAssignment } =
     useUpdateEmployeeProjectAssignment();
+  // Payment cycle changes go through their own in-place mutation (PAYSUB-52).
+  const { mutateAsync: changeSchedule, isPending: isChangingSchedule } =
+    useChangePaymentSchedule();
 
   // Positions come from the project's current payrate, same source as the
   // Thêm (assign) flow, so a re-position lands on a rate the payroll knows.
@@ -160,12 +164,14 @@ export function ProjectEmployeesList({
     setEditPosition(assignment.position || "");
     // Backend expects plain yyyy-MM-dd.
     setEditStartDate((assignment.start_date || "").slice(0, 10));
+    setEditSchedule(assignment.payment_schedule ?? "weekly");
   }, []);
 
   const closeEditDialog = useCallback(() => {
     setEditingAssignment(null);
     setEditPosition("");
     setEditStartDate("");
+    setEditSchedule("weekly");
   }, []);
 
   const handleSaveEdit = useCallback(async () => {
@@ -186,6 +192,13 @@ export function ProjectEmployeesList({
         },
       });
 
+      if (editSchedule !== (assignment.payment_schedule ?? "weekly")) {
+        await changeSchedule({
+          assignmentId: assignment.id,
+          data: { new_schedule: editSchedule },
+        });
+      }
+
       toast({
         title: "Cập nhật phân công thành công",
         description: `Đã cập nhật phân công của ${
@@ -198,7 +211,7 @@ export function ProjectEmployeesList({
       // Error toast comes from the API layer; keep the dialog open to retry.
       console.error("Failed to update assignment:", error);
     }
-  }, [editingAssignment, editPosition, editStartDate, project.id, project.name, updateAssignment, closeEditDialog]);
+  }, [editingAssignment, editPosition, editStartDate, editSchedule, project.id, project.name, updateAssignment, changeSchedule, closeEditDialog]);
 
   // Reset to page 1 when filter changes
   const handleCheckInFilterChange = useCallback((value: string) => {
@@ -573,6 +586,24 @@ export function ProjectEmployeesList({
                 Ngày bắt đầu áp dụng phân công này
               </p>
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-schedule" className="text-sm font-medium">
+                Chu kỳ thanh toán
+              </Label>
+              <Select value={editSchedule} onValueChange={(value) => setEditSchedule(value as NonNullable<ProjectEmployeeAssignment["payment_schedule"]>)}>
+                <SelectTrigger id="edit-schedule" className="h-11 w-full">
+                  <SelectValue placeholder="Chọn chu kỳ thanh toán" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(VIETNAMESE_ASSIGNMENT_LABELS.payment_schedule).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <DialogFooter className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -588,7 +619,7 @@ export function ProjectEmployeesList({
             <Button
               type="button"
               onClick={handleSaveEdit}
-              disabled={isUpdatingAssignment || !editPosition.trim()}
+              disabled={isUpdatingAssignment || isChangingSchedule || !editPosition.trim()}
               className="min-h-11"
             >
               {isUpdatingAssignment ? "Đang lưu..." : "Lưu thay đổi"}
