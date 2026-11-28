@@ -116,7 +116,7 @@ export interface UpdateProjectData {
   start_date?: string;
   /** @deprecated backend no longer returns these */
   end_date?: string;
-  status?: "draft" | "active" | "completed" | "cancelled";
+  status?: "draft" | "active" | "paused" | "completed" | "cancelled";
   is_weekly?: boolean;
   is_monthly?: boolean;
   salary_period_from?: number | null;

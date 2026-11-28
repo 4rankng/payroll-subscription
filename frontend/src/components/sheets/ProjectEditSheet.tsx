@@ -150,6 +150,7 @@ function ProjectEditSheet({
         code: formData.code,
         description: formData.description,
         client_name: formData.client_name,
+        status: formData.status,
         is_weekly: formData.is_weekly,
         is_monthly: formData.is_monthly,
         salary_period_from: formData.salary_period_from,

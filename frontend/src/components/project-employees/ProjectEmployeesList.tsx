@@ -11,7 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Unlink, User, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Unlink, User, Calendar, ChevronLeft, ChevronRight, Pencil, Clock } from "lucide-react";
 import { Project } from "@/types/api/project.types";
 import { ProjectEmployeeAssignment, ProjectEmployeeListParams } from "@/types/api/project-employee.types";
 import { FilterPill } from "@/components/shared/FilterPill";
@@ -20,6 +27,10 @@ import { canPartnerManageProject } from "@/lib/permissions";
 import { formatPositionLabel } from "@/components/projects/details/shift-pay-summary";
 import { cn } from "@/lib/utils";
 import { useProjectEmployeeManagement } from "@/hooks/business/useProjectEmployeeManagement";
+import { useUpdateEmployeeProjectAssignment } from "@/hooks/api/useProjectEmployees";
+import { useCurrentPayRate } from "@/hooks/api/usePayRates";
+import { extractPositionsFromPayrates } from "@/types/api/payrate.types";
+import { toast } from "@/components/ui/sonner";
 import { CheckInToggle } from "./CheckInToggle";
 
 interface ProjectEmployeesListProps {
@@ -41,6 +52,9 @@ export function ProjectEmployeesList({
   const [selectedEmployeeToRemove, setSelectedEmployeeToRemove] =
     useState<ProjectEmployeeAssignment | null>(null);
   const [lastDate, setLastDate] = useState<string>("");
+  const [editingAssignment, setEditingAssignment] = useState<ProjectEmployeeAssignment | null>(null);
+  const [editPosition, setEditPosition] = useState<string>("");
+  const [editStartDate, setEditStartDate] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(20);
   const [checkInFilter, setCheckInFilter] = useState<string>("all");
@@ -76,6 +90,27 @@ export function ProjectEmployeesList({
     params: apiParams,
     onEmployeeRemoved,
   });
+
+  // Assignment edit (PUT /employees/:id/projects): position + start date.
+  const { mutateAsync: updateAssignment, isPending: isUpdatingAssignment } =
+    useUpdateEmployeeProjectAssignment();
+
+  // Positions come from the project's current payrate, same source as the
+  // Thêm (assign) flow, so a re-position lands on a rate the payroll knows.
+  const { data: payrateData } = useCurrentPayRate(project.id);
+  const payratePositions = useMemo(
+    () => (payrateData?.rates ? extractPositionsFromPayrates(payrateData) : []),
+    [payrateData],
+  );
+  // Keep the assignment's current position selectable even if the payrate no
+  // longer lists it — saving without touching position must stay lossless.
+  const editPositionOptions = useMemo(() => {
+    if (!editingAssignment) return payratePositions;
+    const current = editingAssignment.position;
+    return current && !payratePositions.includes(current)
+      ? [current, ...payratePositions]
+      : payratePositions;
+  }, [payratePositions, editingAssignment]);
 
   // Notify parent of total count
   useEffect(() => {
@@ -119,6 +154,51 @@ export function ProjectEmployeesList({
     setSelectedEmployeeToRemove(null);
     setLastDate("");
   }, []);
+
+  const openEditDialog = useCallback((assignment: ProjectEmployeeAssignment) => {
+    setEditingAssignment(assignment);
+    setEditPosition(assignment.position || "");
+    // Backend expects plain yyyy-MM-dd.
+    setEditStartDate((assignment.start_date || "").slice(0, 10));
+  }, []);
+
+  const closeEditDialog = useCallback(() => {
+    setEditingAssignment(null);
+    setEditPosition("");
+    setEditStartDate("");
+  }, []);
+
+  const handleSaveEdit = useCallback(async () => {
+    const assignment = editingAssignment;
+    if (!assignment || !editPosition.trim()) return;
+
+    try {
+      await updateAssignment({
+        employeeId: assignment.employee_id,
+        data: {
+          project_id: project.id,
+          // Explicit assignment id: an employee may hold several historical
+          // assignments for the same project; the pair lookup would otherwise
+          // pick the oldest row.
+          assignment_id: assignment.id,
+          position: editPosition.trim(),
+          start_date: editStartDate || undefined,
+        },
+      });
+
+      toast({
+        title: "Cập nhật phân công thành công",
+        description: `Đã cập nhật phân công của ${
+          assignment.employee_name || assignment.employee_code
+        } trong dự án ${project.name}`,
+      });
+
+      closeEditDialog();
+    } catch (error) {
+      // Error toast comes from the API layer; keep the dialog open to retry.
+      console.error("Failed to update assignment:", error);
+    }
+  }, [editingAssignment, editPosition, editStartDate, project.id, project.name, updateAssignment, closeEditDialog]);
 
   // Reset to page 1 when filter changes
   const handleCheckInFilterChange = useCallback((value: string) => {
@@ -241,7 +321,7 @@ export function ProjectEmployeesList({
               <tbody className="divide-y divide-border/40">
                 {employees.map((employee) => {
                   const state = assignmentStatePill(employee);
-                  const removable =
+                  const manageable =
                     canRemoveEmployees &&
                     (employee.meta.canRemove || employee.meta.canCancel);
                   return (
@@ -277,7 +357,19 @@ export function ProjectEmployeesList({
                               disabled={project.status !== "active"}
                             />
                           )}
-                          {removable ? (
+                          {manageable ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="min-h-11 sm:h-7 sm:min-h-0 px-2 text-[11px] font-semibold text-primary hover:bg-primary/10 hover:text-primary"
+                              onClick={() => openEditDialog(employee)}
+                              disabled={isUpdatingAssignment}
+                            >
+                              <Pencil className="h-3 w-3" aria-hidden="true" />
+                              Sửa
+                            </Button>
+                          ) : null}
+                          {manageable ? (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -411,6 +503,95 @@ export function ProjectEmployeesList({
               {removingId === selectedEmployeeToRemove?.id
                 ? "Đang gỡ..."
                 : "Gỡ khỏi dự án"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Assignment Dialog — PUT /employees/:id/projects (position + start date) */}
+      <Dialog
+        open={!!editingAssignment}
+        onOpenChange={(open) => {
+          if (!open) closeEditDialog();
+        }}
+      >
+        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Pencil className="h-5 w-5" />
+              Sửa phân công
+            </DialogTitle>
+            <DialogDescription>
+              Cập nhật phân công của{" "}
+              <strong>
+                {editingAssignment?.employee_name ||
+                  editingAssignment?.employee_code ||
+                  "nhân viên này"}
+              </strong>{" "}
+              trong dự án <strong>{project.name}</strong>
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-position" className="text-sm font-medium">
+                Vị trí *
+              </Label>
+              <Select value={editPosition} onValueChange={setEditPosition}>
+                <SelectTrigger id="edit-position" className="h-11 w-full">
+                  <SelectValue placeholder="Chọn vị trí" />
+                </SelectTrigger>
+                <SelectContent>
+                  {editPositionOptions.map((position) => (
+                    <SelectItem key={position} value={position}>
+                      {position}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Vị trí lấy từ bảng lương hiện tại của dự án
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="edit-start-date"
+                className="text-sm font-medium flex items-center gap-2"
+              >
+                <Clock className="h-4 w-4" />
+                Ngày bắt đầu
+              </Label>
+              <Input
+                id="edit-start-date"
+                type="date"
+                value={editStartDate}
+                onChange={(e) => setEditStartDate(e.target.value)}
+                className="h-11 w-full"
+              />
+              <p className="text-xs text-muted-foreground">
+                Ngày bắt đầu áp dụng phân công này
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={closeEditDialog}
+              disabled={isUpdatingAssignment}
+              className="min-h-11"
+            >
+              Đóng
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSaveEdit}
+              disabled={isUpdatingAssignment || !editPosition.trim()}
+              className="min-h-11"
+            >
+              {isUpdatingAssignment ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>
           </DialogFooter>
         </DialogContent>
