@@ -23,9 +23,6 @@ export type { GroupedStatCardProps, StatItem } from './GroupedStatCard';
 export { InlineAlert } from './InlineAlert';
 export type { InlineAlertProps, AlertSeverity } from './InlineAlert';
 
-export { InlineStatStrip } from './InlineStatStrip';
-export type { InlineStatStripProps, InlineStatItem } from './InlineStatStrip';
-
 // ── Mobile primitives — single import path for admin mobile chrome ──────────
 export { MobilePageShell, MobileSurface } from './MobilePageShell';
 

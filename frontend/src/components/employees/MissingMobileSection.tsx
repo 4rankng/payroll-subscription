@@ -1,10 +1,11 @@
 import { useState, useCallback } from 'react';
 import type { KeyboardEvent } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Phone } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Download, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { ImportMobilesModal } from '@/components/modals/ImportMobilesModal';
+import { getXLSX } from '@/lib/xlsx-loader';
 import { useMissingMobile, useDuplicateMobiles } from '@/hooks/employees/useMissingMobile';
 import { useIsMobile } from '@/hooks/useBreakpoint';
 import { canPartnerManageProject } from '@/lib/permissions';
@@ -71,6 +72,32 @@ function makeRowProps(
 
 const CLICKABLE_ROW_CLASS =
   'cursor-pointer transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600';
+
+/** Excel text mirror of the ProjectCell display: code name [schedule] [• position]. */
+function projectText(projects: CurrentProject[]): string {
+  if (!projects?.length) return 'Chưa có dự án';
+  return projects
+    .map((p) =>
+      [
+        p.code,
+        p.name,
+        p.payment_schedule ? (SCHEDULE_LABEL[p.payment_schedule] ?? p.payment_schedule) : '',
+        p.position ? `• ${p.position}` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    )
+    .join('; ');
+}
+
+/** Excel text mirror of the CoHolders display: named co-holders + hidden count. */
+function coHolderText(group: DuplicateMobileGroup, member: DuplicateMobileMember): string {
+  const others = group.employees.filter((e) => e.id !== member.id);
+  const parts: string[] = [];
+  if (others.length > 0) parts.push(`Dùng chung với: ${others.map((e) => e.fullname).join(', ')}`);
+  if (group.hidden_count > 0) parts.push(`${group.hidden_count} nhân viên ngoài phạm vi`);
+  return parts.join(' — ');
+}
 
 /**
  * Who else holds this number. In-scope co-holders are named because the
@@ -147,6 +174,42 @@ export const MissingMobileSection = ({
   } = useDuplicateMobiles();
 
   const toggle = useCallback(() => setIsExpanded(v => !v), []);
+
+  // Excel exports mirror the rows on screen exactly (same order, same
+  // project/co-holder text), so the workbook is auditable against the UI.
+  const exportMissing = useCallback(async () => {
+    const XLSX = await getXLSX();
+    const rows: (string | number)[][] = [
+      ['STT', 'Họ và tên', 'CCCD', 'Dự án hiện tại'],
+      ...missingEmployees.map((employee, index) => [
+        index + 1,
+        employee.fullname,
+        employee.cccd,
+        projectText(employee.current_projects),
+      ]),
+    ];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), 'Thiếu SĐT');
+    XLSX.writeFile(workbook, 'danh-sach-thieu-sdt.xlsx');
+  }, [missingEmployees]);
+
+  const exportDuplicates = useCallback(async () => {
+    const XLSX = await getXLSX();
+    const rows: (string | number)[][] = [
+      ['STT', 'Họ và tên', 'Số điện thoại', 'Dùng chung với'],
+      ...groups.flatMap((group) =>
+        group.employees.map((member, index) => [
+          index + 1,
+          member.fullname,
+          group.mobile,
+          coHolderText(group, member),
+        ]),
+      ),
+    ];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), 'Trùng SĐT');
+    XLSX.writeFile(workbook, 'danh-sach-trung-sdt.xlsx');
+  }, [groups]);
 
   // "No dead card" rule: while loading
   // or when both lists are clean the section renders nothing at all — a
@@ -256,9 +319,20 @@ export const MissingMobileSection = ({
         <div id="missing-mobile-list" className="border-t border-amber-200">
           {missingEmployees.length > 0 && activeTab !== 'duplicate' && (
             <div>
-              <h3 className="px-3 pt-2.5 text-xs font-semibold uppercase tracking-wide text-amber-900 sm:px-4">
-                Thiếu số điện thoại
-              </h3>
+              <div className="flex items-center justify-between gap-2 px-3 pt-2.5 sm:px-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+                  Thiếu số điện thoại
+                </h3>
+                <button
+                  type="button"
+                  onClick={exportMissing}
+                  aria-label="Xuất Excel danh sách thiếu số điện thoại"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded px-1 py-0.5 text-xs font-semibold text-amber-700 underline-offset-2 outline-amber-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 sm:min-h-[28px]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Xuất Excel
+                </button>
+              </div>
               {/* Phones get a card list; the table is a desktop-density view.
                   Chosen in JS rather than by CSS so only one variant exists in
                   the DOM. */}
@@ -363,9 +437,20 @@ export const MissingMobileSection = ({
 
           {groups.length > 0 && activeTab !== 'missing' && (
             <div>
-              <h3 className="px-3 pt-2.5 text-xs font-semibold uppercase tracking-wide text-rose-900 sm:px-4">
-                Số điện thoại trùng
-              </h3>
+              <div className="flex items-center justify-between gap-2 px-3 pt-2.5 sm:px-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-rose-900">
+                  Số điện thoại trùng
+                </h3>
+                <button
+                  type="button"
+                  onClick={exportDuplicates}
+                  aria-label="Xuất Excel danh sách số điện thoại trùng"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded px-1 py-0.5 text-xs font-semibold text-rose-700 underline-offset-2 outline-rose-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 sm:min-h-[28px]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Xuất Excel
+                </button>
+              </div>
               <div role="region" aria-label="Danh sách số điện thoại trùng">
                 {/* One block per collision group: the shared number leads, its
                     members sit beneath — the partner must see WHICH number to

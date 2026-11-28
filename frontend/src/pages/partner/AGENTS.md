@@ -47,7 +47,7 @@ Page-level route components for the Partner role. Partners have a scoped view: t
 
 ### Internal
 - `../../components/partner-dashboard/` for dashboard components (PartnerEmployeeListSheet, PartnerWorkforceOverviewCard)
-- `../../components/shared/` for primitives (PageHeader, InlineStatStrip, FilterPill, SearchBar, EmptyState, etc.)
+- `../../components/shared/` for primitives (PageHeader, FilterPill, SearchBar, EmptyState, etc.)
 - `../../components/ui/responsive-table` for tabular data
 - `../../hooks/` for partner-scoped data hooks
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,8 +8,30 @@ import {
 } from '@/hooks/employees/useMissingMobile';
 import { useIsMobile } from '@/hooks/useBreakpoint';
 import { canPartnerManageProject } from '@/lib/permissions';
+import { VIETNAMESE_EMPLOYEE_LABELS } from '@/types/api/employee.types';
 import type { Employee, DuplicateMobileGroup } from '@/types/api/employee.types';
 import { MissingMobileSection } from './MissingMobileSection';
+
+const { xlsxMocks } = vi.hoisted(() => ({
+  xlsxMocks: {
+    aoa: [] as unknown[][],
+    writeFile: vi.fn(),
+  },
+}));
+
+vi.mock('@/lib/xlsx-loader', () => ({
+  getXLSX: async () => ({
+    utils: {
+      book_new: () => ({}),
+      aoa_to_sheet: (rows: unknown[][]) => {
+        xlsxMocks.aoa = rows;
+        return {};
+      },
+      book_append_sheet: vi.fn(),
+    },
+    writeFile: xlsxMocks.writeFile,
+  }),
+}));
 
 vi.mock('@/hooks/employees/useMissingMobile', () => ({
   useMissingMobile: vi.fn(),
@@ -79,6 +101,8 @@ describe('MissingMobileSection', () => {
       refetch: vi.fn(),
     });
     vi.mocked(useIsMobile).mockReturnValue(false);
+    xlsxMocks.aoa = [];
+    xlsxMocks.writeFile.mockClear();
   });
 
   it('renders nothing while loading (no dead card)', () => {
@@ -292,5 +316,82 @@ describe('MissingMobileSection', () => {
     expect(
       screen.getByRole('region', { name: 'Danh sách số điện thoại trùng' }),
     ).toBeInTheDocument();
+  });
+
+  it('exports the missing-mobile list to Excel with rows matching the display (PAYSUB-46)', async () => {
+    const scheduleKey = Object.keys(VIETNAMESE_EMPLOYEE_LABELS.schedule)[0];
+    const scheduleLabel = VIETNAMESE_EMPLOYEE_LABELS.schedule[scheduleKey];
+    vi.mocked(useMissingMobile).mockReturnValue({
+      employees: [
+        {
+          id: 1,
+          fullname: 'Nguyễn Thị Không SĐT',
+          cccd: '001',
+          mobile: '',
+          current_projects: [
+            {
+              code: 'LGD',
+              name: 'Nhân viên sản xuất',
+              payment_schedule: scheduleKey,
+              position: 'Phổ thông',
+            },
+          ],
+        },
+        {
+          id: 2,
+          fullname: 'Trần Văn Chưa Có SĐT',
+          cccd: '002',
+          mobile: '',
+          current_projects: [],
+        },
+      ] as Employee[],
+      totalCount: 2,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter><MissingMobileSection /></MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Xem danh sách' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Xuất Excel danh sách thiếu số điện thoại' }),
+    );
+
+    await waitFor(() => expect(xlsxMocks.writeFile).toHaveBeenCalled());
+    expect(xlsxMocks.writeFile).toHaveBeenCalledWith(
+      expect.anything(),
+      'danh-sach-thieu-sdt.xlsx',
+    );
+    expect(xlsxMocks.aoa).toEqual([
+      ['STT', 'Họ và tên', 'CCCD', 'Dự án hiện tại'],
+      [1, 'Nguyễn Thị Không SĐT', '001', `LGD Nhân viên sản xuất ${scheduleLabel} • Phổ thông`],
+      [2, 'Trần Văn Chưa Có SĐT', '002', 'Chưa có dự án'],
+    ]);
+  });
+
+  it('exports the duplicate-mobile list to Excel with rows matching the display (PAYSUB-46)', async () => {
+    render(
+      <MemoryRouter><MissingMobileSection /></MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Xem danh sách' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Xuất Excel danh sách số điện thoại trùng' }),
+    );
+
+    await waitFor(() => expect(xlsxMocks.writeFile).toHaveBeenCalled());
+    expect(xlsxMocks.writeFile).toHaveBeenCalledWith(
+      expect.anything(),
+      'danh-sach-trung-sdt.xlsx',
+    );
+    // Same rows the tables render: per-group STT, shared number, and the
+    // co-holder text including the out-of-scope holder count.
+    expect(xlsxMocks.aoa).toEqual([
+      ['STT', 'Họ và tên', 'Số điện thoại', 'Dùng chung với'],
+      [1, 'Lê Văn Trùng Một', '0912345678', 'Dùng chung với: Lê Văn Trùng Hai — 2 nhân viên ngoài phạm vi'],
+      [2, 'Lê Văn Trùng Hai', '0912345678', 'Dùng chung với: Lê Văn Trùng Một — 2 nhân viên ngoài phạm vi'],
+      [1, 'Phạm Thị Năm', '0987654321', '1 nhân viên ngoài phạm vi'],
+    ]);
   });
 });

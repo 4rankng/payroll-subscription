@@ -10,10 +10,9 @@ import {
   AdminSectionCard,
   AdminFilterRow,
 } from "@/components/shared/AdminPageFrame";
-import { InlineStatStrip } from "@/components/shared/InlineStatStrip";
-import { useEmployeeStatsConfig } from "@/hooks/useEmployeeStatsConfig";
 import { EmployeeFiltersBar } from "@/components/employees/EmployeeFiltersBar";
 import { EmployeePageHeader } from "@/components/employees/EmployeePageHeader";
+import { MissingMobileSection } from "@/components/employees/MissingMobileSection";
 import { EmployeeListContent } from "@/components/employees/EmployeeListContent";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
 import { MODAL_IDS } from "@/constants/modalRegistry";
@@ -55,12 +54,6 @@ const EmployeesPage = () => {
     EMPLOYEE_SORT_FIELD_MAP,
   );
 
-  const employeeStats = useEmployeeStatsConfig({
-    formatCurrency,
-    currentFilters,
-    updateFilters,
-    clearFilters,
-  });
   const { exportEmployees, isExporting } = useEmployeeExport();
   const { data: projectsData } = useAssignableProjects();
   const [exportModalOpen, setExportModalOpen] = useState(false);
@@ -207,15 +200,9 @@ const EmployeesPage = () => {
           />
         </AdminPageHeaderCard>
 
-        <InlineStatStrip
-          items={employeeStats.statsConfig.map(s => ({
-            label: s.title,
-            value: s.value,
-            highlight: s.isActive,
-          }))}
-          isLoading={employeeStats.isLoading}
-        />
-
+        {/* Missing/duplicate phone warning — renders nothing while loading or
+            when both lists are clean. */}
+        <MissingMobileSection onEmployeeClick={handleOpenEmployeeSheet} />
 
         <AdminSectionCard aria-label="Danh sách nhân viên">
           <AdminFilterRow>

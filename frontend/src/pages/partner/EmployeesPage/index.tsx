@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
 import { MODAL_IDS } from "@/constants/modalRegistry";
+import { MissingMobileSection } from "@/components/employees/MissingMobileSection";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
@@ -552,6 +553,10 @@ const EmployeesPage = () => {
             ]}
           />
         </div>
+
+        {/* Missing/duplicate phone warning — renders nothing while loading or
+            when both lists are clean. */}
+        <MissingMobileSection onEmployeeClick={handleEmployeeClick} />
 
         <div className="motion-safe:animate-fade-in-up [animation-delay:150ms] [animation-fill-mode:both]">
           <div className="console-filter-bar">

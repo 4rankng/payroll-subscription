@@ -34,7 +34,6 @@ Custom React hooks organized into API hooks (TanStack Query), feature-specific h
 | `useCanEditProject.ts` | Project edit permission check |
 | `useProjectCodeGenerator.ts` | Auto-generate project codes |
 | `useProjectStatsConfig.ts` | Project statistics column configuration |
-| `useEmployeeStatsConfig.ts` | Employee statistics column configuration |
 | `useTimesheetStatsConfig.ts` | Timesheet statistics column configuration |
 | `useLoanCalculations.ts` | Loan amortization and interest calculations |
 | `useLoanValidation.ts` | Loan form validation logic |

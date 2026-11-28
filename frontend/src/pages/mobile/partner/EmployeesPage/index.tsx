@@ -29,6 +29,7 @@ import { useAuth } from "@/contexts";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
 import { MODAL_IDS } from "@/constants/modalRegistry";
+import { MissingMobileSection } from "@/components/employees/MissingMobileSection";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
@@ -196,6 +197,10 @@ const EmployeesPageMobile = () => {
           </div>
         }
       />
+
+      {/* Missing/duplicate phone warning — renders nothing while loading or
+          when both lists are clean. */}
+      <MissingMobileSection onEmployeeClick={handleEmployeeClick} />
 
       {/* ── Search + Filter ── */}
       <MobileSurface className="flex gap-2 p-3">

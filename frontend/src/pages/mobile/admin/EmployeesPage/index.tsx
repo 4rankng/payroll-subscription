@@ -26,9 +26,9 @@ import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
 import { ImportMobilesModal } from "@/components/modals/ImportMobilesModal";
 import { MobilePageHeader } from "@/components/shared/MobilePageHeader";
 import { useEmployeeDataInfinite } from "@/hooks/employees/useEmployeeDataInfinite";
-import { useEmployeesSummary } from "@/hooks/api/useEmployees";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
 import { MODAL_IDS } from "@/constants/modalRegistry";
+import { MissingMobileSection } from "@/components/employees/MissingMobileSection";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
 import { EMPLOYEE_SORT_FIELD_MAP } from "@/pages/admin/EmployeesPage/constants";
@@ -41,7 +41,6 @@ import {
   XClose,
 } from "@untitledui/icons";
 import { MoreHorizontal, FileSpreadsheet, PhoneIncoming, PhoneOff } from "lucide-react";
-import { MobileStatStrip } from "@/components/shared/MobileStatStrip";
 import type { Employee } from "@/types/api/employee.types";
 
 const getMonthOptions = () => {
@@ -80,8 +79,6 @@ const EmployeesPageMobile = () => {
     fetchNextPage,
   } = useEmployeeDataInfinite();
 
-  const { data: employeesSummary, isLoading: summaryLoading } =
-    useEmployeesSummary();
   const { data: projectsData } = useAssignableProjects();
   const { exportEmployees, isExporting } = useEmployeeExport();
   const { openEmployeeDetails, openAddEmployee } = useEmployeeModals();
@@ -174,34 +171,6 @@ const EmployeesPageMobile = () => {
     [projectsData],
   );
 
-  const stats = useMemo(() => {
-    if (!employeesSummary) return [];
-    return [
-      {
-        label: "Tổng",
-        value: employeesSummary.total_employees,
-        filter: null as "working" | "unassigned" | null,
-      },
-      {
-        label: "Đang làm",
-        value: employeesSummary.total_working_employees,
-        filter: "working" as const,
-      },
-      {
-        label: "Chưa phân",
-        value:
-          employeesSummary.total_employees -
-          employeesSummary.total_working_employees,
-        filter: "unassigned" as const,
-      },
-      {
-        label: "Tháng này",
-        value: employeesSummary.employees_hired_this_month,
-        filter: null as "working" | "unassigned" | null,
-      },
-    ];
-  }, [employeesSummary]);
-
   if (loading && employees.length === 0) {
     return (
       <div className="flex flex-col gap-3 p-4">
@@ -211,14 +180,6 @@ const EmployeesPageMobile = () => {
             <Skeleton className="h-9 w-20" />
             <Skeleton className="h-9 w-16" />
           </div>
-        </div>
-        <div className="grid grid-cols-4 overflow-hidden rounded-lg border border-border bg-card">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className={i > 0 ? "flex min-h-16 flex-col justify-center gap-1.5 border-l border-border px-2 py-2.5" : "flex min-h-16 flex-col justify-center gap-1.5 px-2 py-2.5"}>
-              <Skeleton className="h-2.5 w-10" />
-              <Skeleton className="h-3.5 w-8" />
-            </div>
-          ))}
         </div>
         <Skeleton className="h-11 w-full rounded-lg" />
         <div className="space-y-2">
@@ -269,36 +230,11 @@ const EmployeesPageMobile = () => {
         }
       />
 
-      {/* Stats strip — one bordered surface, matching the other mobile pages. */}
-      {!summaryLoading && stats.length > 0 && (
-        <div className="px-4 pb-3">
-          <MobileStatStrip
-            items={stats.map((stat) => ({
-              key: stat.label,
-              label: stat.label,
-              value: stat.value.toLocaleString("vi-VN"),
-              active: stat.filter !== null && statusFilter === stat.filter,
-              onClick: stat.filter
-                ? () =>
-                    updateFilters({
-                      status:
-                        statusFilter === stat.filter ? undefined : stat.filter,
-                    })
-                : undefined,
-            }))}
-          />
-        </div>
-      )}
-      {summaryLoading && (
-        <div className="grid grid-cols-4 overflow-hidden rounded-lg border border-border bg-card mx-4 mb-3">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className={i > 0 ? "flex min-h-16 flex-col justify-center gap-1.5 border-l border-border px-2 py-2.5" : "flex min-h-16 flex-col justify-center gap-1.5 px-2 py-2.5"}>
-              <Skeleton className="h-2.5 w-10" />
-              <Skeleton className="h-3.5 w-8" />
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Missing/duplicate phone warning — renders nothing while loading or
+          when both lists are clean. */}
+      <div className="px-4 pb-3">
+        <MissingMobileSection onEmployeeClick={handleEmployeeClick} />
+      </div>
 
       <div className="flex gap-3 px-4 pb-3">
         <MobileSearchInput
