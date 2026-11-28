@@ -27,12 +27,13 @@ import { usePartnerEmployeesData } from "@/hooks/partner-employees/usePartnerEmp
 import { useRequestEmployeeAccess, useRevokeEmployeeAccess } from "@/hooks/api/useEmployees";
 import { useAuth } from "@/contexts";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useEmployeeModals } from "@/hooks/useModalNavigation";
+import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
+import { MODAL_IDS } from "@/constants/modalRegistry";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
 import { canClaimEmployee, canPartnerManageProject } from "@/lib/permissions";
-import { Users } from "lucide-react";
+import { FileSpreadsheet, Users } from "lucide-react";
 import { Download01, FilterLines, Plus, UserMinus01, UserPlus01, XClose } from "@untitledui/icons";
 import type { Employee } from "@/types/api/employee.types";
 
@@ -80,6 +81,7 @@ const EmployeesPageMobile = () => {
   const { exportEmployees, isExporting } = useEmployeeExport();
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const { openEmployeeDetails, openAddEmployee } = useEmployeeModals();
+  const { openModal } = useModalNavigation();
   const requestAccess = useRequestEmployeeAccess();
   const revokeAccess = useRevokeEmployeeAccess();
   const { user } = useAuth();
@@ -167,6 +169,20 @@ const EmployeesPageMobile = () => {
               <Download01 className="h-4 w-4" aria-hidden="true" />
               <span className="sr-only">{isExporting ? "Đang xuất" : "Xuất"}</span>
             </Button>
+            {/* Same write scope as the import API (admin + quanly);
+                ketoan/giamdoc get no dead button. */}
+            {canCreateEmployee && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 w-11 p-0 shrink-0 rounded-xl border-border bg-card"
+                aria-label="Nhập danh sách nhân viên từ Excel"
+                onClick={() => openModal(MODAL_IDS.EMPLOYEE_IMPORT)}
+              >
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">Nhập Excel</span>
+              </Button>
+            )}
             {canCreateEmployee && (
               <Button
                 size="sm"

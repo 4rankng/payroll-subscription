@@ -1,10 +1,10 @@
 import { useState, useCallback } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { AlertTriangle, ChevronDown, ChevronUp, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { ImportMobilesModal } from '@/components/modals/ImportMobilesModal';
 import { useMissingMobile, useDuplicateMobiles } from '@/hooks/employees/useMissingMobile';
 import { useIsMobile } from '@/hooks/useBreakpoint';
 import { canPartnerManageProject } from '@/lib/permissions';
@@ -131,6 +131,7 @@ export const MissingMobileSection = ({
   onEmployeeClick,
 }: MissingMobileSectionProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [importMobilesOpen, setImportMobilesOpen] = useState(false);
   // The two count pills are tab selectors. Default 'all' keeps both
   // inline tables visible; tapping a pill narrows to that list only.
   const [activeTab, setActiveTab] = useState<'all' | 'missing' | 'duplicate'>('all');
@@ -214,17 +215,18 @@ export const MissingMobileSection = ({
                 </span>
               </button>
             )}
-            {/* 1-click path to the bulk phone import on the
-                employees page (URL-modal entry point). Manager-only: the
-                import modal 403s for ketoan/giamdoc, so they never see a
-                dead link here. */}
+            {/* 1-click path to the bulk phone import — opens right here.
+                Manager-only: the import modal 403s for ketoan/giamdoc, so
+                they never see a dead control. */}
             {canPartnerManageProject() && (
-              <Link
-                to="/employees?modal=employee_import"
+              <button
+                type="button"
+                onClick={() => setImportMobilesOpen(true)}
+                aria-label="Nhập SĐT hàng loạt"
                 className="ml-auto inline-flex items-center rounded px-1 py-0.5 text-xs font-semibold text-amber-700 underline-offset-2 outline-amber-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
               >
                 Nhập SĐT
-              </Link>
+              </button>
             )}
           </div>
         </div>
@@ -483,6 +485,11 @@ export const MissingMobileSection = ({
           )}
         </div>
       )}
+
+      <ImportMobilesModal
+        open={importMobilesOpen}
+        onClose={() => setImportMobilesOpen(false)}
+      />
     </div>
   );
 };

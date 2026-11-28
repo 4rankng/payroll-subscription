@@ -27,7 +27,8 @@ import { ImportMobilesModal } from "@/components/modals/ImportMobilesModal";
 import { MobilePageHeader } from "@/components/shared/MobilePageHeader";
 import { useEmployeeDataInfinite } from "@/hooks/employees/useEmployeeDataInfinite";
 import { useEmployeesSummary } from "@/hooks/api/useEmployees";
-import { useEmployeeModals } from "@/hooks/useModalNavigation";
+import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
+import { MODAL_IDS } from "@/constants/modalRegistry";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
 import { EMPLOYEE_SORT_FIELD_MAP } from "@/pages/admin/EmployeesPage/constants";
@@ -39,7 +40,7 @@ import {
   Plus,
   XClose,
 } from "@untitledui/icons";
-import { MoreHorizontal, PhoneIncoming, PhoneOff } from "lucide-react";
+import { MoreHorizontal, FileSpreadsheet, PhoneIncoming, PhoneOff } from "lucide-react";
 import { MobileStatStrip } from "@/components/shared/MobileStatStrip";
 import type { Employee } from "@/types/api/employee.types";
 
@@ -84,6 +85,7 @@ const EmployeesPageMobile = () => {
   const { data: projectsData } = useAssignableProjects();
   const { exportEmployees, isExporting } = useEmployeeExport();
   const { openEmployeeDetails, openAddEmployee } = useEmployeeModals();
+  const { openModal } = useModalNavigation();
 
   useEffect(() => {
     const action = searchParams.get("action");
@@ -607,6 +609,17 @@ const EmployeesPageMobile = () => {
             <SheetTitle>Thao tác khác</SheetTitle>
           </SheetHeader>
           <div className="mt-4 space-y-2 pb-4">
+            <Button
+              variant="outline"
+              className="h-12 w-full justify-start gap-3"
+              onClick={() => {
+                setMoreActionsOpen(false);
+                openModal(MODAL_IDS.EMPLOYEE_IMPORT);
+              }}
+            >
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              Nhập Excel
+            </Button>
             <Button
               variant="outline"
               className="h-12 w-full justify-start gap-3"

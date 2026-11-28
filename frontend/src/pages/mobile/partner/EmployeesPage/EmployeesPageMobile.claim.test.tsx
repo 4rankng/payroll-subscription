@@ -44,9 +44,17 @@ vi.mock("@/hooks/partner-employees/usePartnerEmployeesData", () => ({
 vi.mock("@/hooks/api/useEmployees", () => ({
   useEmployeesSummary: () => ({ data: undefined, isLoading: false }),
   useRequestEmployeeAccess: () => ({ mutate: mocks.mutate, isPending: false }),
+  useRevokeEmployeeAccess: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("@/contexts", () => ({
+  useAuth: () => ({ user: { id: 1, role: "quanly" } }),
 }));
 vi.mock("@/hooks/useModalNavigation", () => ({
   useEmployeeModals: () => ({ openEmployeeDetails: mocks.openEmployeeDetails, openAddEmployee: vi.fn() }),
+  useModalNavigation: () => ({ openModal: vi.fn() }),
+}));
+vi.mock("@/components/employees/MissingMobileSection", () => ({
+  MissingMobileSection: () => null,
 }));
 vi.mock("@/hooks/api/useProjects", () => ({
   useAssignableProjects: () => ({ data: { data: [] } }),

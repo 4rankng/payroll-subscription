@@ -24,6 +24,11 @@ vi.mock('@/lib/permissions', () => ({
   canPartnerManageProject: vi.fn(() => true),
 }));
 
+vi.mock('@/components/modals/ImportMobilesModal', () => ({
+  ImportMobilesModal: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="import-mobiles-modal" /> : null,
+}));
+
 const missingEmployees = [
   {
     id: 1,
@@ -231,22 +236,23 @@ describe('MissingMobileSection', () => {
     });
   });
 
-  it('links the header to the bulk phone import on the employees page', () => {
+  it('opens the bulk phone import from the header button', () => {
     render(
       <MemoryRouter><MissingMobileSection /></MemoryRouter>,
     );
 
-    const bulkLink = screen.getByRole('link', { name: 'Nhập SĐT hàng loạt' });
-    expect(bulkLink).toHaveAttribute('href', '/employees?modal=employee_import');
+    expect(screen.queryByTestId('import-mobiles-modal')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Nhập SĐT hàng loạt' }));
+    expect(screen.getByTestId('import-mobiles-modal')).toBeInTheDocument();
   });
 
-  it('hides the bulk import link from read-only roles (no 403 trap)', () => {
+  it('hides the bulk import entry from read-only roles (no 403 trap)', () => {
     vi.mocked(canPartnerManageProject).mockReturnValueOnce(false);
     render(
       <MemoryRouter><MissingMobileSection /></MemoryRouter>,
     );
 
-    expect(screen.queryByRole('link', { name: 'Nhập SĐT hàng loạt' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nhập SĐT hàng loạt' })).not.toBeInTheDocument();
   });
 
   it('gives every desktop row a one-click Cập nhật SĐT action', () => {

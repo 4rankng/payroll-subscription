@@ -10,14 +10,15 @@ import { usePartnerEmployeesData } from "@/hooks/partner-employees/usePartnerEmp
 import { useRequestEmployeeAccess, useRevokeEmployeeAccess } from "@/hooks/api/useEmployees";
 import { useAuth } from "@/contexts";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useEmployeeModals } from "@/hooks/useModalNavigation";
+import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
+import { MODAL_IDS } from "@/constants/modalRegistry";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
 import { useTableSorting } from "@/utils/sorting";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { AlertTriangle, Plus, Download } from "lucide-react";
+import { AlertTriangle, FileSpreadsheet, Plus, Download } from "lucide-react";
 import {
   Bank,
   Clock,
@@ -100,6 +101,7 @@ const EmployeesPage = () => {
   const canCreateEmployee = canPartnerManageProject();
 
   const { openEmployeeDetails, openAddEmployee } = useEmployeeModals();
+  const { openModal } = useModalNavigation();
   const requestAccess = useRequestEmployeeAccess();
   const handleClaim = useCallback(
     (employee: Employee) => {
@@ -533,6 +535,14 @@ const EmployeesPage = () => {
                 variant: 'outline' as const,
                 className: isExporting ? 'opacity-50 pointer-events-none' : '',
               },
+              // Same write scope as the import API (admin + quanly);
+              // ketoan/giamdoc get no dead button.
+              ...(canCreateEmployee ? [{
+                label: 'Nhập Excel',
+                onClick: () => openModal(MODAL_IDS.EMPLOYEE_IMPORT),
+                icon: FileSpreadsheet,
+                variant: 'outline' as const,
+              }] : []),
               ...(canCreateEmployee ? [{
                 label: 'Thêm',
                 onClick: () => openAddEmployee(),

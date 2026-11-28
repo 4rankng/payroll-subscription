@@ -95,6 +95,10 @@ vi.mock("@/hooks/partner-employees/usePartnerEmployeesData", () => ({
 vi.mock("@/hooks/api/useEmployees", () => ({
   useEmployeesSummary: () => ({ data: undefined, isLoading: false }),
   useRequestEmployeeAccess: () => ({ mutate: vi.fn(), isPending: false }),
+  useRevokeEmployeeAccess: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("@/contexts", () => ({
+  useAuth: () => ({ user: { id: 1, role: "quanly" } }),
 }));
 
 vi.mock("@/hooks/api/useProjects", () => ({
@@ -113,6 +117,10 @@ vi.mock("@/hooks/useModalNavigation", () => ({
     openEmployeeDetails: vi.fn(),
     openAddEmployee: vi.fn(),
   }),
+  useModalNavigation: () => ({ openModal: vi.fn() }),
+}));
+vi.mock("@/components/employees/MissingMobileSection", () => ({
+  MissingMobileSection: () => null,
 }));
 
 describe("partner mobile employee pagination", () => {

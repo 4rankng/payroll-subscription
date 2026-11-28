@@ -6,6 +6,7 @@ import { authManager } from '@/lib/auth';
 import { toast } from '@/components/ui/sonner';
 import { useModalNavigation } from '@/hooks/useModalNavigation';
 import { useUpdateEmployee, useEmployee } from '@/hooks/api/useEmployees';
+import { QueryKeys } from '@/lib/queryKeys';
 import { useProject, useAssignEmployee, useCreateProject } from '@/hooks/api/useProjects';
 import type { AssignEmployeeData, Project, CreateProjectData } from '@/types/api/project.types';
 import { useCreateUser, useUsers } from '@/hooks/api/useUsers';
@@ -14,7 +15,7 @@ import type { PayrateStructure } from '@/types/api/payrate.types';
 
 // Import working sheet components (default exports)
 import AddUserSheet from '@/components/sheets/AddUserSheet';
-import { ImportMobilesModal } from '@/components/modals/ImportMobilesModal';
+import { EmployeeImportModal } from '@/components/employees/EmployeeImportModal';
 import AddEmployeeSheet from '@/components/sheets/AddEmployeeSheet';
 import { AddEmployeeToProjectSheetContainer } from '@/components/project-employees/AddEmployeeToProjectSheetContainer';
 import AddProjectSheet from '@/components/sheets/AddProjectSheet';
@@ -325,6 +326,7 @@ export function ModalRouter({ fallback: CustomFallback }: ModalRouterProps) {
   const { closeModal } = useModalNavigation();
   const updateEmployeeMutation = useUpdateEmployee();
   const createUserMutation = useCreateUser();
+  const queryClient = useQueryClient();
 
   // This ensures a remount only when modal or tab changes, not other params
   const modalParam = searchParams.get('modal');
@@ -485,10 +487,15 @@ export function ModalRouter({ fallback: CustomFallback }: ModalRouterProps) {
       return <NotificationSheet variant="corporate" isOpen={true} onClose={closeModal} />;
     case MODAL_IDS.EMPLOYEE_IMPORT:
       return (
-        <ImportMobilesModal
+        <EmployeeImportModal
           key={instanceKey}
-          open={true}
+          isOpen={true}
           onClose={closeModal}
+          onImportSuccess={() => {
+            // Excel import creates/updates employees in bulk — refresh every
+            // employee-backed view once polling reports completion.
+            queryClient.invalidateQueries({ queryKey: QueryKeys.employees.all });
+          }}
         />
       );
 

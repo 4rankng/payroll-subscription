@@ -6,6 +6,7 @@ import EmployeesPageMobile from "./index";
 
 const mocks = vi.hoisted(() => ({
   exportEmployees: vi.fn(),
+  openModal: vi.fn(),
 }));
 
 vi.mock("@/hooks/employees/useEmployeeDataInfinite", () => ({
@@ -37,6 +38,10 @@ vi.mock("@/hooks/employees/useEmployeeExport", () => ({
 }));
 vi.mock("@/hooks/useModalNavigation", () => ({
   useEmployeeModals: () => ({ openEmployeeDetails: vi.fn(), openAddEmployee: vi.fn() }),
+  useModalNavigation: () => ({ openModal: mocks.openModal }),
+}));
+vi.mock("@/components/employees/MissingMobileSection", () => ({
+  MissingMobileSection: () => null,
 }));
 vi.mock("@/components/shared/MobilePageHeader", () => ({
   MobilePageHeader: ({ actions }: { actions: React.ReactNode }) => <div>{actions}</div>,
@@ -65,13 +70,18 @@ describe("EmployeesPageMobile admin actions", () => {
     vi.clearAllMocks();
   });
 
-  it("action sheet có 'Nhập SĐT'; mở đúng modal import", () => {
+  it("action sheet có 'Nhập Excel' và 'Nhập SĐT'; mở đúng luồng cho từng loại", () => {
     render(
       <MemoryRouter>
         <EmployeesPageMobile />
       </MemoryRouter>,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác khác" }));
+    // Excel import is URL-driven through the shared modal router.
+    fireEvent.click(screen.getByRole("button", { name: /Nhập Excel/ }));
+    expect(mocks.openModal).toHaveBeenCalledWith("employee_import");
+    // Phone backfill keeps its local modal mount.
     fireEvent.click(screen.getByRole("button", { name: "Thao tác khác" }));
     fireEvent.click(screen.getByRole("button", { name: /Nhập SĐT/ }));
     expect(screen.getByText("modal-import-mobiles")).toBeTruthy();

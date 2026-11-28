@@ -31,6 +31,9 @@ vi.mock("@/hooks/api/useEmployees", () => ({
   useEmployeesSummary: () => ({ data: undefined, isLoading: false }),
   useBackfillEmployeeMobiles: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
+vi.mock("@/components/modals/ImportMobilesModal", () => ({
+  ImportMobilesModal: () => null,
+}));
 
 vi.mock("@/hooks/api/useProjects", () => ({
   useAssignableProjects: () => ({ data: { data: [] } }),
@@ -48,6 +51,10 @@ vi.mock("@/hooks/useModalNavigation", () => ({
     openEmployeeDetails: vi.fn(),
     openAddEmployee: vi.fn(),
   }),
+  useModalNavigation: () => ({ openModal: vi.fn() }),
+}));
+vi.mock("@/components/employees/MissingMobileSection", () => ({
+  MissingMobileSection: () => null,
 }));
 
 vi.mock("@/components/employees/EmployeeEmptyStates", () => ({

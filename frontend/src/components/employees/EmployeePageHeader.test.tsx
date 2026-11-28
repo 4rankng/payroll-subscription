@@ -15,6 +15,7 @@ const renderHeader = (props: Partial<Parameters<typeof EmployeePageHeader>[0]> =
         totalEmployees={1632}
         onAddEmployeeClick={() => {}}
         onExportClick={() => {}}
+        onImportEmployeesClick={() => {}}
         onImportMobilesClick={() => {}}
         {...props}
       />
@@ -33,6 +34,7 @@ describe('EmployeePageHeader', () => {
     const segments = within(toolbar).getAllByRole('button');
     expect(segments.map((segment) => segment.textContent)).toEqual([
       'Xuất Excel',
+      'Nhập Excel',
       'Nhập SĐT',
       'Thêm nhân viên',
     ]);
@@ -49,7 +51,7 @@ describe('EmployeePageHeader', () => {
 
     const toolbar = screen.getByTestId('employee-header-toolbar');
     const labels = within(toolbar).getAllByRole('button').map((segment) => segment.textContent);
-    expect(labels).toEqual(['Xuất Excel', 'Thêm nhân viên']);
+    expect(labels).toEqual(['Xuất Excel', 'Nhập Excel', 'Thêm nhân viên']);
   });
 
   it('marks export segments inert while an export runs and keeps the CTA live', () => {

@@ -1,7 +1,7 @@
 import { PageHeader } from '@/components/shared/PageHeader';
 import { getConsoleKicker } from '@/lib/console';
 import { useLocation } from 'react-router-dom';
-import { Plus, Download, PhoneIncoming } from 'lucide-react';
+import { Plus, Download, FileSpreadsheet, PhoneIncoming } from 'lucide-react';
 import { useAuth } from '@/contexts';
 import { cn } from '@/lib/utils';
 import type { ComponentType, SVGProps } from 'react';
@@ -10,6 +10,7 @@ interface EmployeePageHeaderProps {
   totalEmployees: number;
   onAddEmployeeClick: () => void;
   onExportClick?: () => void;
+  onImportEmployeesClick?: () => void;
   onImportMobilesClick?: () => void;
   onSearchFocus?: () => void;
   isExporting?: boolean;
@@ -34,6 +35,7 @@ export const EmployeePageHeader = ({
   totalEmployees,
   onAddEmployeeClick,
   onExportClick,
+  onImportEmployeesClick,
   onImportMobilesClick,
   isExporting = false,
 }: EmployeePageHeaderProps) => {
@@ -49,6 +51,16 @@ export const EmployeePageHeader = ({
       onClick: onExportClick,
       icon: Download,
       inert: isExporting,
+    });
+  }
+  // Same write scope as the import API (admin + quanly); ketoan/giamdoc get
+  // no dead button.
+  if (onImportEmployeesClick && (isAdmin || user?.role === 'quanly')) {
+    segments.push({
+      key: 'import-employees',
+      label: 'Nhập Excel',
+      onClick: onImportEmployeesClick,
+      icon: FileSpreadsheet,
     });
   }
   if (onImportMobilesClick && isAdmin) {

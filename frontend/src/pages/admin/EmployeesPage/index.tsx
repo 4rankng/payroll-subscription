@@ -15,7 +15,8 @@ import { useEmployeeStatsConfig } from "@/hooks/useEmployeeStatsConfig";
 import { EmployeeFiltersBar } from "@/components/employees/EmployeeFiltersBar";
 import { EmployeePageHeader } from "@/components/employees/EmployeePageHeader";
 import { EmployeeListContent } from "@/components/employees/EmployeeListContent";
-import { useEmployeeModals } from "@/hooks/useModalNavigation";
+import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
+import { MODAL_IDS } from "@/constants/modalRegistry";
 import { useEmployeeInfiniteScroll } from "@/hooks/employees/useEmployeeInfiniteScroll";
 import { formatCurrency } from "@/utils/formatters";
 import { Employee, EmployeeFilters } from "@/types/api/employee.types";
@@ -66,6 +67,7 @@ const EmployeesPage = () => {
   const [importMobilesModalOpen, setImportMobilesModalOpen] = useState(false);
 
   const { openEmployeeDetails, openAddEmployee } = useEmployeeModals();
+  const { openModal } = useModalNavigation();
 
   useEffect(() => {
     const action = searchParams.get("action");
@@ -198,6 +200,7 @@ const EmployeesPage = () => {
             totalEmployees={pagination.totalRecords}
             onAddEmployeeClick={() => openAddEmployee()}
             onExportClick={handleExportEmployees}
+            onImportEmployeesClick={() => openModal(MODAL_IDS.EMPLOYEE_IMPORT)}
             onImportMobilesClick={() => setImportMobilesModalOpen(true)}
             onSearchFocus={handleSearchFocus}
             isExporting={isExporting}
