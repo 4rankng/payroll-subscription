@@ -253,6 +253,50 @@ func runEmployeeCRUDTests(client *APIClient, data *TestData, reporter *Reporter,
 		return nil
 	})
 
+	// PAYSUB-26: the users list exposes fullnames and emails, so a role with
+	// no relation to the employee (giamdoc here — neither creator, admin, nor
+	// granted) must get 403 instead of the list.
+	reporter.RunTest(flowEmployee, "Employee users list denies unrelated giamdoc", func() error {
+		if testEmpID == 0 {
+			return fmt.Errorf("no test employee ID")
+		}
+		giamdoc := NewAPIClient(client.BaseURL)
+		if _, err := giamdoc.Login("giamdoc", cfg.CommonPassword); err != nil {
+			reporter.Skip(flowEmployee, "Employee users list denies unrelated giamdoc", fmt.Sprintf("login giamdoc: %v", err))
+			return nil
+		}
+		_, statusCode, _ := giamdoc.Get(fmt.Sprintf("/api/v1/employees/%d/users", testEmpID))
+		if statusCode != 403 {
+			return fmt.Errorf("unrelated giamdoc must get 403 on employee users list, got HTTP %d", statusCode)
+		}
+		return nil
+	})
+
+	// PAYSUB-26: a granted user (employee_users row) may read the list; the
+	// grant/revoke flow itself is unchanged.
+	reporter.RunTest(flowEmployee, "Employee users list allows granted partner", func() error {
+		if testEmpID == 0 {
+			return fmt.Errorf("no test employee ID")
+		}
+		partner := client.WithToken(data.Partners[0].Token)
+		var me UserResponse
+		if _, err := partner.GetInto("/api/v1/auth/me", &me); err != nil {
+			return fmt.Errorf("partner identity: %w", err)
+		}
+		var grantResp APIResponse
+		if _, err := admin.PostInto(fmt.Sprintf("/api/v1/employees/%d/users", testEmpID), GrantEmployeeAccessRequest{UserID: me.ID}, &grantResp); err != nil {
+			return fmt.Errorf("grant access: %w", err)
+		}
+		var users []EmployeeUserResponse
+		if _, err := partner.GetInto(fmt.Sprintf("/api/v1/employees/%d/users", testEmpID), &users); err != nil {
+			return fmt.Errorf("granted partner read: %w", err)
+		}
+		if _, _, err := admin.Delete(fmt.Sprintf("/api/v1/employees/%d/users/%d", testEmpID, me.ID)); err != nil {
+			return fmt.Errorf("revoke access cleanup: %w", err)
+		}
+		return nil
+	})
+
 	// --- Delete ---
 
 	reporter.RunTest(flowEmployee, "Delete test employee", func() error {
