@@ -4,10 +4,10 @@ import PartnerSidebar from "@/components/PartnerSidebar";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
-import { partnerNavItems } from "@/config/partnerNav";
+import { partnerNavBuckets } from "@/config/partnerNav";
 import { SectionErrorBoundary } from "@/components/ErrorBoundary";
 import { Briefcase01, Calendar, Grid01, Users01, Wallet01 } from "@untitledui/icons";
-import type { NavGroup } from "@/components/MobileBottomNav";
+import type { NavGroup, NavLeaf } from "@/components/MobileBottomNav";
 import { useAuth } from "@/contexts";
 import type { AppRole } from "@/lib/auth";
 
@@ -47,7 +47,17 @@ const PartnerLayoutInner = () => {
 
 const PartnerLayout = ({ roles = ["quanly", "ketoan", "giamdoc"] }: { roles?: AppRole[] }) => {
   const { user } = useAuth();
-  const navGroups = partnerNavItems(user?.role);
+  // PAYSUB-57: 4 visible tabs + "Thêm" overflow (Lịch sử trả lương, Sổ cái…),
+  // keeping every 9px label uncut at 390/360/320px. Tài khoản folds into the
+  // "Thêm" sheet inside MobileBottomNav when the slot budget is exceeded.
+  const { tabs, overflow } = partnerNavBuckets(user?.role);
+  const navGroups: NavGroup[] = tabs;
+  const moreItems: NavLeaf[] = overflow.map(({ title, icon, path, end }) => ({
+    title,
+    icon,
+    path,
+    end,
+  }));
 
   return (
     // Mirrors the /partner route guard: quanly operates; ketoan reads;
@@ -56,7 +66,7 @@ const PartnerLayout = ({ roles = ["quanly", "ketoan", "giamdoc"] }: { roles?: Ap
     <ProtectedRoute requiredRole={roles}>
       <SidebarProvider defaultOpen={true}>
         <PartnerLayoutInner />
-        <MobileBottomNav groups={navGroups} />
+        <MobileBottomNav groups={navGroups} moreItems={moreItems} />
       </SidebarProvider>
     </ProtectedRoute>
   );

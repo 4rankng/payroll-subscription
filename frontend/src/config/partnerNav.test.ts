@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PARTNER_NAV_ITEMS, partnerNavItems } from './partnerNav';
+import { PARTNER_NAV_ITEMS, partnerNavBuckets, partnerNavItems } from './partnerNav';
 
 describe('partnerNav shortLabel (PAYSUB-57)', () => {
   it('gives the payment-history item a short mobile label only', () => {
@@ -18,5 +18,23 @@ describe('partnerNav shortLabel (PAYSUB-57)', () => {
       expect(item?.title).toBe('Lịch sử trả lương');
       expect(item?.shortLabel).toBe('Lịch sử');
     }
+  });
+
+  it('splits tabs and overflow at the four-tab budget (PAYSUB-57)', () => {
+    const quanly = partnerNavBuckets('quanly');
+    expect(quanly.tabs.map((item) => item.title)).toEqual([
+      'Tổng quan',
+      'Dự án',
+      'Nhân viên',
+      'Bảng công',
+    ]);
+    expect(quanly.overflow.map((item) => item.title)).toEqual(['Lịch sử trả lương']);
+
+    const ketoan = partnerNavBuckets('ketoan');
+    expect(ketoan.tabs).toHaveLength(4);
+    expect(ketoan.overflow.map((item) => item.title)).toEqual([
+      'Lịch sử trả lương',
+      'Sổ cái',
+    ]);
   });
 });

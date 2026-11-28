@@ -172,17 +172,10 @@
     bottom: 0;
     z-index: 50;
     border-top: 1px solid hsl(var(--border) / 0.85);
-    background: rgba(255, 255, 255, 0.96);
+    /* PAYSUB-57: fully opaque — content under the bar must not ghost through. */
+    background: hsl(var(--card));
     box-shadow: none;
   }
-
-  /* The blur lives on an inner layer, never on the fixed root: a
-     backdrop-filter on a position:fixed bar misplaces it during scroll on
-     iOS Safari (it detaches from the viewport bottom). The blur itself is
-     gone as of v1.19.4 — even on the inner layer it promoted the fixed bar
-     into a composited layer that drifted mid-scroll; the 96%-opaque surface
-     reads the same without it. */
-  [data-admin-ui] .admin-mobile-nav-backdrop { will-change: auto; }
 
   [data-admin-ui] .admin-mobile-nav::before { content: none; }
 

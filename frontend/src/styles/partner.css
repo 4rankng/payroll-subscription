@@ -323,15 +323,10 @@
   bottom: 0;
   z-index: 50;
   border-top: 1px solid hsl(var(--border) / 0.85);
-  background: rgba(255, 255, 255, 0.96);
+  /* PAYSUB-57: fully opaque — content sliding under the bar must not show
+     through it (the old 96% surface let scrolled text ghost through). */
+  background: hsl(var(--card));
   box-shadow: 0 -18px 40px -30px rgba(13, 46, 32, 0.4);
-}
-
-/* Inner-layer blur — never on the fixed root (iOS Safari misplaces
-   position:fixed bars that own a backdrop-filter). */
-[data-partner-ui] .mobile-nav-backdrop,
-[data-partner-ui] .admin-mobile-nav-backdrop {
-  backdrop-filter: blur(18px);
 }
 
 [data-partner-ui] .mobile-nav::before,

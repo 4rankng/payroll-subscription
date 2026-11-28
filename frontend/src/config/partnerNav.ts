@@ -45,3 +45,21 @@ export const PARTNER_NAV_ITEMS: PartnerNavItem[] = [
 
 export const partnerNavItems = (role?: string): PartnerNavItem[] =>
   PARTNER_NAV_ITEMS.filter((item) => role !== undefined && item.roles.includes(role as AppRole));
+
+/** Visible bottom-nav tabs per PAYSUB-57; the rest overflows into "Thêm". */
+export const MOBILE_TAB_BUDGET = 4;
+
+/**
+ * Mobile bottom-nav split (PAYSUB-57): the first MOBILE_TAB_BUDGET items of a
+ * role's nav are the visible tabs; everything after overflows into the "Thêm"
+ * sheet so every slot stays wide enough for its 9px label down to 320px.
+ */
+export const partnerNavBuckets = (
+  role?: string
+): { tabs: PartnerNavItem[]; overflow: PartnerNavItem[] } => {
+  const items = partnerNavItems(role);
+  return {
+    tabs: items.slice(0, MOBILE_TAB_BUDGET),
+    overflow: items.slice(MOBILE_TAB_BUDGET),
+  };
+};

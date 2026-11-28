@@ -806,7 +806,7 @@ html.admin-console-toto:not(.dark) [data-admin-ui] .treasury-panel--dark [class*
    bottom nav, sheets, and tiles (rgba(255,255,255,.96+));
    re-point at the console card surface. --- */
 html.admin-console-toto.dark [data-admin-ui] .admin-mobile-nav {
-  background: hsl(var(--card) / 0.96);
+  background: hsl(var(--card));
 }
 /* Elevation ladder (portal-proof, see the chip block above): dark page canvas
    5% lightness → sheet --card 10% → tiles --popover 13% → hover/active steps

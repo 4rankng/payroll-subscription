@@ -79,6 +79,18 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
   const isMoreActive =
     moreItems?.some((item) => item.path && location.pathname.startsWith(item.path)) ?? false;
 
+  // PAYSUB-57: cap the bar at five slots (tabs + Thêm + Tài khoản). Over the
+  // budget, Tài khoản folds into the "Thêm" sheet so no slot shrinks below the
+  // width its 9px label needs.
+  const accountStandalone =
+    groups.length + (moreItems && moreItems.length > 0 ? 1 : 0) + 1 <= 5;
+  const moreSheetItems: NavLeaf[] = accountStandalone
+    ? moreItems ?? []
+    : [
+        ...(moreItems ?? []),
+        { title: "Tài khoản", icon: UserCircle, onClick: () => setOpenGroup(ACCOUNT_GROUP) },
+      ];
+
   const navSlotClass =
     "group relative flex min-h-[64px] min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-1 px-1 pb-1 pt-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--secondary))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--background))] max-[429px]:gap-0.5 max-[429px]:px-0.5";
 
@@ -169,12 +181,9 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
   if (override) {
     return (
       <nav
-        className="admin-mobile-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-card/95 lg:hidden"
+        className="admin-mobile-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-card lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        {/* Blur on an inner layer: a backdrop-filter on the fixed root
-            misplaces the bar during scroll on iOS Safari. */}
-        <div aria-hidden className="admin-mobile-nav-backdrop pointer-events-none absolute inset-0" />
         <div className="flex min-h-[64px] items-center px-4">{override.content}</div>
       </nav>
     );
@@ -183,13 +192,10 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
   return (
     <>
       <nav
-        className="admin-mobile-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-card/95 lg:hidden"
+        className="admin-mobile-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-card lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         aria-label="Điều hướng chính"
       >
-        {/* Blur on an inner layer: a backdrop-filter on the fixed root
-            misplaces the bar during scroll on iOS Safari. */}
-        <div aria-hidden className="admin-mobile-nav-backdrop pointer-events-none absolute inset-0" />
         <div className="relative flex min-h-[64px] items-stretch px-2 max-[359px]:px-1">
           {groups.map((group) => {
             const isActive = isGroupActive(group);
@@ -230,35 +236,37 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
             );
           })}
 
-          <button
-            className={navSlotClass}
-            onClick={() => setOpenGroup(ACCOUNT_GROUP)}
-            aria-label="Tài khoản"
-            aria-haspopup="true"
-            aria-expanded={openGroup === ACCOUNT_GROUP}
-          >
-            {renderActiveIndicator(openGroup === ACCOUNT_GROUP)}
-            {user ? (
-              <div className="relative">
-                <UserAvatar
-                  email={user.email}
-                  name={user.name}
-                  username={user.username}
-                  size="sm"
-                  className={cn(
-                    "h-9 w-9 border border-white/70 bg-white/80 text-xs transition-all",
-                    openGroup === ACCOUNT_GROUP && "ring-2 ring-[hsl(var(--secondary))/0.35]"
-                  )}
-                />
-                <NotificationBadge count={unreadCount} className="-right-2 -top-1" />
-              </div>
-            ) : (
-              <div className={navIconClass(openGroup === ACCOUNT_GROUP)}>
-                <UserCircle className="h-5 w-5" />
-              </div>
-            )}
-            <span className={navLabelClass(openGroup === ACCOUNT_GROUP)}>Tài khoản</span>
-          </button>
+          {accountStandalone && (
+            <button
+              className={navSlotClass}
+              onClick={() => setOpenGroup(ACCOUNT_GROUP)}
+              aria-label="Tài khoản"
+              aria-haspopup="true"
+              aria-expanded={openGroup === ACCOUNT_GROUP}
+            >
+              {renderActiveIndicator(openGroup === ACCOUNT_GROUP)}
+              {user ? (
+                <div className="relative">
+                  <UserAvatar
+                    email={user.email}
+                    name={user.name}
+                    username={user.username}
+                    size="sm"
+                    className={cn(
+                      "h-9 w-9 border border-white/70 bg-white/80 text-xs transition-all",
+                      openGroup === ACCOUNT_GROUP && "ring-2 ring-[hsl(var(--secondary))/0.35]"
+                    )}
+                  />
+                  <NotificationBadge count={unreadCount} className="-right-2 -top-1" />
+                </div>
+              ) : (
+                <div className={navIconClass(openGroup === ACCOUNT_GROUP)}>
+                  <UserCircle className="h-5 w-5" />
+                </div>
+              )}
+              <span className={navLabelClass(openGroup === ACCOUNT_GROUP)}>Tài khoản</span>
+            </button>
+          )}
 
           {moreItems && moreItems.length > 0 && (
             <button
@@ -353,7 +361,7 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
         >
           {renderSheetHandle()}
           <ul className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto bg-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3 sm:grid-cols-3 sm:px-5">
-            {moreItems?.map((item) => {
+            {moreSheetItems.map((item) => {
               const isActive = item.path ? location.pathname.startsWith(item.path) : false;
               return renderNavTile(item, isActive, () => {
                 setIsMoreOpen(false);
