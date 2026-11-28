@@ -67,7 +67,7 @@ type ListUsersRequest struct {
 	PageSize       int    `form:"pageSize,default=100" binding:"min=1,max=500"`
 	SortBy         string `form:"sortBy,default=created_at"`
 	SortOrder      string `form:"sortOrder,default=desc" binding:"omitempty,oneof=asc desc"`
-	Role           string `form:"role" binding:"omitempty,oneof=admin partner employee"`
+	Role           string `form:"role" binding:"omitempty,oneof=admin quanly ketoan giamdoc nhanvien"`
 	Search         string `form:"search"`
 	IDs            string `form:"ids"` // Comma-separated list of IDs (e.g., "1,2,3")
 	LastLoginToday bool   `form:"last_login_today"`

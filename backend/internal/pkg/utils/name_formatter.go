@@ -64,3 +64,12 @@ func ToVietnameseTitleCase(name string) string {
 
 	return strings.Join(words, " ")
 }
+
+// NormalizePersonName prepares a personal name for storage WITHOUT altering
+// its content: it trims the edges and collapses inner whitespace runs to
+// single spaces. Letter case, digits and diacritics are preserved verbatim —
+// silent digit-stripping or title-casing loses data ("QA R Digit 7 Test"
+// must not become "Qa R Digit Test").
+func NormalizePersonName(name string) string {
+	return strings.Join(strings.Fields(strings.TrimSpace(name)), " ")
+}

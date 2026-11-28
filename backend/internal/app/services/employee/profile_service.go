@@ -127,7 +127,9 @@ func (s *EmployeeProfileService) UpdateMyProfile(ctx context.Context, userID uin
 
 	// Update employee fullname if provided
 	if fullname != nil && *fullname != "" {
-		sanitizedName := utils.ToVietnameseTitleCase(*fullname)
+		// Whitespace-only normalization: store the name exactly as entered
+		// (case and digits preserved); no silent mangling.
+		sanitizedName := utils.NormalizePersonName(*fullname)
 		employee.Fullname = sanitizedName
 		user.Fullname = sanitizedName
 	}

@@ -21,7 +21,7 @@ type UpdateProjectRequest struct {
 	Name        *string `json:"name,omitempty"`
 	Code        *string `json:"code,omitempty"`
 	Description *string `json:"description,omitempty"`
-	Status      *string `json:"status,omitempty" binding:"omitempty,oneof=draft active completed cancelled inactive"`
+	Status      *string `json:"status,omitempty" binding:"omitempty,oneof=draft active paused completed cancelled"`
 	// Off days configuration (bitmask: bit0=Sun, bit1=Mon, ..., bit6=Sat)
 	OffDays *int `json:"off_days,omitempty"`
 }

@@ -181,8 +181,9 @@ func (s *EmployeeService) createEmployeeCore(
 		}
 	}
 
-	// Normalize employee fullname to Vietnamese title case
-	employee.Fullname = utils.ToVietnameseTitleCase(employee.Fullname)
+	// Normalize fullname whitespace only — store the name exactly as entered
+	// (case and digits preserved); no silent digit-stripping or title-casing.
+	employee.Fullname = utils.NormalizePersonName(employee.Fullname)
 
 	// 1. Validate employee data (domain entity validation)
 	if err := employee.IsValid(); err != nil {
@@ -269,8 +270,9 @@ func (s *EmployeeService) UpdateEmployee(ctx context.Context, employee *domain.E
 			}
 		}
 
-		// Normalize employee fullname to Vietnamese title case
-		employee.Fullname = utils.ToVietnameseTitleCase(employee.Fullname)
+		// Normalize fullname whitespace only — store the name exactly as
+		// entered (case and digits preserved); no silent mangling.
+		employee.Fullname = utils.NormalizePersonName(employee.Fullname)
 
 		// Check if name changed after normalization
 		nameChanged = originalName != employee.Fullname

@@ -249,3 +249,55 @@ func TestToVietnameseTitleCase_NoDoubleSpaces(t *testing.T) {
 func isLetter(r rune) bool {
 	return (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || r > 127 // Vietnamese characters are > 127 in UTF-8
 }
+
+func TestNormalizePersonName(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "Digits and uppercase preserved verbatim (PAYSUB-48 regression)",
+			input:    "QA R Digit 7 Test",
+			expected: "QA R Digit 7 Test",
+		},
+		{
+			name:     "Edge and inner whitespace collapsed",
+			input:    "  Nguyễn   Văn   A  ",
+			expected: "Nguyễn Văn A",
+		},
+		{
+			name:     "Tabs and newlines collapse to single spaces",
+			input:    "\tNguyễn\nVăn\t\tA\n",
+			expected: "Nguyễn Văn A",
+		},
+		{
+			name:     "All-uppercase name kept uppercase",
+			input:    "NGUYỄN VĂN A",
+			expected: "NGUYỄN VĂN A",
+		},
+		{
+			name:     "Already clean name untouched",
+			input:    "Nguyễn Văn A",
+			expected: "Nguyễn Văn A",
+		},
+		{
+			name:     "Empty string stays empty",
+			input:    "   ",
+			expected: "",
+		},
+		{
+			name:     "Empty input stays empty",
+			input:    "",
+			expected: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := NormalizePersonName(tt.input); got != tt.expected {
+				t.Errorf("NormalizePersonName(%q) = %q, want %q", tt.input, got, tt.expected)
+			}
+		})
+	}
+}

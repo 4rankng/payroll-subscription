@@ -163,3 +163,39 @@ func TestPayrateConfiguration_RateLookup(t *testing.T) {
 		t.Error("invalid JSON: want error, got nil")
 	}
 }
+
+// PAYSUB-51: payrate saves must reject zero, negative and absurd magnitudes
+// with a clear Vietnamese message instead of storing them.
+func TestPayrateConfiguration_ValidateRateBounds(t *testing.T) {
+	cases := []struct {
+		name    string
+		rates   string
+		wantErr bool
+	}{
+		{"normal rate passes", `{"Nhân viên":{"Ngày thường":{"Ca ngày":250000}}}`, false},
+		{"rate at cap passes", `{"Nhân viên":{"Ngày thường":{"Ca ngày":10000000}}}`, false},
+		{"zero rate rejected", `{"Nhân viên":{"Ngày thường":{"Ca ngày":0}}}`, true},
+		{"negative rate rejected", `{"Nhân viên":{"Ngày thường":{"Ca ngày":-1000}}}`, true},
+		{"non-numeric rate rejected", `{"Nhân viên":{"Ngày thường":{"Ca ngày":"abc"}}}`, true},
+		{"rate above cap rejected", `{"Nhân viên":{"Ngày thường":{"Ca ngày":999999999999}}}`, true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := PayrateConfiguration(tc.rates).Validate()
+			if tc.wantErr {
+				assert.Error(t, err)
+				return
+			}
+			assert.NoError(t, err)
+		})
+	}
+
+	// The zero-rate error names the offending path and the required positivity.
+	err := PayrateConfiguration(`{"Nhân viên":{"Ngày thường":{"Ca ngày":0}}}`).Validate()
+	assert.Contains(t, err.Error(), "mức lương phải là số dương")
+
+	// The over-cap error documents the cap itself.
+	err = PayrateConfiguration(`{"Nhân viên":{"Ca ngày":10000001}}`).Validate()
+	assert.Contains(t, err.Error(), "10.000.000 ₫/giờ")
+}

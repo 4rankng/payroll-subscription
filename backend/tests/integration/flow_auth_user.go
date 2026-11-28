@@ -140,6 +140,41 @@ func runAuthUserTests(client *APIClient, data *TestData, reporter *Reporter, cfg
 		return AssertSliceMinLen("users", len(users), 1)
 	})
 
+	// PAYSUB-49: role=<real role> is a supported filter — the employee-detail
+	// manager picker calls GET /users?role=quanly and used to get 400 because
+	// the binding enum was stale. The freshly created test user is quanly, so
+	// the filter must return it.
+	reporter.RunTest(flowAuth, "List users filters by role quanly", func() error {
+		if testUserID == 0 {
+			return fmt.Errorf("no test user ID")
+		}
+		var users []UserResponse
+		if _, err := admin.GetInto("/api/v1/users?role=quanly&pageSize=500", &users); err != nil {
+			return fmt.Errorf("list users by role quanly: %w", err)
+		}
+		found := false
+		for _, u := range users {
+			if u.ID == testUserID {
+				found = true
+			}
+			if u.Role != "quanly" {
+				return fmt.Errorf("role filter leaked role %q (user %d)", u.Role, u.ID)
+			}
+		}
+		if !found {
+			return fmt.Errorf("created quanly user %d missing from role=quanly list", testUserID)
+		}
+		return nil
+	})
+
+	reporter.RunTest(flowAuth, "List users rejects unknown role", func() error {
+		_, statusCode, _ := admin.Get("/api/v1/users?role=bogus")
+		if statusCode != 400 {
+			return fmt.Errorf("unknown role must get HTTP 400, got %d", statusCode)
+		}
+		return nil
+	})
+
 	reporter.RunTest(flowAuth, "Get user by ID", func() error {
 		if testUserID == 0 {
 			return fmt.Errorf("no test user ID")

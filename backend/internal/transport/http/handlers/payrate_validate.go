@@ -312,7 +312,7 @@ func validateRates(rates []byte) RatesFieldResult {
 	if err := payrate.Payrate.ValidateDetailed(); err != nil {
 		r.Status = FieldError
 		r.Message = err.Error()
-		r.Hint = "Tất cả mức lương phải là số nguyên không âm."
+		r.Hint = fmt.Sprintf("Tất cả mức lương phải là số nguyên dương, không vượt quá %s/giờ.", utils.FormatVND(domain.MaxPayratePerHour))
 		return r
 	}
 

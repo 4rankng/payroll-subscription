@@ -107,9 +107,24 @@ func (h *Handler) ExportEmployees(c *gin.Context) {
 		return
 	}
 
-	// Prepare data
+	// Prepare data — every row must line up with the headers above
+	// (STT, Username, Họ và tên, Email, CCCD, Mobile, Địa chỉ, Tên ngân hàng,
+	// Số tài khoản ngân hàng, Tên tài khoản ngân hàng, Ngày sinh,
+	// Dự án hiện tại, Ngày tạo).
+	seenEmployees := make(map[uint]struct{}, len(employees))
 	var data [][]interface{}
-	for i, emp := range employees {
+	stt := 0
+	for _, emp := range employees {
+		// One row per employee. The query already yields unique employee rows
+		// (project assignments are folded into CurrentProjects), but guard
+		// against duplicated employee IDs from any upstream source so a
+		// shifted sheet can never reappear.
+		if _, dup := seenEmployees[emp.ID]; dup {
+			continue
+		}
+		seenEmployees[emp.ID] = struct{}{}
+		stt++
+
 		// Format username
 		username := ""
 		if emp.User != nil {
@@ -122,6 +137,12 @@ func (h *Handler) ExportEmployees(c *gin.Context) {
 			email = *emp.Email
 		}
 
+		// Format bank branch name from the preloaded reference
+		bankName := ""
+		if emp.Bank != nil {
+			bankName = emp.Bank.BranchName
+		}
+
 		// Format current projects
 		var projectNames []string
 		for _, project := range emp.CurrentProjects {
@@ -131,12 +152,17 @@ func (h *Handler) ExportEmployees(c *gin.Context) {
 
 		// Create row data with STT (row number) as first column
 		rowData := []interface{}{
-			i + 1, // STT - Row number starting from 1
+			stt, // STT - Row number starting from 1
 			username,
 			emp.FormattedFullname(),
 			email,
 			emp.CCCD,
 			emp.Mobile,
+			emp.Address,
+			bankName,
+			emp.BankAccountNumber,
+			emp.BankAccountName,
+			excelService.FormatDate(emp.DateOfBirth),
 			currentProjects,
 			excelService.FormatDateValue(emp.CreatedAt),
 		}

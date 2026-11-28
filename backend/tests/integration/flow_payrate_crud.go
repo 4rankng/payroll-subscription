@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"reflect"
 	"time"
 
@@ -122,13 +123,106 @@ func runPayrateCRUDTests(client *APIClient, data *TestData, reporter *Reporter, 
 
 	reporter.RunTest(flowPayrate, "Edge: create payrate with missing effective_from", func() error {
 		body := CreatePayrateRequest{
-			Rates: []byte(`{"Nhân viên":{"Ngày thường":{"Ca ngày":250000}}}`),
+			Rates:         []byte(`{"Nhân viên":{"Ngày thường":{"Ca ngày":250000}}}`),
 		}
 		_, statusCode, err := admin.PostExpectError(fmt.Sprintf("/api/v1/projects/%d/payrate", projectID), body)
 		if err != nil {
 			return fmt.Errorf("post: %w", err)
 		}
 		return AssertGreaterOrEqual("status", 400, statusCode)
+	})
+
+	// PAYSUB-51: the save paths must reject zero, negative and absurd
+	// magnitudes with a 400 instead of storing them.
+	reporter.RunTest(flowPayrate, "Edge: zero rate rejected", func() error {
+		body := CreatePayrateRequest{
+			Rates:         []byte(`{"Nhân viên":{"Ngày thường":{"Ca ngày":0}}}`),
+			EffectiveFrom: today(),
+		}
+		_, statusCode, err := admin.PostExpectError(fmt.Sprintf("/api/v1/projects/%d/payrate", projectID), body)
+		if err != nil {
+			return fmt.Errorf("post: %w", err)
+		}
+		if statusCode != 400 {
+			return fmt.Errorf("zero rate must get HTTP 400, got %d", statusCode)
+		}
+		return nil
+	})
+
+	reporter.RunTest(flowPayrate, "Edge: negative rate rejected", func() error {
+		body := CreatePayrateRequest{
+			Rates:         []byte(`{"Nhân viên":{"Ngày thường":{"Ca ngày":-1000}}}`),
+			EffectiveFrom: today(),
+		}
+		_, statusCode, err := admin.PostExpectError(fmt.Sprintf("/api/v1/projects/%d/payrate", projectID), body)
+		if err != nil {
+			return fmt.Errorf("post: %w", err)
+		}
+		if statusCode != 400 {
+			return fmt.Errorf("negative rate must get HTTP 400, got %d", statusCode)
+		}
+		return nil
+	})
+
+	reporter.RunTest(flowPayrate, "Edge: absurd magnitude rejected", func() error {
+		body := CreatePayrateRequest{
+			Rates:         []byte(`{"Nhân viên":{"Ngày thường":{"Ca ngày":999999999999}}}`),
+			EffectiveFrom: today(),
+		}
+		_, statusCode, err := admin.PostExpectError(fmt.Sprintf("/api/v1/projects/%d/payrate", projectID), body)
+		if err != nil {
+			return fmt.Errorf("post: %w", err)
+		}
+		if statusCode != 400 {
+			return fmt.Errorf("absurd rate must get HTTP 400, got %d", statusCode)
+		}
+		return nil
+	})
+
+	reporter.RunTest(flowPayrate, "Edge: update with zero rate rejected", func() error {
+		body := UpdatePayrateRequest{
+			Rates:         []byte(`{"Nhân viên":{"Ngày thường":{"Ca ngày":0}}}`),
+			EffectiveFrom: today(),
+		}
+		_, statusCode, _ := admin.Put(fmt.Sprintf("/api/v1/payrates/%d", nonexistentID), body)
+		// A non-existent payrate also 400s/404s — accept any 4xx, the point is
+		// the zero-rate config must never be accepted silently. To pin the
+		// validation itself, run the dry-run below against the same payload.
+		if statusCode < 400 {
+			return fmt.Errorf("zero rate update must not succeed, got HTTP %d", statusCode)
+		}
+		return nil
+	})
+
+	reporter.RunTest(flowPayrate, "Edge: dry-run flags zero rate", func() error {
+		// The dry-run endpoint answers with a raw body (no {status,data}
+		// envelope), so read it via the raw-body client — PostInto would
+		// find no `data` key and leave the target zero-valued.
+		body, _, status, err := admin.DownloadPost("/api/v1/payrates/validate", CreatePayrateRequest{
+			Rates:         []byte(`{"Nhân viên":{"Ngày thường":{"Ca ngày":0}}}`),
+			EffectiveFrom: clockHelperTomorrow(),
+		})
+		if err != nil {
+			return fmt.Errorf("dry-run: %w", err)
+		}
+		if status != http.StatusOK {
+			return fmt.Errorf("dry-run status want 200, got %d", status)
+		}
+		var resp struct {
+			Valid  bool `json:"valid"`
+			Fields struct {
+				Rates struct {
+					Status string `json:"status"`
+				} `json:"rates"`
+			} `json:"fields"`
+		}
+		if err := json.Unmarshal(body, &resp); err != nil {
+			return fmt.Errorf("decode dry-run body: %w", err)
+		}
+		if resp.Valid || resp.Fields.Rates.Status != "error" {
+			return fmt.Errorf("dry-run must flag zero rate: valid=%v rates_status=%q", resp.Valid, resp.Fields.Rates.Status)
+		}
+		return nil
 	})
 
 	reporter.RunTest(flowPayrate, "Edge: update non-existent payrate", func() error {

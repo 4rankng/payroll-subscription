@@ -39,7 +39,16 @@ func (p *PayrateConfiguration) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Validate performs basic JSON validation for CRUD operations
+// MaxPayratePerHour caps any single hourly rate in a payrate configuration
+// (VND/hour). 10 triệu/giờ dwarfs every real project rate; the cap exists so
+// fat-fingered magnitudes (999 tỷ) are rejected at save time instead of
+// poisoning payroll math (PAYSUB-51).
+const MaxPayratePerHour = 10_000_000
+
+// Validate performs JSON structure validation for CRUD operations plus the
+// per-rate value bounds: every leaf must be a positive integer that does not
+// exceed MaxPayratePerHour. Non-numeric and negative values are rejected by
+// Flatten with its own Vietnamese messages.
 func (p PayrateConfiguration) Validate() error {
 	if len(p) == 0 {
 		return NewValidationError("cấu hình mức lương là bắt buộc")
@@ -53,6 +62,21 @@ func (p PayrateConfiguration) Validate() error {
 
 	if len(temp) == 0 {
 		return NewValidationError("cấu hình mức lương không thể trống")
+	}
+
+	// Value bounds (PAYSUB-51): 0, negatives and absurd magnitudes must never
+	// reach storage — the payroll resolver reads these numbers verbatim.
+	flattened, err := p.Flatten()
+	if err != nil {
+		return err
+	}
+	for path, v := range flattened {
+		if v <= 0 {
+			return NewValidationError(fmt.Sprintf("mức lương phải là số dương tại đường dẫn: %s", path))
+		}
+		if v > MaxPayratePerHour {
+			return NewValidationError(fmt.Sprintf("mức lương không được vượt quá %s/giờ tại đường dẫn: %s", utils.FormatVND(MaxPayratePerHour), path))
+		}
 	}
 
 	return nil
