@@ -133,6 +133,12 @@ export default function PayrateEditPage() {
   const [validateError, setValidateError] = useState<string | null>(null);
   // Only show client-side validation errors after the user first presses save
   const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
+  // False while any rate cell holds rejected typed input — saving stays
+  // blocked and the old values survive (PAYSUB-51).
+  const [ratesInputValid, setRatesInputValid] = useState(true);
+  const handleRatesValidityChange = useCallback((hasInvalidCells: boolean) => {
+    setRatesInputValid(!hasInvalidCells);
+  }, []);
   // Whether the pending (validated) save changes rates — decides create vs
   // in-place update when the user confirms.
   const [pendingRatesChanged, setPendingRatesChanged] = useState(false);
@@ -306,7 +312,7 @@ export default function PayrateEditPage() {
   // re-price) is explicit before anything is written.
   const handleValidate = useCallback(async () => {
     setHasAttemptedSave(true); // Reveal client-side errors from now on
-    if (!clientValidation.valid || !config.fromDate) return;
+    if (!clientValidation.valid || !config.fromDate || !ratesInputValid) return;
     setSaveStep('validating');
     setServerResult(null);
     setValidateError(null);
@@ -343,7 +349,7 @@ export default function PayrateEditPage() {
       setServerResult(null);
       setSaveStep('idle');
     }
-  }, [clientValidation.valid, config, numProjectId, numPayrateId, editorMode, targetPayrate, performSave]);
+  }, [clientValidation.valid, config, numProjectId, numPayrateId, editorMode, targetPayrate, performSave, ratesInputValid]);
 
   // Step 2 (rate changes and creates): explicit confirmation.
   const handleConfirmSave = useCallback(async () => {
@@ -377,7 +383,7 @@ export default function PayrateEditPage() {
             <Button variant="ghost" size="sm" onClick={goBack} disabled={isValidating || isSaving} className="hidden sm:flex">
               Hủy
             </Button>
-            <Button size="sm" variant="default" onClick={handleValidate} disabled={isValidating || isSaving || !canProceed || isEnded} className="min-w-[130px]">
+            <Button size="sm" variant="default" onClick={handleValidate} disabled={isValidating || isSaving || !canProceed || isEnded || !ratesInputValid} className="min-w-[130px]">
               {isValidating || isSaving ? (
                 <span className="flex items-center gap-1.5">
                   <span className="h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
@@ -584,6 +590,7 @@ export default function PayrateEditPage() {
                     rates={config.rates || {}}
                     onChange={handleRatesChange}
                     readOnly={ratesLocked}
+                    onValidityChange={handleRatesValidityChange}
                   />
                 ) : (
                   <PayrateMatrixEditor
@@ -593,6 +600,7 @@ export default function PayrateEditPage() {
                     validation={hasAttemptedSave ? clientValidation : undefined}
                     readOnly={ratesLocked}
                     isFlexible={false}
+                    onValidityChange={handleRatesValidityChange}
                   />
                 )}
               </div>
@@ -606,7 +614,7 @@ export default function PayrateEditPage() {
         <Button variant="outline" className="flex-1" onClick={goBack} disabled={isValidating || isSaving}>
           Hủy
         </Button>
-        <Button className="flex-1" variant="default" onClick={handleValidate} disabled={isValidating || isSaving || !canProceed || isEnded}>
+        <Button className="flex-1" variant="default" onClick={handleValidate} disabled={isValidating || isSaving || !canProceed || isEnded || !ratesInputValid}>
           {isValidating || isSaving ? 'Đang xử lý...' : editorMode === 'create' ? 'Tạo cấu hình' : 'Lưu thay đổi'}
         </Button>
       </footer>

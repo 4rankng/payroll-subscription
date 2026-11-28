@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import type { PayrateStructure } from '../types';
+import { parseRateInput } from '../utils/rateOperations';
 
 /* ─── constants ─── */
 const DAY_TYPE = 'ngày thường';
@@ -93,9 +94,11 @@ interface Props {
   rates: PayrateStructure;
   onChange: (rates: PayrateStructure) => void;
   readOnly?: boolean;
+  /** Fires whenever the set of cells holding rejected input changes (PAYSUB-51). */
+  onValidityChange?: (hasInvalidCells: boolean) => void;
 }
 
-export function FlexiblePayrateEditor({ rates, onChange, readOnly = false }: Props) {
+export function FlexiblePayrateEditor({ rates, onChange, readOnly = false, onValidityChange }: Props) {
   const parsed = useMemo(() => parseRates(rates), [rates]);
 
   const [positions, setPositions] = useState<string[]>(
@@ -104,6 +107,9 @@ export function FlexiblePayrateEditor({ rates, onChange, readOnly = false }: Pro
   const [shifts, setShifts]       = useState<Shift[]>(parsed.shifts);
   const [rateMap, setRateMap]      = useState<RateMap>(parsed.rateMap);
   const [focusKey, setFocusKey]    = useState<string|null>(null);
+  // Raw text of rate cells whose typed value was rejected — shown as typed
+  // with its Vietnamese error until fixed; stored rates stay untouched.
+  const [rawRates, setRawRates]    = useState<Record<string, string>>({});
   // Inline editing states for shift headers and position names
   const [editingShiftIdx, setEditingShiftIdx] = useState<number|null>(null);
   const [editingShiftValue, setEditingShiftValue] = useState('');
@@ -235,12 +241,40 @@ export function FlexiblePayrateEditor({ rates, onChange, readOnly = false }: Pro
   };
 
   /* ── rates ── */
+  useEffect(() => {
+    onValidityChange?.(Object.keys(rawRates).length > 0);
+  }, [rawRates, onValidityChange]);
+
   const setRate = (pos: string, s: Shift, digits: string) => {
     const key = shiftKey(s.start, s.end);
-    const num = parseInt(digits.replace(/\D/g,''),10)||0;
-    const next = { ...rateMap, [pos]: { ...rateMap[pos], [key]: num } };
-    setRateMap(next);
-    emit(positions, shifts, next);
+    const rawKey = `${pos}|${key}`;
+    const clearDraft = () => {
+      setRawRates(prev => {
+        if (!(rawKey in prev)) return prev;
+        const next = { ...prev };
+        delete next[rawKey];
+        return next;
+      });
+    };
+    // Empty clears the cell — flexible (trọn ca) cells are optional.
+    if (digits.trim() === '') {
+      clearDraft();
+      const next = { ...rateMap, [pos]: { ...rateMap[pos], [key]: 0 } };
+      setRateMap(next);
+      emit(positions, shifts, next);
+      return;
+    }
+    const parsedInput = parseRateInput(digits);
+    if (parsedInput.kind === 'valid') {
+      clearDraft();
+      const next = { ...rateMap, [pos]: { ...rateMap[pos], [key]: parsedInput.value } };
+      setRateMap(next);
+      emit(positions, shifts, next);
+      return;
+    }
+    // Rejected input (zero, negative, non-integer, over cap): keep it visible
+    // with its message and never touch the stored rate (PAYSUB-51).
+    setRawRates(prev => ({ ...prev, [rawKey]: digits }));
   };
   const getRate = useCallback((pos: string, s: Shift) => rateMap[pos]?.[shiftKey(s.start,s.end)] ?? 0, [rateMap]);
 
@@ -405,6 +439,10 @@ export function FlexiblePayrateEditor({ rates, onChange, readOnly = false }: Pro
                         const val = getRate(pos, s);
                         const has = val > 0;
                         const focused = focusKey === key;
+                        const rawKey = `${pos}|${shiftKey(s.start, s.end)}`;
+                        const rawVal = rawRates[rawKey];
+                        const rawParsed = rawVal !== undefined ? parseRateInput(rawVal) : null;
+                        const rawError = rawParsed && rawParsed.kind === 'invalid' ? rawParsed.error : null;
                         return (
                           <td key={ci} style={{ borderRight:'1px solid hsl(var(--border))', borderBottom:'1px solid hsl(var(--border))', padding:4, background: has ? 'hsl(var(--primary) / 0.06)' : 'transparent' }}>
                             <div className="relative">
@@ -413,13 +451,26 @@ export function FlexiblePayrateEditor({ rates, onChange, readOnly = false }: Pro
                                 inputMode="numeric"
                                 placeholder="0"
                                 aria-label={`Lương trọn ca cho ${pos}, ca ${s.start}-${s.end}`}
+                                aria-invalid={rawError ? true : undefined}
+                                aria-describedby={rawError ? `${key}-rate-error` : undefined}
                                 readOnly={readOnly}
-                                value={focused ? (val||'') : (has ? fmtVND(val) : '')}
+                                value={rawVal ?? (focused ? (val||'') : (has ? fmtVND(val) : ''))}
                                 onFocus={() => setFocusKey(key)}
                                 onBlur={() => setFocusKey(null)}
                                 onChange={e => setRate(pos, s, e.target.value)}
+                                onKeyDown={e => {
+                                  if (e.key === 'Escape') {
+                                    setRawRates(prev => {
+                                      if (!(rawKey in prev)) return prev;
+                                      const next = { ...prev };
+                                      delete next[rawKey];
+                                      return next;
+                                    });
+                                    e.currentTarget.blur();
+                                  }
+                                }}
                                 style={{
-                                  border: `1px solid ${focused ? 'hsl(var(--primary))' : 'transparent'}`,
+                                  border: `1px solid ${rawError ? 'hsl(var(--destructive))' : focused ? 'hsl(var(--primary))' : 'transparent'}`,
                                   boxShadow: focused ? '0 0 0 3px hsl(var(--primary) / 0.15)' : 'none',
                                   background: focused ? 'hsl(var(--card))' : 'transparent',
                                   color: has ? 'hsl(var(--primary))' : 'hsl(var(--foreground))',
@@ -428,6 +479,15 @@ export function FlexiblePayrateEditor({ rates, onChange, readOnly = false }: Pro
                               />
                               <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs"
                                 style={{ color: has ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))' }}>₫/ca</span>
+                              {rawError && (
+                                <p
+                                  id={`${key}-rate-error`}
+                                  role="alert"
+                                  className="absolute left-0 top-full z-10 mt-1 w-max max-w-[220px] rounded-md bg-destructive px-2 py-1 text-[11px] font-medium leading-tight text-white shadow-md"
+                                >
+                                  {rawError}
+                                </p>
+                              )}
                             </div>
                           </td>
                         );

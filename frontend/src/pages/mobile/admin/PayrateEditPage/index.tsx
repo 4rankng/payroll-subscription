@@ -123,6 +123,12 @@ export default function PayrateEditPageMobile() {
   const [serverResult, setServerResult] = useState<DryRunValidateResponse | null>(null);
   const [validateError, setValidateError] = useState<string | null>(null);
   const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
+  // False while any rate cell holds rejected typed input — saving stays
+  // blocked and the old values survive (PAYSUB-51).
+  const [ratesInputValid, setRatesInputValid] = useState(true);
+  const handleRatesValidityChange = useCallback((hasInvalidCells: boolean) => {
+    setRatesInputValid(!hasInvalidCells);
+  }, []);
   // Whether the pending (validated) save changes rates — decides create vs
   // in-place update when the user confirms.
   const [pendingRatesChanged, setPendingRatesChanged] = useState(false);
@@ -286,7 +292,7 @@ export default function PayrateEditPageMobile() {
 
   const handleValidate = useCallback(async () => {
     setHasAttemptedSave(true);
-    if (!clientValidation.valid || !config.fromDate) return;
+    if (!clientValidation.valid || !config.fromDate || !ratesInputValid) return;
     setSaveStep('validating');
     setServerResult(null);
     setValidateError(null);
@@ -320,7 +326,7 @@ export default function PayrateEditPageMobile() {
       setServerResult(null);
       setSaveStep('idle');
     }
-  }, [clientValidation.valid, config, numProjectId, numPayrateId, editorMode, targetPayrate, performSave]);
+  }, [clientValidation.valid, config, numProjectId, numPayrateId, editorMode, targetPayrate, performSave, ratesInputValid]);
 
   const handleConfirmSave = useCallback(async () => {
     await performSave(pendingRatesChanged);
@@ -502,6 +508,7 @@ export default function PayrateEditPageMobile() {
                       rates={config.rates || {}}
                       onChange={handleRatesChange}
                       readOnly={ratesLocked}
+                      onValidityChange={handleRatesValidityChange}
                     />
                   ) : (
                     <PayrateMatrixEditor
@@ -511,6 +518,7 @@ export default function PayrateEditPageMobile() {
                       validation={hasAttemptedSave ? clientValidation : undefined}
                       readOnly={ratesLocked}
                       isFlexible={false}
+                      onValidityChange={handleRatesValidityChange}
                     />
                   )}
                 </div>
@@ -528,7 +536,7 @@ export default function PayrateEditPageMobile() {
         <Button
           className="btn-admin-primary !h-11 w-full"
           onClick={handleValidate}
-          disabled={isValidating || isSaving || !canProceed || isEnded}
+          disabled={isValidating || isSaving || !canProceed || isEnded || !ratesInputValid}
         >
           {isValidating || isSaving ? (
             <span className="flex items-center gap-1.5">
