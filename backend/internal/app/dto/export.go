@@ -11,6 +11,10 @@ import (
 type ExportEmployeesRequest struct {
 	ProjectIDsStr string `form:"projectIds"` // Comma-separated project IDs, omit for all projects
 	ProjectIDs    []uint `form:"-"`          // Parsed from ProjectIDsStr
+	// IncludeUnassigned covers the "Chưa phân công" selection in the export
+	// modal: with project IDs it unions in employees without any active
+	// assignment (PAYSUB-47); alone it selects exactly those employees.
+	IncludeUnassigned bool `form:"include_unassigned"`
 }
 
 // ParseProjectIDs parses comma-separated project IDs string into []uint

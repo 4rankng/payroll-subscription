@@ -186,6 +186,7 @@ type EmployeeFilters struct {
 	CreatedBy               *uint
 	ProjectID               *uint
 	ProjectIDs              []uint
+	IncludeUnassigned       bool       // With ProjectIDs: OR in employees with no active assignment
 	AccessibleBy            *uint      // Filter employees accessible by user (owned or shared)
 	SkipAccessibilityFilter bool       // Skip accessibility filter for separate query approach
 	Search                  string     // Search in fullname, cccd, email

@@ -47,6 +47,14 @@ func (h *Handler) ExportEmployees(c *gin.Context) {
 	if len(req.ProjectIDs) > 0 {
 		filters.ProjectIDs = req.ProjectIDs
 	}
+	if req.IncludeUnassigned {
+		if len(req.ProjectIDs) > 0 {
+			filters.IncludeUnassigned = true
+		} else {
+			// "Chưa phân công" selected alone: exactly the unassigned set.
+			filters.Status = "unassigned"
+		}
+	}
 
 	// Role-based access control for partner users
 	userRole := c.GetString(constants.CtxUserRole)

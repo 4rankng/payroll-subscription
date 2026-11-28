@@ -159,6 +159,7 @@ export interface EmployeeFilters {
   projectId?: number;
   projectIds?: string;
   include_inactive?: boolean;
+  include_unassigned?: boolean;
   month?: string;
   fromDate?: string;
   toDate?: string;

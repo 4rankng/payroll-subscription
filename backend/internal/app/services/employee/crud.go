@@ -121,6 +121,9 @@ func (s *EmployeeService) generateEmployeeCountCacheKey(filters domain.EmployeeF
 		b.WriteString(":status:")
 		b.WriteString(filters.Status)
 	}
+	if filters.IncludeUnassigned {
+		b.WriteString(":include_unassigned")
+	}
 	if filters.FromDate != nil {
 		b.WriteString(":from:")
 		b.WriteString(filters.FromDate.Format("2006-01-02"))
@@ -173,6 +176,9 @@ func (s *EmployeeService) generateEmployeeListCacheKey(operation string, filters
 	if filters.Status != "" {
 		b.WriteString(":status:")
 		b.WriteString(filters.Status)
+	}
+	if filters.IncludeUnassigned {
+		b.WriteString(":include_unassigned")
 	}
 	if filters.FromDate != nil {
 		b.WriteString(":from:")

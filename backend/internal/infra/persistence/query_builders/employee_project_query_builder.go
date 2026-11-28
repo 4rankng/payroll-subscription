@@ -401,7 +401,17 @@ func (b *EmployeeProjectQueryBuilder) applyFilters(query *gorm.DB, filters domai
 		subQuery := b.db.Model(&domain.ProjectEmployee{}).
 			Select("employee_id").
 			Where("project_id IN ?", filters.ProjectIDs)
-		query = query.Where("employees.id IN (?)", subQuery)
+		if filters.IncludeUnassigned {
+			// "Chưa phân công" rides along with the selected projects: union in
+			// employees holding no active assignment (same definition as the
+			// "unassigned" status filter below) so exports never drop them.
+			query = query.Where(
+				"(employees.id IN (?) OR NOT EXISTS (SELECT 1 FROM project_employees pe WHERE pe.employee_id = employees.id AND pe.start_date <= NOW()))",
+				subQuery,
+			)
+		} else {
+			query = query.Where("employees.id IN (?)", subQuery)
+		}
 	}
 
 	// Filter by status (working or unassigned)

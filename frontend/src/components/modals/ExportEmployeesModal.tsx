@@ -7,7 +7,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { Download, FolderOpen, Check } from "lucide-react";
+import { Download, FolderOpen, Check, UserX } from "lucide-react";
+import { UNASSIGNED_EXPORT_ID } from "@/hooks/employees/useEmployeeExport";
 
 interface ProjectOption {
   id: number;
@@ -32,6 +33,8 @@ export function ExportEmployeesModal({
 }: ExportEmployeesModalProps) {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
+  const isUnassignedSelected = selectedIds.has(UNASSIGNED_EXPORT_ID);
+
   const toggle = useCallback((id: number) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -42,12 +45,13 @@ export function ExportEmployeesModal({
   }, []);
 
   const selectAll = useCallback(() => {
-    setSelectedIds(new Set(projects.map((p) => p.id)));
+    // "Chọn tất cả" means everyone — including employees with no project.
+    setSelectedIds(new Set([UNASSIGNED_EXPORT_ID, ...projects.map((p) => p.id)]));
   }, [projects]);
 
   const deselectAll = useCallback(() => setSelectedIds(new Set()), []);
 
-  const isAllSelected = projects.length > 0 && selectedIds.size === projects.length;
+  const isAllSelected = projects.length > 0 && selectedIds.size === projects.length + 1;
   const hasSelection = selectedIds.size > 0;
 
   const handleClose = useCallback(() => {
@@ -73,7 +77,7 @@ export function ExportEmployeesModal({
         {/* Select all / clear */}
         <div className="mt-3 flex items-center justify-between px-1 py-1.5">
           <span className="text-xs text-muted-foreground">
-            Đã chọn {selectedIds.size} dự án
+            Đã chọn {selectedIds.size} mục
           </span>
           <button
             onClick={isAllSelected ? deselectAll : selectAll}
@@ -87,6 +91,33 @@ export function ExportEmployeesModal({
         {/* Project grid */}
         <div className="max-h-[260px] overflow-y-auto">
           <div className="grid grid-cols-2 gap-1.5 p-1">
+            {/* "Chưa phân công" — employees without any project assignment
+                (PAYSUB-47). Travels as UNASSIGNED_EXPORT_ID in the selection. */}
+            <button
+              onClick={() => toggle(UNASSIGNED_EXPORT_ID)}
+              disabled={isExporting}
+              aria-pressed={isUnassignedSelected}
+              className={cn(
+                "relative col-span-2 flex flex-col gap-0.5 px-2.5 py-2 rounded-lg border transition-colors text-left",
+                isUnassignedSelected
+                  ? "border-primary/30 bg-primary/5"
+                  : "border-border hover:bg-muted/50"
+              )}
+            >
+              {isUnassignedSelected && (
+                <Check className="absolute top-1.5 right-1.5 h-3 w-3 text-primary" />
+              )}
+              <div className={cn(
+                "flex items-center gap-1.5",
+                isUnassignedSelected ? "text-primary" : "text-foreground"
+              )}>
+                <UserX className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="text-xs font-medium truncate">Chưa phân công</span>
+              </div>
+              <span className="text-xs text-muted-foreground truncate pl-5">
+                Nhân viên chưa gán dự án nào
+              </span>
+            </button>
             {projects.map((project) => {
               const isSelected = selectedIds.has(project.id);
               return (
