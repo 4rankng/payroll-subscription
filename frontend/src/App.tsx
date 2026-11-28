@@ -234,20 +234,6 @@ initInvalidationService(queryClient);
 // Persist query cache to sessionStorage (survives page refresh)
 setupQueryPersistence(queryClient);
 
-// Component that uses location hook inside Router context
-/** Legacy /admin|/partner bookmarks → canonical URL, query kept. */
-const LEGACY_PREFIX_TARGETS: Record<string, string> = {
-  "/": "/dashboard",
-  "/overview": "/dashboard",
-  "/timesheets": "/timesheet",
-};
-const LegacyPrefixRedirect = () => {
-  const { pathname, search } = useLocation();
-  const rest = pathname.replace(/^\/(admin|partner)/, "") || "/";
-  const target = LEGACY_PREFIX_TARGETS[rest] ?? rest;
-  return <Navigate to={`${target}${search}`} replace />;
-};
-
 /** /timesheet shell follows the signed-in role — admin keeps the
  *  admin console nav (PartnerLayout would strand it: partnerNavItems('admin')
  *  grants no /admin links and skips admin theming); partner roles keep the
@@ -354,13 +340,9 @@ const AppContent = () => {
         </Route>
         {/* Old fee-insights URL — same page lives on /dashboard for these roles. */}
         <Route path="/overview" element={<Navigate to="/dashboard" replace />} />
-        {/* Legacy /admin|/partner bookmarks → canonical, query kept. */}
-        <Route path="/admin/*" element={<LegacyPrefixRedirect />} />
-        <Route path="/partner/*" element={<LegacyPrefixRedirect />} />
 
         {/* PRD §5.3 (owner call): one canonical /users directory — admin +
-            giamdoc full control. Legacy /admin/users + /partner/users
-            bookmarks redirect via the /admin|/partner catch-alls above. */}
+            giamdoc full control. */}
         <Route path="/users" element={<UsersShell />}>
           <Route index element={<ResponsivePage desktopComponent={UsersPage} mobileComponent={UsersPageMobile} />} />
         </Route>
