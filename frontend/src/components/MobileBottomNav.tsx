@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 
 export interface NavLeaf {
   title: string;
+  /** Optional shorter label for the cramped mobile bottom nav slot. */
+  shortLabel?: string;
   icon: React.ComponentType<{ className?: string }>;
   path?: string;
   end?: boolean;
@@ -23,6 +25,8 @@ export interface NavLeaf {
 
 export interface NavGroup {
   title: string;
+  /** Optional shorter label for the cramped mobile bottom nav slot. */
+  shortLabel?: string;
   icon: React.ComponentType<{ className?: string }>;
   path?: string;
   end?: boolean;
@@ -76,7 +80,7 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
     moreItems?.some((item) => item.path && location.pathname.startsWith(item.path)) ?? false;
 
   const navSlotClass =
-    "group relative flex min-h-[64px] min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-1 px-1 pb-1 pt-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--secondary))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--background))] max-[359px]:gap-0.5 max-[359px]:px-0.5";
+    "group relative flex min-h-[64px] min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-1 px-1 pb-1 pt-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--secondary))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--background))] max-[429px]:gap-0.5 max-[429px]:px-0.5";
 
   const navIconClass = (isActive: boolean) =>
     cn(
@@ -88,7 +92,7 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
 
   const navLabelClass = (isActive: boolean) =>
     cn(
-      "font-financial w-full max-w-full px-0.5 text-center text-[9px] font-semibold uppercase leading-tight tracking-[0.08em] transition-colors max-[359px]:line-clamp-2 max-[359px]:break-words min-[360px]:truncate",
+      "font-financial w-full max-w-full text-center text-[9px] font-semibold uppercase leading-tight tracking-[0.08em] transition-colors max-[359px]:line-clamp-2 max-[359px]:break-words min-[360px]:truncate",
       isActive ? "text-[hsl(var(--foreground))]" : "text-[hsl(var(--muted-foreground))]"
     );
 
@@ -203,7 +207,7 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
                   <div className={navIconClass(isActive)}>
                     <group.icon className={cn("h-5 w-5", isActive && "stroke-[2.4px]")} />
                   </div>
-                  <span className={navLabelClass(isActive)}>{group.title}</span>
+                  <span className={navLabelClass(isActive)}>{group.shortLabel ?? group.title}</span>
                 </NavLink>
               );
             }
@@ -221,7 +225,7 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
                 <div className={navIconClass(isActive)}>
                   <group.icon className={cn("h-5 w-5", isActive && "stroke-[2.4px]")} />
                 </div>
-                <span className={navLabelClass(isActive)}>{group.title}</span>
+                <span className={navLabelClass(isActive)}>{group.shortLabel ?? group.title}</span>
               </button>
             );
           })}

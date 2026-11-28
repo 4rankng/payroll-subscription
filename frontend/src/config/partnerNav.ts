@@ -16,6 +16,8 @@ import type { AppRole } from "@/lib/auth";
 
 export interface PartnerNavItem {
   title: string;
+  /** Optional shorter label for the mobile bottom nav slot; the desktop sidebar keeps title. */
+  shortLabel?: string;
   icon: ComponentType<{ className?: string }>;
   path: string;
   end?: boolean;
@@ -34,8 +36,9 @@ export const PARTNER_NAV_ITEMS: PartnerNavItem[] = [
   { title: "Nhân viên", icon: Users01, path: "/employees", roles: ALL_STAFF },
   { title: "Bảng công", icon: Calendar, path: "/timesheet", end: true, roles: ALL_STAFF },
   // Rebuilt payroll payment history; canonical
-  // /payment-history shared by all staff roles plus admin.
-  { title: "Lịch sử trả lương", icon: FileCheck01, path: "/payment-history", roles: ["quanly", "ketoan", "giamdoc", "admin"] },
+  // /payment-history shared by all staff roles plus admin. The short
+  // mobile label keeps the bottom-nav slot from truncating the title.
+  { title: "Lịch sử trả lương", shortLabel: "Lịch sử", icon: FileCheck01, path: "/payment-history", roles: ["quanly", "ketoan", "giamdoc", "admin"] },
   // Company transfer ledger + sao kê export/email.
   { title: "Sổ cái", icon: BookOpen01, path: "/ledger", end: true, roles: ["ketoan", "giamdoc"] },
 ];

@@ -264,13 +264,23 @@ class BillingService {
     return response.data;
   }
 
-  /** Export bank transfer payment histories as Excel. */
-  async exportBankTransferHistories(params?: Record<string, unknown>): Promise<Blob> {
-    const response = await apiClient.get<Blob>('/payrolls/bank-transfer-histories/export', {
-      params,
-      responseType: 'blob',
-    });
-    return response.data;
+  /**
+   * Download the bank-transfer history Excel workbook for one month.
+   * apiClient.download fetches the response as a blob and saves it under the
+   * filename from Content-Disposition (the given name is only a fallback) —
+   * apiClient.get's envelope unwrapping never yields a Blob.
+   */
+  async exportBankTransferHistories(params?: Record<string, unknown>): Promise<void> {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params ?? {})) {
+      if (value !== undefined && value !== null) query.set(key, String(value));
+    }
+    const suffix = query.toString();
+    const month = params?.month;
+    await apiClient.download(
+      `/payrolls/bank-transfer-histories/export${suffix ? `?${suffix}` : ''}`,
+      typeof month === 'string' && month ? `lich-su-tra-luong-${month}.xlsx` : 'lich-su-tra-luong.xlsx',
+    );
   }
 }
 

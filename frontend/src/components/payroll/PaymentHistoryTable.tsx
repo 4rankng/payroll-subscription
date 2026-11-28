@@ -45,6 +45,23 @@ const sortValueGetters: Record<string, (row: PaymentHistory) => string | number>
 const STT_CELL = 'tabular-nums text-muted-foreground';
 const NUMERIC_CELL = 'whitespace-nowrap tabular-nums';
 
+/**
+ * Sortable header label sized for the fixed table layout: the max-width
+ * clamps the label's intrinsic width so the sort button fits its column and
+ * the arrow icon never bleeds over the neighbouring header's text (fixed
+ * layout scales columns below their requested width at 1280px). The full
+ * label stays on hover via title.
+ */
+function sortableHeader(label: string, maxWidth: number) {
+  return function SortableHeader() {
+    return (
+      <span className="inline-block truncate align-middle" style={{ maxWidth }} title={label}>
+        {label}
+      </span>
+    );
+  };
+}
+
 /** PRD §5.7 ledger columns: STT · Nhân viên · Kỳ · Ngày · Ghi chú CK · Mã GD · Xử lý · Số tiền · Thực nhận. */
 export function PaymentHistoryTable({
   data,
@@ -63,18 +80,18 @@ export function PaymentHistoryTable({
   const columns: ColumnDef<PaymentHistory>[] = useMemo(() => [
     {
       accessorKey: 'stt',
-      header: 'STT',
+      header: sortableHeader('STT', 20),
       enableSorting: true,
-      size: 40,
+      size: 56,
       cell: ({ row }) => (
         <span className={STT_CELL}>{String(row.original.stt ?? 0).padStart(2, '0')}</span>
       ),
     },
     {
       accessorKey: 'employee_name',
-      header: 'Nhân viên',
+      header: sortableHeader('Nhân viên', 94),
       enableSorting: true,
-      size: 200,
+      size: 130,
       cell: ({ row }) => (
         <div>
           <p className="max-w-[170px] truncate font-medium text-foreground" title={row.original.employee_name}>
@@ -94,9 +111,9 @@ export function PaymentHistoryTable({
     },
     {
       accessorKey: 'ky',
-      header: 'Kỳ thanh toán',
+      header: sortableHeader('Kỳ thanh toán', 78),
       enableSorting: true,
-      size: 110,
+      size: 114,
       cell: ({ row }) => (
         <div className="min-w-0">
           <p className={`whitespace-nowrap ${STT_CELL}`}>{row.original.ky_window || '—'}</p>
@@ -110,9 +127,9 @@ export function PaymentHistoryTable({
     },
     {
       accessorKey: 'paid_date',
-      header: 'Ngày thanh toán',
+      header: sortableHeader('Ngày thanh toán', 94),
       enableSorting: true,
-      size: 100,
+      size: 130,
       cell: ({ row }) => {
         const paidDate = row.original.paid_date;
         if (!paidDate) return <span className="text-muted-foreground">—</span>;
@@ -125,9 +142,9 @@ export function PaymentHistoryTable({
     },
     {
       accessorKey: 'transfer_note',
-      header: 'Ghi chú CK',
+      header: sortableHeader('Ghi chú CK', 60),
       enableSorting: true,
-      size: 120,
+      size: 96,
       cell: ({ row }) => {
         const note = row.original.transfer_note;
         if (!note) return <span className="text-muted-foreground">—</span>;
@@ -140,7 +157,7 @@ export function PaymentHistoryTable({
     },
     {
       accessorKey: 'bank_transaction_code',
-      header: 'Mã GD ngân hàng',
+      header: sortableHeader('Mã GD ngân hàng', 94),
       enableSorting: true,
       size: 130,
       cell: ({ row }) => {
@@ -158,9 +175,9 @@ export function PaymentHistoryTable({
     },
     {
       accessorKey: 'processed_at',
-      header: 'Thời gian xử lý',
+      header: sortableHeader('Thời gian xử lý', 94),
       enableSorting: true,
-      size: 110,
+      size: 130,
       cell: ({ row }) => {
         const processedAt = row.original.processed_at;
         if (!processedAt) return <span className="text-muted-foreground">—</span>;
@@ -173,9 +190,9 @@ export function PaymentHistoryTable({
     },
     {
       accessorKey: 'total_paid_amount',
-      header: 'Số tiền (₫)',
+      header: sortableHeader('Số tiền (₫)', 68),
       enableSorting: true,
-      size: 105,
+      size: 104,
       meta: { align: 'right', num: true },
       cell: ({ row }) => (
         <span className={`${NUMERIC_CELL} font-semibold text-emerald-700`}>
@@ -185,9 +202,9 @@ export function PaymentHistoryTable({
     },
     {
       accessorKey: 'actual_received_vnd',
-      header: 'Thực nhận (kỳ)',
+      header: sortableHeader('Thực nhận (kỳ)', 86),
       enableSorting: true,
-      size: 105,
+      size: 122,
       meta: { align: 'right', num: true },
       cell: ({ row }) => {
         const actual = row.original.actual_received_vnd;

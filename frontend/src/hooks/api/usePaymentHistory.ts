@@ -1,6 +1,7 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { billingService } from '@/services/api/billing.service';
 import { getCurrentMonthValue } from '@/utils/bankTransferHistoryHelpers';
+import { showErrorNotification, showSuccessNotification } from '@/utils/error-handler';
 import type { PaymentHistory, PaymentHistoryFilters } from '@/types/api/payroll.types';
 
 export interface PaymentHistoryResult {
@@ -86,16 +87,12 @@ export function useExportBankTransferHistories() {
       };
       if (filters.ky) params.ky = filters.ky;
       if (filters.search) params.search = filters.search;
-
-      const blob = await billingService.exportBankTransferHistories(params);
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `lich-su-tra-luong-${params.month}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      // The service owns the blob download (same flow as the sao kê export):
+      // the file is saved under the Content-Disposition filename the backend
+      // sends.
+      await billingService.exportBankTransferHistories(params);
     },
+    onSuccess: () => showSuccessNotification('Đã tải file lịch sử trả lương'),
+    onError: (error: Error) => showErrorNotification(error),
   });
 }

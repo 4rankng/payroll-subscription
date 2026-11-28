@@ -110,7 +110,7 @@ export default function PaymentHistoryPage() {
     : null;
 
   return (
-    <div className="ph-ledger-page space-y-3 p-3 sm:p-4">
+    <div className="ph-ledger-page space-y-3 p-3 sm:p-4 max-[1023px]:pb-[calc(4.25rem_+_env(safe-area-inset-bottom))]">
       <PageHeader
         title="Lịch sử trả lương"
         meta="Bút toán chuyển khoản đã đối chiếu"

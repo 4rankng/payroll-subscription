@@ -263,15 +263,10 @@ export default function TimesheetPage() {
 
   const bankTransferExport = useMutation({
     mutationFn: async () => {
-      const blob = await billingService.exportBankTransferHistories({ month: displayMonth });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `chuyen-khoan-${displayMonth}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      // The service routes through apiClient.download: the file is fetched as
+      // a blob and saved under the backend's Content-Disposition filename —
+      // apiClient.get's envelope unwrap never yields a Blob.
+      await billingService.exportBankTransferHistories({ month: displayMonth });
     },
   });
 
