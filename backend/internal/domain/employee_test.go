@@ -125,23 +125,23 @@ func TestEmployee_FormattedFullname(t *testing.T) {
 		want     string
 	}{
 		{
-			name:     "lowercase name",
-			fullname: "john doe",
-			want:     "John Doe",
+			name:     "digits and case preserved verbatim (PAYSUB-48)",
+			fullname: "QA R Digit 7 Test",
+			want:     "QA R Digit 7 Test",
 		},
 		{
-			name:     "uppercase name",
-			fullname: "JOHN DOE",
-			want:     "John Doe",
+			name:     "stored case kept as-is",
+			fullname: "đoàn thị hồng",
+			want:     "đoàn thị hồng",
 		},
 		{
-			name:     "mixed case name",
-			fullname: "JoHn DoE",
-			want:     "John Doe",
+			name:     "uppercase kept uppercase",
+			fullname: "NGUYỄN VĂN A",
+			want:     "NGUYỄN VĂN A",
 		},
 		{
-			name:     "vietnamese name",
-			fullname: "nguyễn văn a",
+			name:     "whitespace normalized only",
+			fullname: "  Nguyễn   Văn   A  ",
 			want:     "Nguyễn Văn A",
 		},
 	}

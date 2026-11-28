@@ -317,11 +317,12 @@ func (e *Employee) IsValid() error {
 	return nil
 }
 
-// FormattedFullname returns the employee's full name in Vietnamese title case format.
-// Each word's first letter is capitalized while preserving Vietnamese diacritics.
-// Example: "đoàn thị hồng" -> "Đoàn Thị Hồng"
+// FormattedFullname returns the stored full name for display in exports and
+// reports. It only normalizes whitespace — case, digits and diacritics stay
+// verbatim so documents show exactly the name the screen shows ("QA R Digit
+// 7 Test" must never come out as "Qa R Digit Test").
 func (e *Employee) FormattedFullname() string {
-	return utils.ToVietnameseTitleCase(e.Fullname)
+	return utils.NormalizePersonName(e.Fullname)
 }
 
 // EmployeesSummary represents aggregated employee metrics for the summary endpoint

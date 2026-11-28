@@ -68,8 +68,8 @@ func (s *UserService) CreateUser(ctx context.Context, req dto.CreateUserRequest)
 		}
 	}
 
-	// Normalize fullname to Vietnamese title case
-	normalizedFullname := utils.ToVietnameseTitleCase(req.Fullname)
+	// Normalize whitespace only — store the name exactly as typed (PAYSUB-48)
+	normalizedFullname := utils.NormalizePersonName(req.Fullname)
 
 	// Create user entity
 	user := &domain.User{
@@ -204,7 +204,9 @@ func (s *UserService) UpdateUser(ctx context.Context, id uint, req dto.UpdateUse
 	}
 
 	if req.Fullname != nil && *req.Fullname != "" {
-		user.Fullname = utils.ToVietnameseTitleCase(*req.Fullname)
+		// Whitespace-only normalization: names are stored exactly as typed
+		// (PAYSUB-48).
+		user.Fullname = utils.NormalizePersonName(*req.Fullname)
 	}
 
 	if req.Role != nil && *req.Role != "" {
