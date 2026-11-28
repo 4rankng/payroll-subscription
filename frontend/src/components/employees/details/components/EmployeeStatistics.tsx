@@ -102,8 +102,8 @@ export const EmployeeStatistics = memo(({
           <GroupedStatCard
             title="Lương"
             stats={[
-              { label: 'Tổng thanh toán', value: (employee.payroll_summary as PayrollSummary).total_payroll_payments },
-              { label: 'Tổng thu nhập', value: formatCurrency((employee.payroll_summary as PayrollSummary).total_earnings_vnd) },
+              { label: 'Tổng thanh toán', value: formatCurrency((employee.payroll_summary as PayrollSummary).total_earnings_vnd) },
+              { label: 'Số lần trả lương', value: (employee.payroll_summary as PayrollSummary).total_payroll_payments },
               { label: 'Lương TB/tuần', value: formatCurrency((employee.payroll_summary as PayrollSummary).avg_weekly_earnings_vnd) },
               { label: 'Trả gần nhất', value: (() => { const d = (employee.payroll_summary as PayrollSummary).last_payment_date; return d && d.trim() !== '' ? format(new Date(d), 'dd/MM/yyyy') : 'Chưa có'; })() },
             ]}
