@@ -43,7 +43,12 @@ func (h *EmployeeUsersHandler) ListEmployeeUsers(c *gin.Context) {
 		return
 	}
 
-	users, err := h.employeePermissionService.GetEmployeeUsers(c.Request.Context(), employeeID)
+	users, err := h.employeePermissionService.GetEmployeeUsers(
+		c.Request.Context(),
+		employeeID,
+		c.GetUint(constants.CtxUserID),
+		c.GetString(constants.CtxUserRole),
+	)
 	if err != nil {
 		response.HandleDomainError(c, err)
 		return

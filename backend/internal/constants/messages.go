@@ -739,6 +739,7 @@ const (
 	MsgCannotGrantAccessToEmployeeCreatorVN        = "Không thể cấp quyền truy cập cho người tạo nhân viên"
 	MsgOnlyEmployeeCreatorOrAdminCanGrantAccessVN  = "Chỉ người tạo nhân viên hoặc quản trị viên mới có thể cấp quyền truy cập"
 	MsgOnlyEmployeeCreatorOrAdminCanRevokeAccessVN = "Chỉ người tạo nhân viên hoặc quản trị viên mới có thể thu hồi quyền truy cập"
+	MsgOnlyCreatorAdminOrGrantedUserCanViewEmployeeUsersVN = "Chỉ quản trị viên, người tạo nhân viên hoặc người được cấp quyền truy cập mới có thể xem danh sách người dùng của nhân viên"
 	MsgOnlyProjectManagerCanGrantAccessVN          = "Chỉ quản trị viên hoặc người quản lý dự án mới có thể cấp quyền truy cập"
 	MsgOnlyProjectManagerCanRevokeAccessVN         = "Chỉ quản trị viên hoặc người quản lý dự án mới có thể thu hồi quyền truy cập"
 	MsgOnlyAdminCanRevokeProjectCreatorVN          = "Chỉ quản trị viên mới có thể thu hồi quyền truy cập của người tạo dự án"

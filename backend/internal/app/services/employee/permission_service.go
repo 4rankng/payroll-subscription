@@ -206,12 +206,27 @@ func (s *EmployeePermissionService) ListClaimedEmployeeIDs(ctx context.Context, 
 	return s.employeeUserRepo.GetUserEmployees(ctx, userID)
 }
 
-// GetEmployeeUsers retrieves all users with access to an employee, including the owner
-func (s *EmployeePermissionService) GetEmployeeUsers(ctx context.Context, employeeID uint) ([]*domain.EmployeeUser, error) {
+// GetEmployeeUsers retrieves all users with access to an employee, including the owner.
+// Object-level authorization: the list exposes fullnames and emails, so only
+// admin, the employee creator, or a user already granted access to this
+// employee may read it. The route middleware's substring exclusion skips
+// /users paths from the per-employee access gate, so this check is the
+// authority for the endpoint — not a redundant second layer.
+func (s *EmployeePermissionService) GetEmployeeUsers(ctx context.Context, employeeID uint, callerID uint, callerRole string) ([]*domain.EmployeeUser, error) {
 	// Get the employee to identify the owner
 	employee, err := s.employeeRepo.GetByID(ctx, employeeID)
 	if err != nil {
 		return nil, err
+	}
+
+	if callerRole != string(domain.RoleAdmin) && employee.CreatedBy != callerID {
+		granted, err := s.employeeUserRepo.GetByEmployeeAndUser(ctx, employeeID, callerID)
+		if err != nil {
+			return nil, err
+		}
+		if granted == nil {
+			return nil, domain.NewForbiddenError(constants.MsgOnlyCreatorAdminOrGrantedUserCanViewEmployeeUsersVN)
+		}
 	}
 
 	// Get users who were explicitly granted access

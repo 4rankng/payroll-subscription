@@ -33,6 +33,13 @@ func TestIsEmployeeSpecificRoute(t *testing.T) {
 		{"/api/v1/employees/18/users", false, "users has own creator check"},
 		{"/api/v1/employees/18/users/5", false, "users/:id has own creator check"},
 
+		// PAYSUB-26: the /users exclusion is substring-based (strings.Contains),
+		// so it swallows any per-employee route containing "/users" — pinned here
+		// so a tightening to segment matching is a conscious choice. Every route
+		// these cases cover MUST enforce its own object-level check in the
+		// handler/service layer (GetEmployeeUsers does since PAYSUB-26).
+		{"/api/v1/employees/18/users/export", false, "users substring exclusion catches nested user routes"},
+
 		// Non-employee routes
 		{"/api/v1/projects/18", false, "project route should not match"},
 		{"/api/v1/timesheets/18", false, "timesheet route should not match"},
