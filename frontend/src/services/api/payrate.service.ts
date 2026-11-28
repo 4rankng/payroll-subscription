@@ -1,5 +1,6 @@
 import { apiClient, buildQueryString } from "./client";
 import { API_ENDPOINTS } from "@/config/api.config";
+import { sanitizePayrateForWire } from "@/components/payrates/utils/rateOperations";
 import type {
   PayRate,
   PayRateListResponse,
@@ -91,7 +92,9 @@ export class PayRateService {
     data: CreatePayRateRequest,
   ): Promise<PayRateResponse> {
     const backendData = {
-      rates: data.rates,
+      // Positive leaves only on the wire — 0 placeholders the editor keeps for
+      // "no rate here" cells are stripped (domain rejects them; PAYSUB-51).
+      rates: sanitizePayrateForWire(data.rates),
       effective_from: data.effective_from,
     };
     const response = await apiClient.post<PayRate>(
@@ -113,7 +116,7 @@ export class PayRateService {
   async createPayRate(data: CreatePayRateRequest): Promise<PayRateResponse> {
     // Transform frontend field names to backend expectations
     const backendData = {
-      rates: data.rates,
+      rates: sanitizePayrateForWire(data.rates),
       effective_from: data.effective_from,
     };
     return (await apiClient.post<PayRateResponse>(
@@ -152,7 +155,7 @@ export class PayRateService {
   ): Promise<PayRateResponse> {
     // Transform frontend field names to backend expectations
     const backendData = {
-      rates: data.rates,
+      rates: sanitizePayrateForWire(data.rates),
       effective_from: data.effective_from,
     };
     return (await apiClient.put<PayRateResponse>(
@@ -187,7 +190,7 @@ export class PayRateService {
   ): Promise<DryRunValidateResponse> {
     const body = {
       project_id: projectId,
-      rates: data.rates,
+      rates: sanitizePayrateForWire(data.rates),
       effective_from: data.effective_from,
     };
     const url = payrateId

@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Callout } from '@/components/ui/callout';
@@ -15,6 +16,7 @@ import { ValidationAlert } from './matrix-editor/ValidationAlert';
 import { PayrateTable } from './matrix-editor/PayrateTable';
 import { QuickActions } from './matrix-editor/QuickActions';
 import { SummaryInfo } from './matrix-editor/SummaryInfo';
+import { RateCellErrorsContext } from './matrix-editor/RateCell';
 
 interface PayrateMatrixEditorProps {
   rates: PayrateStructure;
@@ -23,6 +25,8 @@ interface PayrateMatrixEditorProps {
   readOnly?: boolean;
   validation?: ValidationResult;
   isFlexible?: boolean;
+  /** Fires whenever the set of cells holding rejected input changes (PAYSUB-51). */
+  onValidityChange?: (hasInvalidCells: boolean) => void;
 }
 
 export function PayrateMatrixEditor({
@@ -32,12 +36,30 @@ export function PayrateMatrixEditor({
   readOnly = false,
   validation,
   isFlexible = false,
+  onValidityChange,
 }: PayrateMatrixEditorProps) {
   // Use custom hooks for state management
   const { displayRates, handleRateChange, isEmpty } = usePayrateEditor(rates, onChange, readOnly);
 
   const positionManager = usePositionManager(displayRates, onChange, readOnly);
   const hourTypeManager = useHourTypeManager(displayRates, onChange, readOnly);
+
+  // Typed-but-rejected input per cell, reported by RateCell. While any entry
+  // exists the save buttons must stay disabled.
+  const [invalidCells, setInvalidCells] = useState<Record<string, string>>({});
+  const reportCellError = useCallback((cellKey: string, error: string | null) => {
+    setInvalidCells(prev => {
+      const known = cellKey in prev;
+      if (!error && !known) return prev;
+      const next = { ...prev };
+      if (error) next[cellKey] = error;
+      else delete next[cellKey];
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    onValidityChange?.(Object.keys(invalidCells).length > 0);
+  }, [invalidCells, onValidityChange]);
 
   // Handle empty state
   if (isEmpty) {
@@ -72,6 +94,7 @@ export function PayrateMatrixEditor({
   const noShiftsYet = isFlexible && hourTypeManager.hourTypes.length === 0;
 
   return (
+    <RateCellErrorsContext.Provider value={reportCellError}>
     <div className="space-y-6 w-full">
       {/* Validation Messages */}
       <ValidationAlert validation={validation} />
@@ -165,5 +188,6 @@ export function PayrateMatrixEditor({
       {/* Summary Info */}
       <SummaryInfo rates={displayRates} isFlexible={isFlexible} />
     </div>
+    </RateCellErrorsContext.Provider>
   );
 }

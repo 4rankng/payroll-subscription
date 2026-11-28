@@ -9,6 +9,7 @@ import type {
   RateCategory
 } from '@/types/api/payrate.types';
 import { DEFAULT_POSITIONS } from '@/types/api/payrate.types';
+import { MAX_RATE_PER_HOUR } from './utils/rateOperations';
 
 // Re-export core types for component use
 export type {
@@ -468,6 +469,8 @@ export function validateFlexiblePayrateStructure(rates: PayrateStructure): Valid
       const rate = hourConfig[shift];
       if (typeof rate !== 'number' || rate < 0) {
         errors.push(`Mức lương cho ca "${shift}" của vị trí "${position}" phải là số không âm`);
+      } else if (rate > MAX_RATE_PER_HOUR) {
+        errors.push(`Mức lương cho ca "${shift}" của vị trí "${position}" không được vượt quá ${MAX_RATE_PER_HOUR.toLocaleString('vi-VN')} ₫/giờ`);
       }
     }
   }
@@ -515,6 +518,8 @@ export function validatePayrateStructure(rates: PayrateStructure): ValidationRes
         const rate = hourConfig[hourType];
         if (typeof rate !== 'number' || rate < 0) {
           errors.push(`Mức lương cho "${hourType}" của "${dayType}" - vị trí "${position}" phải là số không âm`);
+        } else if (rate > MAX_RATE_PER_HOUR) {
+          errors.push(`Mức lương cho "${hourType}" của "${dayType}" - vị trí "${position}" không được vượt quá ${MAX_RATE_PER_HOUR.toLocaleString('vi-VN')} ₫/giờ`);
         }
       }
     }
