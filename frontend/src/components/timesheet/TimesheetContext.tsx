@@ -93,8 +93,8 @@ export function TimesheetProvider({
   children,
 }: TimesheetProviderProps) {
   const value = useMemo<TimesheetContextValue>(() => {
-    const handleApprove = userRole === 'quanly' ? () => {} : (onApprove || management.handleApprove);
-    const handleReject = userRole === 'quanly' ? () => {} : management.handleReject;
+    const handleApprove = onApprove || management.handleApprove;
+    const handleReject = management.handleReject;
     const handleDelete = onDelete || management.handleDelete;
 
     return {
