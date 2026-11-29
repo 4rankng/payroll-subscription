@@ -12,8 +12,8 @@ export interface PaymentHistoryResult {
   page_size: number;
 }
 
-/** Page size requested per query — the backend caps page_size at 500. */
-const QUERY_PAGE_SIZE = 500;
+/** Rows per request — the backend caps page_size at 500. */
+const PAGE_FETCH_SIZE = 500;
 
 function mapBackendRow(row: Record<string, unknown>): PaymentHistory {
   return {
@@ -35,45 +35,63 @@ function mapBackendRow(row: Record<string, unknown>): PaymentHistory {
   };
 }
 
-/** Filters minus the paging keys — the query fetches everything, then slices. */
-function ledgerParams(filters: PaymentHistoryFilters): Record<string, unknown> {
+/** Filters minus the paging keys — paging happens client-side after the fetch. */
+function ledgerParams(filters: PaymentHistoryFilters, page: number): Record<string, unknown> {
   const params: Record<string, unknown> = {
     month: filters.month ?? getCurrentMonthValue(),
-    page: 1,
-    page_size: QUERY_PAGE_SIZE,
+    page,
+    page_size: PAGE_FETCH_SIZE,
   };
   if (filters.ky) params.ky = filters.ky;
   if (filters.search) params.search = filters.search;
   return params;
 }
 
-/** PRD §5.7: one work month per query, Kỳ 1-4 + name/CCCD/code search server-side. */
+/** One backend page of the merged month ledger. */
+async function fetchLedgerPage(
+  filters: PaymentHistoryFilters,
+  page: number
+): Promise<{ rows: PaymentHistory[]; summary: PaymentHistoryResult['summary']; total: number }> {
+  const res = await billingService.getBankTransferHistories(ledgerParams(filters, page));
+  const data = res as unknown as Record<string, unknown> | undefined;
+  return {
+    rows: ((data?.rows as Record<string, unknown>[] | undefined) ?? []).map(mapBackendRow),
+    summary:
+      (data?.summary as PaymentHistoryResult['summary'] | undefined) ?? {
+        total_amount_vnd: 0,
+        bank_entry_count: 0,
+        employee_count: 0,
+      },
+    total: (data?.total as number | undefined) ?? 0,
+  };
+}
+
+/** PRD §5.7: one work month per query, Kỳ 1-4 + name/CCCD/code search server-side.
+ * The merged ledger is fetched in full (500 rows per request), then paginated
+ * client-side at the PRD's 50 lines/page so every bút toán stays reachable. */
 export function useBankTransferHistories(filters: PaymentHistoryFilters) {
+  const month = filters.month ?? getCurrentMonthValue();
   return useQuery<PaymentHistoryResult>({
-    queryKey: ['bank-transfer-histories', filters],
+    queryKey: ['bank-transfer-histories', { month, ky: filters.ky, search: filters.search }],
     // Surface failures after one automatic retry — the UI offers an explicit
     // Retry button instead of a long silent backoff.
     retry: 1,
     queryFn: async () => {
-      const res = await billingService.getBankTransferHistories(ledgerParams(filters));
-      const data = res as unknown as Record<string, unknown> | undefined;
-      const rows = ((data?.rows as Record<string, unknown>[] | undefined) ?? []).map(mapBackendRow);
-      const summary =
-        (data?.summary as PaymentHistoryResult['summary'] | undefined) ?? {
-          total_amount_vnd: 0,
-          bank_entry_count: 0,
-          employee_count: 0,
-        };
-
-      // Merged ledger is paginated client-side at the PRD's 50 lines/page.
-      const page = filters.page ?? 1;
-      const pageSize = filters.pageSize ?? 50;
+      const first = await fetchLedgerPage(filters, 1);
+      const total = first.total || first.rows.length;
+      const backendPages = Math.ceil(total / PAGE_FETCH_SIZE);
+      const rest =
+        backendPages > 1
+          ? await Promise.all(
+              Array.from({ length: backendPages - 1 }, (_, i) => fetchLedgerPage(filters, i + 2))
+            )
+          : [];
       return {
-        rows: rows.slice((page - 1) * pageSize, page * pageSize),
-        summary,
-        total: (data?.total as number | undefined) ?? rows.length,
-        page,
-        page_size: pageSize,
+        rows: [...first.rows, ...rest.flatMap((page) => page.rows)],
+        summary: first.summary,
+        total,
+        page: filters.page ?? 1,
+        page_size: filters.pageSize ?? 50,
       };
     },
   });

@@ -3,13 +3,14 @@ import { SearchBar } from '@/components/shared/SearchBar';
 import { getCurrentMonthValue } from '@/utils/bankTransferHistoryHelpers';
 import type { PaymentHistoryFilters as FiltersType } from '@/types/api/payroll.types';
 
-/** PRD §5.7 cycle windows — labels mirror the Kỳ payment windows. */
+/** PRD §5.7 cycle windows — labels mirror the Kỳ payment windows, trimmed so
+ * the selected option stays fully visible in the narrowest select (320px). */
 const KY_OPTIONS = [
   { value: 0, label: 'Tất cả kỳ' },
-  { value: 1, label: 'Kỳ 1 · ngày 1–7' },
-  { value: 2, label: 'Kỳ 2 · ngày 8–14' },
-  { value: 3, label: 'Kỳ 3 · ngày 15–21' },
-  { value: 4, label: 'Kỳ 4 · ngày 22–cuối tháng' },
+  { value: 1, label: 'Kỳ 1 · 1–7' },
+  { value: 2, label: 'Kỳ 2 · 8–14' },
+  { value: 3, label: 'Kỳ 3 · 15–21' },
+  { value: 4, label: 'Kỳ 4 · 22–cuối tháng' },
 ] as const;
 
 const SELECT_CLASS =
@@ -37,20 +38,20 @@ export const PaymentHistoryFilters = memo(function PaymentHistoryFilters({
     onFiltersChange({ ...filters, ...patch, page: 1 });
 
   return (
-    <div className="console-filter-bar overflow-x-auto">
-      <label className="flex min-h-[36px] shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
+    <div className="console-filter-bar flex-wrap">
+      <label className="flex min-h-[36px] w-[calc(50%-3px)] shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted-foreground max-[359px]:w-full sm:w-auto">
         Tháng
         <input
           type="month"
           value={filters.month ?? getCurrentMonthValue()}
           onChange={(event) => set({ month: event.target.value || undefined })}
           max={getCurrentMonthValue()}
-          className={`${SELECT_CLASS} [color-scheme:light] tabular-nums`}
+          className={`${SELECT_CLASS} min-w-0 flex-1 [color-scheme:light] tabular-nums sm:flex-none`}
           aria-label="Chọn tháng đối chiếu"
         />
       </label>
 
-      <label className="flex min-h-[36px] shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
+      <label className="flex min-h-[36px] w-[calc(50%-3px)] shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted-foreground max-[359px]:w-full sm:w-auto">
         Kỳ
         <select
           value={filters.ky ?? 0}
@@ -58,7 +59,7 @@ export const PaymentHistoryFilters = memo(function PaymentHistoryFilters({
             const ky = Number(event.target.value);
             set({ ky: ky > 0 ? ky : undefined });
           }}
-          className={SELECT_CLASS}
+          className={`${SELECT_CLASS} min-w-0 flex-1 sm:flex-none`}
           aria-label="Lọc theo kỳ thanh toán"
         >
           {KY_OPTIONS.map((option) => (
@@ -69,22 +70,24 @@ export const PaymentHistoryFilters = memo(function PaymentHistoryFilters({
         </select>
       </label>
 
-      <SearchBar
-        searchTerm={filters.search ?? ''}
-        onSearchChange={(value) => set({ search: value || undefined })}
-        placeholder="Tìm tên, CCCD, mã CK, mã GD…"
-        className="min-w-[220px] flex-1"
-      />
+      <div className="flex w-full items-center gap-2 sm:contents">
+        <SearchBar
+          searchTerm={filters.search ?? ''}
+          onSearchChange={(value) => set({ search: value || undefined })}
+          placeholder="Tìm tên, CCCD, mã CK, mã GD…"
+          className="min-w-0 flex-1 sm:min-w-[220px]"
+        />
 
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={onClearFilters}
-          className="shrink-0 text-[12px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-        >
-          Xóa lọc
-        </button>
-      )}
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={onClearFilters}
+            className="shrink-0 text-[12px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            Xóa lọc
+          </button>
+        )}
+      </div>
     </div>
   );
 });

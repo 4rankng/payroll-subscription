@@ -67,6 +67,27 @@ export default function PaymentHistoryMobilePage() {
     return !!(filters.search || filters.ky || filters.month !== getCurrentMonthValue());
   }, [filters]);
 
+  // PRD §5.7: 50 lines/page over the full month ledger the hook returns.
+  const page = filters.page ?? 1;
+  const pageSize = filters.pageSize ?? 50;
+  const pageRows = useMemo(
+    () => (data?.rows ?? []).slice((page - 1) * pageSize, page * pageSize),
+    [data?.rows, page, pageSize]
+  );
+  const pagination = useMemo(
+    () => ({
+      page,
+      pageSize,
+      totalPages: Math.ceil((data?.total ?? 0) / pageSize),
+      totalRecords: data?.total ?? 0,
+    }),
+    [data?.total, page, pageSize]
+  );
+
+  const handlePageChange = useCallback((nextPage: number) => {
+    setFilters((prev) => ({ ...prev, page: nextPage }));
+  }, []);
+
   const listError = isError
     ? error instanceof Error
       ? error
@@ -89,14 +110,14 @@ export default function PaymentHistoryMobilePage() {
       {/* Summary strip */}
       {!isError && (
         isLoading ? (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2">
             {[1, 2, 3].map((i) => <Skeleton key={i} className="h-[68px] rounded-lg" />)}
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2">
             <MobileSurface className="px-2.5 py-2">
               <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Tổng chuyển</p>
-              <p className="mt-0.5 text-sm font-semibold tabular-nums">{formatFullCurrency(data?.summary?.total_amount_vnd ?? 0)}</p>
+              <p className="mt-0.5 whitespace-nowrap text-sm font-semibold tabular-nums">{formatFullCurrency(data?.summary?.total_amount_vnd ?? 0)}</p>
             </MobileSurface>
             <MobileSurface className="px-2.5 py-2">
               <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Bút toán</p>
@@ -118,13 +139,15 @@ export default function PaymentHistoryMobilePage() {
       />
 
       <PaymentHistoryMobileList
-        data={data?.rows ?? []}
+        data={pageRows}
         isLoading={isLoading}
         slowLoading={slowLoading}
         error={listError}
         onRetry={() => void refetch()}
         onPickDateRange={handlePickMonth}
         onUploadStatement={handleUploadStatement}
+        pagination={pagination}
+        onPageChange={handlePageChange}
       />
     </MobilePageShell>
   );

@@ -2,7 +2,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RotateCw, Upload } from 'lucide-react';
-import { formatDateVn, formatDateTimeVn, formatFullCurrency } from '@/utils/formatters';
+import { formatDateVn, formatDateTimeVn, formatFullCurrency, formatInt } from '@/utils/formatters';
 import type { PaymentHistory } from '@/types/api/payroll.types';
 
 // PRD §5.7 mobile blocks: dense ledger lines — identity + amount first, then
@@ -18,6 +18,14 @@ interface PaymentHistoryMobileListProps {
   onRetry?: () => void;
   onPickDateRange?: () => void;
   onUploadStatement?: () => void;
+  /** PRD §5.7 mobile pagination: 50 lines/page with a visible page control. */
+  pagination?: {
+    page: number;
+    pageSize: number;
+    totalPages: number;
+    totalRecords: number;
+  } | null;
+  onPageChange?: (page: number) => void;
 }
 
 export function PaymentHistoryMobileList({
@@ -28,6 +36,8 @@ export function PaymentHistoryMobileList({
   onRetry,
   onPickDateRange,
   onUploadStatement,
+  pagination,
+  onPageChange,
 }: PaymentHistoryMobileListProps) {
   if (error) {
     return (
@@ -96,7 +106,8 @@ export function PaymentHistoryMobileList({
   }
 
   return (
-    <div className="divide-y divide-utility-gray-300" role="list" aria-label="Sổ cái bút toán chuyển khoản">
+    <>
+      <div className="divide-y divide-utility-gray-300" role="list" aria-label="Sổ cái bút toán chuyển khoản">
       {data.map((payment) => (
         <div
           key={`${payment.employee_id}-${payment.stt ?? 0}-${payment.bank_transaction_code ?? ''}`}
@@ -161,6 +172,40 @@ export function PaymentHistoryMobileList({
           </p>
         </div>
       ))}
-    </div>
+      </div>
+
+      {pagination && pagination.totalRecords > 0 && (
+        <nav aria-label="Phân trang lịch sử trả lương" className="pt-2">
+          <p className="text-center text-[11px] tabular-nums text-muted-foreground">
+            Đang xem {(pagination.page - 1) * pagination.pageSize + 1}–
+            {Math.min(pagination.page * pagination.pageSize, pagination.totalRecords)} /{' '}
+            {formatInt(pagination.totalRecords)}
+          </p>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] min-w-[96px] text-[12px]"
+              disabled={pagination.page <= 1}
+              onClick={() => onPageChange?.(pagination.page - 1)}
+            >
+              Trước
+            </Button>
+            <p className="text-[12px] font-medium tabular-nums">
+              Trang {pagination.page}/{Math.max(pagination.totalPages, 1)}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] min-w-[96px] text-[12px]"
+              disabled={pagination.page >= Math.max(pagination.totalPages, 1)}
+              onClick={() => onPageChange?.(pagination.page + 1)}
+            >
+              Sau
+            </Button>
+          </div>
+        </nav>
+      )}
+    </>
   );
 }
