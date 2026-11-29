@@ -1,7 +1,6 @@
 import { Project } from "@/types/api/project.types";
 import { formatEmployeeCount } from "@/utils/projectHelpers";
 import { MobileField } from "@/components/ui/responsive-table";
-import { ProjectStatusBadge } from "@/components/projects/ProjectStatusBadge";
 
 interface CreateProjectMobileConfigProps {}
 
@@ -9,12 +8,6 @@ export const createProjectMobileConfig = (
   _props: CreateProjectMobileConfigProps = {}
 ) => {
   const mobileFields: MobileField<Project>[] = [
-    {
-      key: 'status',
-      label: 'Trạng thái',
-      priority: 1,
-      render: (row) => <ProjectStatusBadge status={row.status} />,
-    },
     {
       key: 'client_name',
       label: 'Khách hàng',

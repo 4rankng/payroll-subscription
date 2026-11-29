@@ -75,11 +75,8 @@ func bootstrapFixtures(client *APIClient, data *TestData, cfg *TestConfig) error
 		return fmt.Errorf("create fixture project: %w", err)
 	}
 
-	// Auto-activate so summary/eligibility surfaces see an active project.
-	if _, status, err := admin.Post("/api/v1/projects/activate", map[string]any{}); err != nil {
-		return fmt.Errorf("activate fixture projects: %w (HTTP %d)", err, status)
-	}
-
+	// A payrate and an assignment make the fixture project usable by the
+	// summary/eligibility surfaces.
 	payrateBody := map[string]any{
 		"rates":          json.RawMessage(`{"Nhân viên":{"Ngày thường":{"Ca ngày":250000}}}`),
 		"effective_from": today(),

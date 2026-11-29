@@ -166,7 +166,7 @@ func TestHasAccessViaProject_ProjectCreator(t *testing.T) {
 
 	// Project created by creatorID — deliberately NO project_users row for the creator.
 	if err := db.Exec(
-		"INSERT INTO projects (id, name, total_payout_vnd, pending_payable_vnd, pending_receivable_vnd, total_received_vnd, project_status, created_by, off_days, is_flexible) VALUES (?, 'test proj', 0, 0, 0, 0, 'active', ?, 0, 0)",
+		"INSERT INTO projects (id, name, total_payout_vnd, pending_payable_vnd, pending_receivable_vnd, total_received_vnd, created_by, off_days, is_flexible) VALUES (?, 'test proj', 0, 0, 0, 0, ?, 0, 0)",
 		projectID, creatorID,
 	).Error; err != nil {
 		t.Fatalf("setup project: %v", err)
@@ -278,7 +278,7 @@ func TestProjectEmployeeRepository_SearchVietnameseAndCountBeforePagination(t *t
 		t.Fatalf("setup user: %v", err)
 	}
 	if err := db.Exec(
-		"INSERT INTO projects (id, name, total_payout_vnd, pending_payable_vnd, pending_receivable_vnd, total_received_vnd, project_status, created_by, off_days, is_flexible) VALUES (?, 'Search Project', 0, 0, 0, 0, 'active', ?, 0, 1)",
+		"INSERT INTO projects (id, name, total_payout_vnd, pending_payable_vnd, pending_receivable_vnd, total_received_vnd, created_by, off_days, is_flexible) VALUES (?, 'Search Project', 0, 0, 0, 0, ?, 0, 1)",
 		projectID, creatorID,
 	).Error; err != nil {
 		t.Fatalf("setup project: %v", err)

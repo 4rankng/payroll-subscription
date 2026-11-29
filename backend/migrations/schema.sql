@@ -88,7 +88,6 @@ CREATE TABLE `projects` (
   `description` text COMMENT '''Rich text format supported''',
   `total_payout_vnd` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT '''Total paid to employees to date''',
   `pending_payable_vnd` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT '''Pending payment to employees to date''',
-  `project_status` enum('draft','active','paused','completed','cancelled') NOT NULL DEFAULT 'draft',
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
@@ -103,7 +102,6 @@ CREATE TABLE `projects` (
   KEY `idx_projects_search_name` (`name`),
   KEY `idx_projects_search_code` (`code`),
   KEY `idx_projects_search_client` (`client_name`),
-  KEY `idx_projects_status_created_by` (`project_status`,`created_by`),
   KEY `idx_projects_created_by_dates` (`created_by`,`created_at`,`updated_at`),
   CONSTRAINT `fk_projects_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

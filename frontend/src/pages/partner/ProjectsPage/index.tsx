@@ -1,26 +1,20 @@
-import { useCallback, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LayoutGrid, Plus, Table2 } from 'lucide-react';
 import {
   ArrowRight,
   Building01,
   Calendar,
-  CheckCircle,
   ChevronLeft,
   ChevronRight,
   Clock,
-  File02,
-  FilterFunnel02,
   Folder,
-  PauseCircle,
   Users01,
   XClose,
-  XCircle,
 } from '@untitledui/icons';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SearchBar } from '@/components/shared/SearchBar';
-import { FilterPill } from '@/components/shared/FilterPill';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from "@/components/ui/error-state";
 import { useProjects } from '@/hooks/api/useProjects';
@@ -30,50 +24,6 @@ import { usePartnerProjectSummary } from '@/hooks/partner/usePartnerProjectSumma
 import type { Project } from '@/types/api/project.types';
 import { canPartnerManageProject } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
-
-// ─── Status meta ──────────────────────────────────────────────────────────
-type ProjectStatus = Project['status'];
-
-const STATUS_META: Record<
-  ProjectStatus,
-  { label: string; pill: string; dot: string; icon: typeof CheckCircle }
-> = {
-  active: {
-    label: 'Đang hoạt động',
-    pill: 'bg-success/10 text-success ring-1 ring-inset ring-success/30',
-    dot: 'bg-success',
-    icon: CheckCircle,
-  },
-  draft: {
-    label: 'Bản nháp',
-    pill: 'bg-muted text-muted-foreground ring-1 ring-inset ring-border',
-    dot: 'bg-muted-foreground',
-    icon: File02,
-  },
-  paused: {
-    label: 'Tạm dừng',
-    pill: 'bg-warning/10 text-warning ring-1 ring-inset ring-warning/30',
-    dot: 'bg-warning',
-    icon: PauseCircle,
-  },
-  completed: {
-    label: 'Hoàn thành',
-    pill: 'bg-info/10 text-info ring-1 ring-inset ring-info/30',
-    dot: 'bg-info',
-    icon: CheckCircle,
-  },
-  cancelled: {
-    label: 'Đã hủy',
-    pill: 'bg-destructive/10 text-destructive ring-1 ring-inset ring-destructive/30',
-    dot: 'bg-destructive',
-    icon: XCircle,
-  },
-};
-
-// Dense pill shell shared by every status badge in this route:
-// never wraps to two lines, 11px semibold per the data-dense contract.
-const STATUS_PILL_CLASS =
-  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold';
 
 // ─── Project avatar (color identity) ───────────────────────────────────────
 // Restrained project identities: distinct enough to scan, cohesive enough to
@@ -135,9 +85,6 @@ function ProjectCard({
   onOpen: () => void;
   onTimesheet: () => void;
 }) {
-  const status = STATUS_META[project.status] ?? STATUS_META.active;
-  const StatusIcon = status.icon;
-
   // The whole card body is one semantic interactive element that
   // opens ?modal=project_details&id=<projectId>. Nested action buttons stop
   // propagation; the keydown guard ignores events from inside them.
@@ -171,10 +118,6 @@ function ProjectCard({
             <ProjectAvatar project={project} />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className={cn(STATUS_PILL_CLASS, status.pill)}>
-                  <StatusIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  {status.label}
-                </span>
                 {project.code && <span className="font-mono text-xs font-semibold tracking-wide text-muted-foreground">{project.code}</span>}
               </div>
               <h3 title={project.name} className="mt-2 truncate text-[15px] font-bold leading-snug tracking-tight text-foreground">
@@ -218,16 +161,6 @@ function ProjectCard({
   );
 }
 
-// ─── Status filter tab ─────────────────────────────────────────────────────
-const STATUS_FILTERS: Array<{ value: ProjectStatus | 'all'; label: string }> = [
-  { value: 'all', label: 'Tất cả' },
-  { value: 'active', label: 'Đang hoạt động' },
-  { value: 'paused', label: 'Tạm dừng' },
-  { value: 'completed', label: 'Hoàn thành' },
-  { value: 'draft', label: 'Bản nháp' },
-  { value: 'cancelled', label: 'Đã hủy' },
-];
-
 // ─── Dense table view ─────────────────────────────────────────────────────────
 const TABLE_TH_CLASS =
   'h-9 px-3 text-[11px] font-semibold leading-[1.35] tracking-[0.03em] text-muted-foreground whitespace-nowrap';
@@ -257,8 +190,6 @@ function ProjectTable({
           </thead>
           <tbody className="divide-y divide-border/50">
             {projects.map((project) => {
-              const status = STATUS_META[project.status] ?? STATUS_META.active;
-              const StatusIcon = status.icon;
               return (
                 <tr
                   key={project.id}
@@ -361,10 +292,6 @@ const ProjectsPage = () => {
     initialFilters: { page: 1, pageSize: 50 },
   });
   const { data: response, isLoading, isError, isFetching, refetch } = useProjects(filterControls.apiFilters);
-  // Count active projects with the same status enum the card badge
-  // uses (`status === 'active'`) instead of trusting the summary endpoint's
-  // separate counter, which disagrees with the visible badges.
-  const { data: activeProjectsPage } = useProjects({ page: 1, pageSize: 1, status: ['active'] });
   const { data: summary } = usePartnerProjectSummary();
   const { openCreateProject, openPartnerProjectDetails } = useProjectModals();
 
@@ -372,12 +299,7 @@ const ProjectsPage = () => {
   // explicit choice persists in component state (no router changes).
   const [viewMode, setViewMode] = useState<'table' | 'cards' | null>(null);
 
-  const allProjects = useMemo(() => response?.data || [], [response?.data]);
-  const projects = allProjects;
-  const statusFilter =
-    filterControls.statusFilter === 'all'
-      ? 'all'
-      : filterControls.statusFilter[0] ?? 'all';
+  const projects = response?.data || [];
 
   const handleProjectClick = useCallback(
     (project: Project) => openPartnerProjectDetails(project.id.toString()),
@@ -393,7 +315,6 @@ const ProjectsPage = () => {
   const totalPages = pagination?.totalPages ?? 1;
   const currentPage = pagination?.page ?? 1;
   const totalProjectCount = summary?.total_projects ?? pagination?.totalRecords ?? 0;
-  const activeCount = activeProjectsPage?.pagination?.totalRecords ?? summary?.active_projects ?? 0;
   const visibleProjectCount = pagination?.totalRecords ?? projects.length;
   const activeView = viewMode ?? (totalProjectCount > 12 ? 'table' : 'cards');
   // Write capability gate: quanly (and admin) only — read-only partner roles
@@ -416,10 +337,9 @@ const ProjectsPage = () => {
               },
             ] : []}
           />
-          <div className="mt-6 grid gap-2 sm:grid-cols-3">
+          <div className="mt-6 grid gap-2 sm:grid-cols-2">
             {[
               { label: 'Tổng dự án', value: totalProjectCount, icon: Folder, tone: 'text-muted-foreground' },
-              { label: 'Đang hoạt động', value: activeCount, icon: CheckCircle, tone: 'text-success' },
               { label: 'Đang xem', value: visibleProjectCount, icon: Clock, tone: 'text-warning' },
             ].map((item) => (
               <div key={item.label} className="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/25 px-3.5 py-3">
@@ -436,19 +356,6 @@ const ProjectsPage = () => {
       {/* ── UNIFIED TOOLBAR ── */}
       <div className="rounded-xl border border-input bg-card p-3 shadow-xs">
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Status filter (single-select, matches D3's FilterPill pattern) */}
-          <FilterPill
-            value={statusFilter}
-            onChange={(v) =>
-              filterControls.setStatusFilter(
-                v === 'all' ? 'all' : [v as ProjectStatus],
-              )
-            }
-            placeholder="Trạng thái"
-            options={STATUS_FILTERS.filter(f => f.value !== 'all').map(f => ({ value: f.value, label: f.label }))}
-            contentClassName="bg-card border-border shadow-lg"
-          />
-
           {/* View toggle: dense table vs. card grid */}
           <ViewToggle view={activeView} onChange={setViewMode} />
 

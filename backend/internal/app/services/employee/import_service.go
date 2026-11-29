@@ -243,11 +243,10 @@ func (s *ImportService) getOrCreateProject(ctx context.Context, code string, cre
 
 	// Create new project
 	project = &domain.Project{
-		Code:          code,
-		Name:          code,
-		ClientName:    code,
-		ProjectStatus: domain.ProjectStatusRunning,
-		CreatedBy:     createdBy,
+		Code:       code,
+		Name:       code,
+		ClientName: code,
+		CreatedBy:  createdBy,
 	}
 
 	if err := s.projectRepo.Create(ctx, project); err != nil {

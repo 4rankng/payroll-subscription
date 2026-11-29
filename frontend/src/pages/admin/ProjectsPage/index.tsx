@@ -38,14 +38,6 @@ const ProjectsPage = () => {
     }
   }, [searchParams, setSearchParams]);
 
-  const { setStatusFilter } = filterControls;
-  useEffect(() => {
-    const status = searchParams.get('status');
-    if (status === 'active') {
-      setStatusFilter(['active']);
-    }
-  }, [searchParams, setStatusFilter]);
-
   const { data: response, isLoading, isError, refetch } = useProjects(filterControls.apiFilters);
   const projects = response?.data || [];
 
@@ -113,8 +105,6 @@ const ProjectsPage = () => {
             <ProjectFilters
               searchTerm={filterControls.searchTerm}
               onSearchChange={filterControls.setSearchTerm}
-              statusFilter={filterControls.statusFilter}
-              onStatusChange={filterControls.setStatusFilter}
               monthFilter={filterControls.monthFilter}
               onMonthFilterChange={filterControls.setMonthFilter}
               hasFilters={filterControls.hasFilters}

@@ -73,22 +73,17 @@ export function useProjectEmployeeManagement({
         lastDate.setHours(0, 0, 0, 0);
       }
 
-      // Determine status
-      // Determine capabilities based on dates and project state
+      // Determine capabilities based on assignment dates
       const isUpcoming = startDate > today;
       const isResigned = !!lastDate && lastDate < today;
       const isEmployed = !isUpcoming && !isResigned;
-      const isProjectActive =
-        project.status !== "cancelled" && project.status !== "completed";
-      const canRemove = isEmployed && isProjectActive;
-      const canCancel = isUpcoming && isProjectActive;
 
       return {
-        canRemove,
-        canCancel,
+        canRemove: isEmployed,
+        canCancel: isUpcoming,
       };
     },
-    [project.status],
+    [],
   );
 
   // Remove employee handler with proper error handling
@@ -178,7 +173,6 @@ export function useProjectEmployeeManagement({
     getAssignmentMeta,
 
     // Project state
-    canAddEmployees: project.status === "active",
     isEmpty: processedEmployees.length === 0,
   };
 }

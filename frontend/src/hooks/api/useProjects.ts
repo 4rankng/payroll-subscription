@@ -127,12 +127,12 @@ export const useProjectSearch = (search: string, enabled: boolean = true) => {
 };
 
 // Search projects with debouncing (500ms delay)
-export const useSearchProjects = (params?: { search: string; pageSize?: number; status?: string | string[] }) => {
+export const useSearchProjects = (params?: { search: string; pageSize?: number }) => {
   const debouncedSearch = useDebounce(params?.search || '', 500);
   const debouncedParams = params ? { ...params, search: debouncedSearch } : undefined;
 
   return useQuery({
-    queryKey: QueryKeys.projects.search(debouncedParams as { search: string; pageSize?: number; status?: string; }),
+    queryKey: QueryKeys.projects.search(debouncedParams as { search: string; pageSize?: number; }),
     queryFn: () => debouncedSearch
       ? projectService.searchProjects(debouncedParams!)
       : Promise.resolve({
@@ -144,28 +144,28 @@ export const useSearchProjects = (params?: { search: string; pageSize?: number; 
   });
 };
 
-// Get assignable projects (draft, active, and paused) for project assignment
+// Get projects available for assignment
 export const useAssignableProjects = () => {
   const userRole = authManager.getUserRole();
   const hasPermission = (userRole === 'admin' || userRole === 'quanly') && userRole !== null;
 
   return useQuery({
-    queryKey: QueryKeys.projects.list({ status: ['draft', 'active', 'paused'], pageSize: 50 }),
-    queryFn: () => projectService.getProjects({ status: ['draft', 'active', 'paused'], pageSize: 50 }),
+    queryKey: QueryKeys.projects.list({ pageSize: 50 }),
+    queryFn: () => projectService.getProjects({ pageSize: 50 }),
     enabled: hasPermission,
     retry: false,
     staleTime: REFERENCE_DATA_STALE_TIME_MS,
   });
 };
 
-// Get projects available for timesheet creation (only active projects)
+// Get projects available for timesheet creation
 export const useTimesheetProjects = (options?: { enabled?: boolean }) => {
   const userRole = authManager.getUserRole();
   const hasPermission = (userRole === 'admin' || userRole === 'quanly') && userRole !== null;
 
   return useQuery({
-    queryKey: QueryKeys.projects.list({ status: ['active'], pageSize: 50 }),
-    queryFn: () => projectService.getProjects({ status: ['active'], pageSize: 50 }),
+    queryKey: QueryKeys.projects.list({ pageSize: 50 }),
+    queryFn: () => projectService.getProjects({ pageSize: 50 }),
     enabled: hasPermission && (options?.enabled !== undefined ? options.enabled : true),
     retry: false,
   });
@@ -278,142 +278,6 @@ export const useUpdateProject = () => {
 
       // Use new invalidation service for related cache updates
       await invalidateCache('project:update', {
-        projectId: updatedProject.id,
-        data: updatedProject as unknown as { employee_id?: number; project_id?: number; [key: string]: unknown },
-      });
-
-      if (response.message) {
-        showSuccessNotification(response.message);
-      }
-    },
-    // Error handling is now done globally in React Query
-  });
-};
-
-// Start project
-export const useStartProject = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: number) => projectService.startProject(id),
-    onSuccess: async (response) => {
-      const updatedProject = response.data!;
-      queryClient.setQueryData(
-        QueryKeys.projects.detail(updatedProject.id),
-        updatedProject
-      );
-      await invalidateCache('project:start', {
-        projectId: updatedProject.id,
-        data: updatedProject as unknown as { employee_id?: number; project_id?: number; [key: string]: unknown },
-      });
-      if (response.message) {
-        showSuccessNotification(response.message);
-      }
-    },
-    // Error handling is now done globally in React Query
-  });
-};
-
-// Complete project
-export const useCompleteProject = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: number) => projectService.completeProject(id),
-    onSuccess: async (response) => {
-      const updatedProject = response.data!;
-      // Optimistically update the project detail first
-      queryClient.setQueryData(
-        QueryKeys.projects.detail(updatedProject.id),
-        updatedProject
-      );
-
-      // Use new invalidation service for related cache updates
-      await invalidateCache('project:complete', {
-        projectId: updatedProject.id,
-        data: updatedProject as unknown as { employee_id?: number; project_id?: number; [key: string]: unknown },
-      });
-
-      if (response.message) {
-        showSuccessNotification(response.message);
-      }
-    },
-    // Error handling is now done globally in React Query
-  });
-};
-
-// Pause project
-export const usePauseProject = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: number) => projectService.pauseProject(id),
-    onSuccess: async (response) => {
-      const updatedProject = response.data!;
-      // Optimistically update the project detail first
-      queryClient.setQueryData(
-        QueryKeys.projects.detail(updatedProject.id),
-        updatedProject
-      );
-
-      // Use new invalidation service for related cache updates
-      await invalidateCache('project:update', {
-        projectId: updatedProject.id,
-        data: updatedProject as unknown as { employee_id?: number; project_id?: number; [key: string]: unknown },
-      });
-
-      if (response.message) {
-        showSuccessNotification(response.message);
-      }
-    },
-    // Error handling is now done globally in React Query
-  });
-};
-
-// Resume project
-export const useResumeProject = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: number) => projectService.resumeProject(id),
-    onSuccess: async (response) => {
-      const updatedProject = response.data!;
-      // Optimistically update the project detail first
-      queryClient.setQueryData(
-        QueryKeys.projects.detail(updatedProject.id),
-        updatedProject
-      );
-
-      // Use new invalidation service for related cache updates
-      await invalidateCache('project:update', {
-        projectId: updatedProject.id,
-        data: updatedProject as unknown as { employee_id?: number; project_id?: number; [key: string]: unknown },
-      });
-
-      if (response.message) {
-        showSuccessNotification(response.message);
-      }
-    },
-    // Error handling is now done globally in React Query
-  });
-};
-
-// Cancel project
-export const useCancelProject = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: number) => projectService.cancelProject(id),
-    onSuccess: async (response) => {
-      const updatedProject = response.data!;
-      // Optimistically update the project detail first
-      queryClient.setQueryData(
-        QueryKeys.projects.detail(updatedProject.id),
-        updatedProject
-      );
-
-      // Use new invalidation service for related cache updates
-      await invalidateCache('project:cancel', {
         projectId: updatedProject.id,
         data: updatedProject as unknown as { employee_id?: number; project_id?: number; [key: string]: unknown },
       });

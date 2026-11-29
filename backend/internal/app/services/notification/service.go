@@ -34,7 +34,6 @@ type PushSender interface {
 type NotificationService struct {
 	notificationRepo domain.NotificationRepository
 	userRepo         domain.UserRepository
-	projectRepo      domain.ProjectRepository
 	userService      *user.UserService
 	pushSender       PushSender
 	logger           *slog.Logger
@@ -43,7 +42,6 @@ type NotificationService struct {
 func NewNotificationService(
 	notificationRepo domain.NotificationRepository,
 	userRepo domain.UserRepository,
-	projectRepo domain.ProjectRepository,
 	userService *user.UserService,
 	pushSender PushSender,
 	logger *slog.Logger,
@@ -51,7 +49,6 @@ func NewNotificationService(
 	return &NotificationService{
 		notificationRepo: notificationRepo,
 		userRepo:         userRepo,
-		projectRepo:      projectRepo,
 		userService:      userService,
 		pushSender:       pushSender,
 		logger:           logger,
@@ -260,57 +257,6 @@ func (s *NotificationService) NotifyUsersWithDefaultPassword(ctx context.Context
 
 	s.logger.Info("Default password notification check completed", "notified_users", len(notifiedUserIDs))
 	return notifiedUserIDs, nil
-}
-
-// NotifyPartnersByMonthlyProjects sends notifications to partners who created monthly payment projects
-func (s *NotificationService) NotifyPartnersByMonthlyProjects(ctx context.Context, notificationType domain.NotificationType, title, message string) error {
-	// Get all active projects
-	filters := domain.ProjectFilters{
-		ProjectStatus: []domain.ProjectStatus{domain.ProjectStatusRunning}, // Active projects
-	}
-	projects, err := s.projectRepo.List(ctx, filters)
-	if err != nil {
-		s.logger.Error("Failed to get active projects", "error", err)
-		return err
-	}
-
-	if len(projects) == 0 {
-		s.logger.Info("No active projects found, skipping partner notifications")
-		return nil
-	}
-
-	// Collect unique partner user IDs from project creators
-	partnerIDs := make(map[uint]bool)
-	for _, project := range projects {
-		// Only notify if creator is a partner
-		creator, err := s.userRepo.GetByID(ctx, project.CreatedBy)
-		if err != nil {
-			s.logger.Error("Failed to get project creator", "error", err, "project_id", project.ID, "creator_id", project.CreatedBy)
-			continue
-		}
-
-		if creator.Role == domain.RoleQuanly {
-			partnerIDs[creator.ID] = true
-		}
-	}
-
-	if len(partnerIDs) == 0 {
-		s.logger.Info("No partner creators found for active projects, skipping notifications")
-		return nil
-	}
-
-	// Send notifications to each unique partner
-	successCount := 0
-	for partnerID := range partnerIDs {
-		if err := s.CreateNotification(ctx, partnerID, notificationType, title, message); err != nil {
-			s.logger.Error("Failed to create notification for partner", "error", err, "partner_id", partnerID)
-			continue
-		}
-		successCount++
-	}
-
-	s.logger.Info("Partner notifications sent", "total_active_projects", len(projects), "partners_notified", successCount)
-	return nil
 }
 
 // SendCustomNotifications creates custom notifications for multiple users and roles

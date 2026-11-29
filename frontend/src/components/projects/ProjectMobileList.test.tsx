@@ -7,7 +7,6 @@ const project = {
   id: 42,
   name: "Dự án thử nghiệm",
   code: "DA-42",
-  status: "active",
   employee_count: 5,
 } as Project;
 

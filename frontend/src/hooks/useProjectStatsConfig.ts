@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
-import { 
-  FolderOpen, 
-  TrendingUp, 
-  TrendingDown, 
-  Clock, 
-  AlertCircle 
+import {
+  FolderOpen,
+  TrendingDown,
+  Clock
 } from 'lucide-react';
 import { useProjectsSummary } from '@/hooks/api/useProjects';
 import { formatBudgetDisplay } from '@/utils/projectHelpers';
@@ -18,14 +16,9 @@ export const useProjectStatsConfig = () => {
 
     return [
       {
-        title: 'Dự án đang hoạt động',
-        value: summary.total_active_projects,
+        title: 'Tổng dự án',
+        value: summary.total_projects,
         icon: FolderOpen
-      },
-      {
-        title: 'Tổng đã nhận',
-        value: formatBudgetDisplay(summary.total_received_vnd),
-        icon: TrendingUp
       },
       {
         title: 'Tổng đã chi trả',
@@ -36,11 +29,6 @@ export const useProjectStatsConfig = () => {
         title: 'Chờ chi trả',
         value: formatBudgetDisplay(summary.total_pending_payable_vnd),
         icon: Clock
-      },
-      {
-        title: 'Chờ thu',
-        value: formatBudgetDisplay(summary.total_pending_receivable_vnd),
-        icon: AlertCircle
       }
     ];
   }, [summary]);

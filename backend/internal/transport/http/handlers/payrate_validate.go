@@ -169,27 +169,11 @@ func (h *PayrateHandler) ValidatePayrate(c *gin.Context) {
 	fromResult := validateFromDate(req.EffectiveFrom, today)
 	ratesResult := validateRates(req.Rates)
 
-	// ── Project-level checks ───────────────────────────────────────────────
-	projectBlocked := false
-	if projectID > 0 {
-		project, err := h.projectService.GetProject(c.Request.Context(), projectID)
-		if err == nil && (project.ProjectStatus == domain.ProjectStatusCompleted || project.ProjectStatus == domain.ProjectStatusCancelled) {
-			projectBlocked = true
-			// Lock all fields — nothing can be changed
-			fromResult.field.Status = FieldError
-			fromResult.field.Locked = true
-			fromResult.field.Message = fmt.Sprintf("Dự án đang ở trạng thái '%s'", string(project.ProjectStatus))
-			fromResult.field.Hint = "Dự án đã hoàn thành hoặc bị hủy — không thể thay đổi cấu hình lương."
-			ratesResult.Status = FieldError
-			ratesResult.Locked = true
-		}
-	}
-
 	// ── Non-latest check (update parity) ──────────────────────────────────
 	// From-date-only model: a config a newer config has replaced is history
 	// and view-only; mirror that here so the dry-run never reports a save
 	// that cannot succeed. The stored to_date is ignored (stale by design).
-	if !projectBlocked && isUpdate && existingPayrate != nil {
+	if isUpdate && existingPayrate != nil {
 		isLatest, successor, latestErr := h.payrateService.IsLatestPayrate(c.Request.Context(), existingPayrate)
 		if latestErr == nil && !isLatest && successor != nil {
 			notLatestMessage := fmt.Sprintf(constants.MsgCannotUpdateNonLatestPayrateVN, successor.FromDate.Format(timeutil.DateFormat))
@@ -203,7 +187,7 @@ func (h *PayrateHandler) ValidatePayrate(c *gin.Context) {
 	}
 
 	// ── Temporal / timesheet constraint checks ────────────────────────────
-	if !projectBlocked && len(fromResult.errors) == 0 && len(ratesResult.Message) == 0 {
+	if len(fromResult.errors) == 0 && len(ratesResult.Message) == 0 {
 		// The paid floor binds creates and updates alike; the from-date-only
 		// ordering rules differ (create appends strictly after the latest
 		// config, an update may not cross a sibling). projectID is already
@@ -216,7 +200,7 @@ func (h *PayrateHandler) ValidatePayrate(c *gin.Context) {
 	// ── Carry-forward completeness ────────────────────────────────────────
 	// Warn when the submitted matrix drops positions present in the latest
 	// config: those positions can no longer price new timesheets.
-	if !projectBlocked && projectID > 0 && ratesResult.Status == FieldOK {
+	if projectID > 0 && ratesResult.Status == FieldOK {
 		if latest, latestErr := h.payrateService.GetLatestPayrateByProject(c.Request.Context(), projectID); latestErr == nil && latest != nil {
 			if missing := missingPositions(latest.Payrate, req.Rates); len(missing) > 0 {
 				ratesResult.Status = FieldWarning
@@ -253,7 +237,7 @@ func (h *PayrateHandler) ValidatePayrate(c *gin.Context) {
 		Summary:             buildValidateSummary(valid, canSave, hasWarnings),
 		Fields:              fields,
 	}
-	if !projectBlocked && projectID > 0 && fromResult.parsedDate != nil {
+	if projectID > 0 && fromResult.parsedDate != nil {
 		if affected, cntErr := h.payrateService.CountMutableTimesheetsOnOrAfter(c.Request.Context(), projectID, *fromResult.parsedDate); cntErr == nil {
 			resp.MutableTimesheetsAffected = affected
 		}

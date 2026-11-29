@@ -2,7 +2,6 @@ import React from 'react';
 import { ChevronRight, Users } from 'lucide-react';
 import type { Project } from '@/types/api/project.types';
 import { Badge } from '@/components/ui/badge';
-import { ProjectStatusBadge } from '@/components/projects/ProjectStatusBadge';
 import { EmptyState } from '@/components/shared/EmptyState';
 
 interface ProjectMobileListProps {
@@ -31,12 +30,11 @@ const ProjectCard = React.memo(function ProjectCard({
         aria-label={`Xem chi tiết dự án ${project.name}`}
         className="min-h-11 min-w-0 flex-1 text-left touch-manipulation active:bg-muted/40"
       >
-        {/* Line 1: name + status badge */}
+        {/* Line 1: name */}
         <div className="flex items-start justify-between gap-2">
           <span className="min-w-0 break-words text-sm font-semibold leading-snug line-clamp-2">
             {project.name}
           </span>
-          <ProjectStatusBadge status={project.status} className="shrink-0 text-xs h-5 px-1.5" />
         </div>
 
         {/* Line 2: code · employee badges */}

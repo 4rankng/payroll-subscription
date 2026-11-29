@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { Project, ProjectFilters } from "@/types/api/project.types";
+import { ProjectFilters } from "@/types/api/project.types";
 import { useDebounce } from "@/hooks/useDebounce";
 
 interface UseProjectFiltersProps {
@@ -10,10 +10,6 @@ export const useProjectFilters = ({
   initialFilters = {}
 }: UseProjectFiltersProps) => {
   const [searchTerm, setSearchTerm] = useState(initialFilters.search || "");
-  const [statusFilter, setStatusFilter] = useState<Project['status'][] | 'all'>(
-    Array.isArray(initialFilters.status) ? initialFilters.status :
-    initialFilters.status && (initialFilters.status as string) !== 'all' ? [initialFilters.status] as Project['status'][] : 'all'
-  );
   const [monthFilter, setMonthFilter] = useState<string | undefined>(initialFilters.month);
   const [sortBy, setSortBy] = useState<string>(initialFilters.sortBy || 'created_at');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(initialFilters.sortOrder || 'desc');
@@ -26,7 +22,7 @@ export const useProjectFilters = ({
   // Reset to page 1 when filters change
   useEffect(() => {
     setPageState(1);
-  }, [debouncedSearchTerm, statusFilter, monthFilter, sortBy, sortOrder]);
+  }, [debouncedSearchTerm, monthFilter, sortBy, sortOrder]);
 
   // Build the filters object that will be sent to the API
   const apiFilters = useMemo<ProjectFilters>(() => {
@@ -41,24 +37,18 @@ export const useProjectFilters = ({
       filters.search = debouncedSearchTerm.trim();
     }
 
-    // Handle status filter - API accepts array of statuses
-    if (statusFilter && statusFilter !== 'all') {
-      filters.status = statusFilter;
-    }
-
     if (monthFilter) {
       filters.month = monthFilter;
     }
 
     return filters;
-  }, [debouncedSearchTerm, statusFilter, monthFilter, sortBy, sortOrder, page, pageSize]);
+  }, [debouncedSearchTerm, monthFilter, sortBy, sortOrder, page, pageSize]);
 
 
-  const hasFilters = searchTerm !== "" || statusFilter !== 'all' || monthFilter !== undefined;
+  const hasFilters = searchTerm !== "" || monthFilter !== undefined;
 
   const clearFilters = useCallback(() => {
     setSearchTerm("");
-    setStatusFilter('all');
     setMonthFilter(undefined);
     setSortBy('created_at');
     setSortOrder('desc');
@@ -77,8 +67,6 @@ export const useProjectFilters = ({
   return {
     searchTerm,
     setSearchTerm,
-    statusFilter,
-    setStatusFilter,
     monthFilter,
     setMonthFilter,
     sortBy,

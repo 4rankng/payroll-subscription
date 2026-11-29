@@ -40,14 +40,9 @@ export interface Project {
   code: string;
   description?: string;
   client_name: string;
-  /** @deprecated backend no longer returns these */
-  start_date?: string;
-  /** @deprecated backend no longer returns these */
-  end_date?: string | null;
   employee_count: number;
   weekly_salary_employee_count: number;
   monthly_salary_employee_count: number;
-  status: "draft" | "active" | "paused" | "completed" | "cancelled";
   is_weekly?: boolean;
   is_monthly?: boolean;
   salary_period_from?: number | null;
@@ -60,8 +55,6 @@ export interface Project {
   created_by: number;
   created_at: string;
   updated_at: string;
-  startDate?: string;
-  endDate?: string;
   employee_assignments?: EmployeeAssignments;
   // Optional finance / management fields (may not be returned by backend)
   budget?: number;
@@ -69,21 +62,16 @@ export interface Project {
   manager?: string;
   total_payout_vnd?: number;
   spent?: number;
-  progress?: number;
 }
 
 export interface ProjectSummary {
-  total_active_projects: number;
-  total_received_vnd: number;
+  total_projects: number;
   total_payout_vnd: number;
   total_pending_payable_vnd: number;
-  total_pending_receivable_vnd: number;
 }
 
 export interface PartnerProjectSummary {
   total_projects: number;
-  active_projects: number;
-  completed_projects: number;
   total_employees: number;
 }
 
@@ -92,11 +80,6 @@ export interface CreateProjectData {
   description?: string;
   client_name: string;
   code?: string;
-  /** @deprecated backend no longer returns these */
-  start_date?: string;
-  /** @deprecated backend no longer returns these */
-  end_date?: string;
-  status?: "draft" | "active" | "paused" | "completed" | "cancelled";
   is_weekly?: boolean;
   is_monthly?: boolean;
   salary_period_from?: number | null;
@@ -112,11 +95,6 @@ export interface UpdateProjectData {
   contact_person?: string;
   priority?: "high" | "medium" | "low";
   project_type?: string;
-  /** @deprecated backend no longer returns these */
-  start_date?: string;
-  /** @deprecated backend no longer returns these */
-  end_date?: string;
-  status?: "draft" | "active" | "paused" | "completed" | "cancelled";
   is_weekly?: boolean;
   is_monthly?: boolean;
   salary_period_from?: number | null;
@@ -128,22 +106,11 @@ export interface UpdateProjectData {
   shift_names?: ShiftName[];
 }
 
-export interface UpdateProjectStatusData {
-  status: "draft" | "active" | "paused" | "completed" | "cancelled";
-}
-
 export interface ProjectFilters {
   page?: number;
   pageSize?: number;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
-  status?:
-    | "draft"
-    | "active"
-    | "paused"
-    | "completed"
-    | "cancelled"
-    | Array<"draft" | "active" | "paused" | "completed" | "cancelled">;
   search?: string;
   month?: string; // Format: 'YYYY-MM'
   [key: string]: unknown;
@@ -239,10 +206,6 @@ export interface ProjectFormData {
   description?: string;
   client_name: string;
   code?: string;
-  /** @deprecated backend no longer returns these */
-  start_date?: string;
-  /** @deprecated backend no longer returns these */
-  end_date?: string;
   manager?: string;
   budget?: number;
   priority?: "high" | "medium" | "low";

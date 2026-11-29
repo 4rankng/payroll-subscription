@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-
 )
 
 const flowProject = "ProjectCRUD"
@@ -86,17 +85,12 @@ func runProjectCRUDTests(client *APIClient, data *TestData, reporter *Reporter, 
 	})
 
 	reporter.RunTest(flowProject, "Get project summary", func() error {
-		// Auto-activate first: the suite creates draft projects, and the
-		// summary counts active ones only.
-		if _, _, err := admin.Post("/api/v1/projects/activate", map[string]any{}); err != nil {
-			return fmt.Errorf("activate projects: %w", err)
-		}
 		var summary ProjectSummaryResponse
 		if _, err := admin.GetInto("/api/v1/projects/summary", &summary); err != nil {
 			return fmt.Errorf("project summary: %w", err)
 		}
-		fmt.Printf("    Active Projects: %d\n", summary.TotalActiveProjects)
-		return AssertGreaterThan("total_projects", int64(0), summary.TotalActiveProjects)
+		fmt.Printf("    Total Projects: %d\n", summary.TotalProjects)
+		return AssertGreaterThan("total_projects", int64(0), summary.TotalProjects)
 	})
 
 	// --- Assignment Update Tests (via PUT /employees/:id/projects) ---
@@ -342,7 +336,6 @@ func runProjectCRUDTests(client *APIClient, data *TestData, reporter *Reporter, 
 		})
 	}
 
-	
 	reporter.RunTest(flowProject, "Salary-period keys round-trip on the project wire format", func() error {
 		// The per-project kỳ lương window (PAYSUB-103) reinstates the
 		// salary_period keys: the create payload sets them, GET/create

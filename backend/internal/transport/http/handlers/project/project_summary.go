@@ -27,7 +27,7 @@ func (h *Handler) GetProjectSummary(c *gin.Context) {
 	}
 
 	summaryResponse := dto.ProjectSummaryResponse{
-		TotalActiveProjects:    summary.TotalActiveProjects,
+		TotalProjects:          summary.TotalProjects,
 		TotalPayoutVND:         summary.TotalPayoutVND,
 		TotalPendingPayableVND: summary.TotalPendingPayableVND,
 	}
@@ -75,10 +75,8 @@ func (h *Handler) GetPartnerProjectSummary(c *gin.Context) {
 	}
 
 	summaryResponse := dto.PartnerProjectSummaryResponse{
-		TotalProjects:     summary.TotalProjects,
-		ActiveProjects:    summary.ActiveProjects,
-		CompletedProjects: summary.CompletedProjects,
-		TotalEmployees:    summary.TotalEmployees,
+		TotalProjects:  summary.TotalProjects,
+		TotalEmployees: summary.TotalEmployees,
 	}
 	response.Success(c, summaryResponse, constants.MsgProjectSummaryRetrievedVN)
 }

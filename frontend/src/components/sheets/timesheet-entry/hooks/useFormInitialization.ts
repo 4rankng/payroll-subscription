@@ -77,10 +77,7 @@ export const useFormInitialization = ({
     if (isOpen && !projectId && assignableProjectsData?.data?.length > 0 && !isClosing) {
       // Only auto-select if no project is currently selected or if form was reset
       if (!formData.projectId) {
-        const firstActiveProject = assignableProjectsData.data.find(p => p.status === 'active');
-        if (firstActiveProject) {
-          handleProjectChange(firstActiveProject.id);
-        }
+        handleProjectChange(assignableProjectsData.data[0].id);
       }
     }
   }, [isOpen, projectId, assignableProjectsData, formData.projectId, handleProjectChange, isClosing]);

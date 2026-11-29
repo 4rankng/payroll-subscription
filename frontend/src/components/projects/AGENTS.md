@@ -5,16 +5,15 @@
 
 ## Purpose
 
-Components for project display, filtering, status badges, and configuration. Includes project status badges, payment type badges, salary period fields, off-days picker, mobile list views, and statistics.
+Components for project display, filtering, and configuration. Includes payment type badges, salary period fields, off-days picker, mobile list views, and statistics.
 
 ## Key Files
 
 | File | Description |
 |------|-------------|
 | `ProjectPageHeader.tsx` | Page header with add project action |
-| `ProjectStatusBadge.tsx` | Badge showing project status (active/paused/completed) |
 | `ProjectPaymentTypeBadge.tsx` | Badge for payment type (flexible/monthly/weekly) |
-| `ProjectFilters.tsx` | Filter bar (status, payment type, search) |
+| `ProjectFilters.tsx` | Filter bar (month, search) |
 | `ProjectStats.tsx` | Project statistics summary |
 | `ProjectMobileList.tsx` | Mobile-optimized project list cards |
 | `SalaryPeriodFields.tsx` | Salary period configuration fields (start date, cycle) |

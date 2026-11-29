@@ -34,7 +34,7 @@ vi.mock("@/components/ui/responsive-table", () => ({
 }));
 vi.mock("@/config/project-table-columns", () => ({ createProjectColumns: () => [] }));
 vi.mock("@/config/project-table-mobile", () => ({ createProjectMobileConfig: () => ({}) }));
-const project = { id: 101, name: "Dự án 101", code: "PR101", status: "active", employee_count: 10 } as Project;
+const project = { id: 101, name: "Dự án 101", code: "PR101", employee_count: 10 } as Project;
 function queryResult(overrides: Record<string, unknown> = {}) {
   return {
     data: { data: [project], pagination: { page: 1, pageSize: 20, totalPages: 6, totalRecords: 101 } },
@@ -83,16 +83,6 @@ describe("Admin mobile pagination", () => {
     mocks.useProjects.mockReturnValue(queryResult({ isFetching: true }));
     renderPage(AdminProjectsPageMobile);
     expect(screen.getByRole("button", { name: "Trang dự án sau" })).toBeDisabled();
-  });
-});
-describe.each([["desktop", AdminProjectsPage], ["mobile", AdminProjectsPageMobile]] as const)("Admin %s dashboard filter", (_label, Component) => {
-  it("applies the URL status once without a render loop and allows clearing it", () => {
-    mocks.useProjects.mockReturnValue(queryResult({ data: { data: [], pagination: { page: 1, pageSize: 20, totalPages: 0, totalRecords: 0 } } }));
-    renderPage(Component, "/projects?status=active");
-    expect(mocks.useProjects).toHaveBeenLastCalledWith(expect.objectContaining({ status: ["active"] }));
-    expect(mocks.useProjects.mock.calls.length).toBeLessThan(10);
-    fireEvent.click(screen.getByRole("button", { name: "Xóa bộ lọc" }));
-    expect(mocks.useProjects).toHaveBeenLastCalledWith(expect.not.objectContaining({ status: expect.anything() }));
   });
 });
 describe.each([

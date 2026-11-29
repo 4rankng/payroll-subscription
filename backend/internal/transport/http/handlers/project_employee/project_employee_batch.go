@@ -38,27 +38,6 @@ func (h *Handler) AssignEmployee(c *gin.Context) {
 		return
 	}
 
-	// Check if project exists and validate status
-	project, err := h.projectService.GetProject(c.Request.Context(), uint(projectID))
-	if err != nil {
-		h.logger.ErrorContext(c.Request.Context(), "Project not found or error accessing project",
-			"project_id", projectID,
-			"error", err.Error(),
-		)
-		response.HandleDomainError(c, err)
-		return
-	}
-
-	// Check if project status allows modifications
-	if project.ProjectStatus == domain.ProjectStatusCompleted || project.ProjectStatus == domain.ProjectStatusCancelled {
-		h.logger.WarnContext(c.Request.Context(), "Attempted to assign employees to project with restricted status",
-			"project_id", projectID,
-			"project_status", project.ProjectStatus,
-		)
-		response.BadRequest(c, constants.MsgCannotAssignToProjectStatusVN+": "+string(project.ProjectStatus))
-		return
-	}
-
 	h.logger.InfoContext(c.Request.Context(), "Processing employee assignment",
 		"project_id", projectID,
 		"user_id", userID,
@@ -234,27 +213,6 @@ func (h *Handler) RemoveEmployeesFromProject(c *gin.Context) {
 		return
 	}
 
-	// Check if project exists and validate status
-	project, err := h.projectService.GetProject(c.Request.Context(), uint(projectID))
-	if err != nil {
-		h.logger.ErrorContext(c.Request.Context(), "Project not found or error accessing project",
-			"project_id", projectID,
-			"error", err.Error(),
-		)
-		response.HandleDomainError(c, err)
-		return
-	}
-
-	// Check if project status allows modifications
-	if project.ProjectStatus == domain.ProjectStatusCompleted || project.ProjectStatus == domain.ProjectStatusCancelled {
-		h.logger.WarnContext(c.Request.Context(), "Attempted to remove employees from project with restricted status",
-			"project_id", projectID,
-			"project_status", project.ProjectStatus,
-		)
-		response.BadRequest(c, constants.MsgCannotRemoveEmployeesProjectStatusVN+string(project.ProjectStatus))
-		return
-	}
-
 	// Parse request body as batch removal array
 	var batchReq dto.BatchRemoveEmployeesRequest
 	if err := c.ShouldBindJSON(&batchReq); err != nil {
@@ -349,27 +307,6 @@ func (h *Handler) UpdateProjectEmployee(c *gin.Context) {
 			"project_id", projectID,
 		)
 		response.BadRequest(c, constants.MsgInvalidRequestBodyVN+": "+err.Error())
-		return
-	}
-
-	// Check if project exists and validate status
-	project, err := h.projectService.GetProject(c.Request.Context(), uint(projectID))
-	if err != nil {
-		h.logger.ErrorContext(c.Request.Context(), "Project not found or error accessing project",
-			"project_id", projectID,
-			"error", err.Error(),
-		)
-		response.HandleDomainError(c, err)
-		return
-	}
-
-	// Check if project status allows modifications
-	if project.ProjectStatus == domain.ProjectStatusCompleted || project.ProjectStatus == domain.ProjectStatusCancelled {
-		h.logger.WarnContext(c.Request.Context(), "Attempted to update employee assignment in project with restricted status",
-			"project_id", projectID,
-			"project_status", project.ProjectStatus,
-		)
-		response.BadRequest(c, constants.MsgCannotUpdateAssignmentsProjectStatusVN+string(project.ProjectStatus))
 		return
 	}
 

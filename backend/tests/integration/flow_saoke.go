@@ -373,6 +373,38 @@ func runSaoKeTests(client *APIClient, data *TestData, reporter *Reporter) {
 	_, _, _ = ketoan.Put("/api/v1/billing/saoke/recipients", saoKeRecipientsPayload{Recipients: []string{}, CC: []string{}})
 }
 
+// createSaoKeWindowProject inserts a fixture project configured with the
+// 21→20 kỳ lương window and returns its id. Direct SQL keeps the fixture
+// independent of the project API surface under test elsewhere.
+func createSaoKeWindowProject(stamp string) (uint, error) {
+	creatorID, err := queryPayrollScalar("SELECT id FROM users ORDER BY id LIMIT 1")
+	if err != nil || creatorID == "" {
+		return 0, fmt.Errorf("resolve creator user: %v", err)
+	}
+	if err := execPayrollSQL(fmt.Sprintf(
+		"INSERT INTO projects (client_name, name, code, created_by, salary_period_from, salary_period_to, created_at, updated_at) "+
+			"VALUES ('IT Sao kê cửa sổ', 'IT Kỳ 21-20 %s', 'ITKY-%s', %s, 21, 20, NOW(), NOW())",
+		stamp, stamp, creatorID)); err != nil {
+		return 0, err
+	}
+	id, err := queryPayrollScalar(fmt.Sprintf("SELECT id FROM projects WHERE code = 'ITKY-%s'", stamp))
+	if err != nil || id == "" {
+		return 0, fmt.Errorf("resolve fixture project id: %v", err)
+	}
+	var out uint
+	if _, err := fmt.Sscanf(id, "%d", &out); err != nil {
+		return 0, fmt.Errorf("parse fixture project id %q: %w", id, err)
+	}
+	return out, nil
+}
+
+// deleteSaoKeWindowProject removes the window fixture project and its planted
+// timesheets.
+func deleteSaoKeWindowProject(projectID uint) {
+	_ = execPayrollSQL(fmt.Sprintf("DELETE FROM timesheets WHERE project_id = %d", projectID))
+	_ = execPayrollSQL(fmt.Sprintf("DELETE FROM projects WHERE id = %d", projectID))
+}
+
 // loginSaoKeRole logs a dev-seed role account in on a fresh client so the
 // caller's token channel stays untouched.
 func loginSaoKeRole(client *APIClient, username string) (*APIClient, error) {

@@ -325,19 +325,12 @@ func (h *Handler) CreateProject(c *gin.Context) {
 		return
 	}
 
-	// Set project status - default to draft if not provided
-	projectStatus := domain.ProjectStatusDraft
-	if req.Status != nil {
-		projectStatus = domain.ProjectStatus(*req.Status)
-	}
-
 	// Create project model
 	project := &domain.Project{
-		ClientName:    req.ClientName,
-		Name:          req.Name,
-		Code:          req.Code,
-		ProjectStatus: projectStatus,
-		CreatedBy:     userID.(uint),
+		ClientName: req.ClientName,
+		Name:       req.Name,
+		Code:       req.Code,
+		CreatedBy:  userID.(uint),
 	}
 	if req.OffDays != nil {
 		project.OffDays = *req.OffDays
@@ -412,7 +405,6 @@ func (h *Handler) GetProject(c *gin.Context) {
 // @Tags projects
 // @Accept json
 // @Produce json
-// @Param status query []string false "Filter by status"
 // @Param created_by query int false "Filter by creator user ID"
 // @Param fromDate query string false "Filter by creation date from (YYYY-MM-DD)"
 // @Param toDate query string false "Filter by creation date to (YYYY-MM-DD)"
@@ -457,7 +449,6 @@ func (h *Handler) ListProjects(c *gin.Context) {
 		// Validate sortBy field to prevent SQL injection
 		allowedSortFields := []string{
 			"created_at", "updated_at", "name", "client_name", "code",
-			"status",
 		}
 		validSortBy := false
 		for _, field := range allowedSortFields {
@@ -480,13 +471,6 @@ func (h *Handler) ListProjects(c *gin.Context) {
 	// Handle search
 	if search := c.Query("search"); search != "" {
 		filters.Search = search
-	}
-
-	if status := c.QueryArray("status"); len(status) > 0 {
-		filters.ProjectStatus = make([]domain.ProjectStatus, len(status))
-		for i, s := range status {
-			filters.ProjectStatus[i] = domain.ProjectStatus(s)
-		}
 	}
 
 	if createdBy := c.Query("created_by"); createdBy != "" {
@@ -613,12 +597,6 @@ func (h *Handler) UpdateProject(c *gin.Context) {
 
 	// Access control handled by middleware (ProjectPermissionService.CanUserAccessProject)
 
-	// Check if project status allows modifications
-	if project.ProjectStatus == domain.ProjectStatusCompleted || project.ProjectStatus == domain.ProjectStatusCancelled {
-		response.BadRequest(c, constants.MsgCannotModifyProjectWithStatusVN+": "+string(project.ProjectStatus))
-		return
-	}
-
 	// Update fields
 	if req.ClientName != nil {
 		project.ClientName = *req.ClientName
@@ -631,9 +609,6 @@ func (h *Handler) UpdateProject(c *gin.Context) {
 	}
 	if req.Description != nil {
 		project.Description = *req.Description
-	}
-	if req.Status != nil {
-		project.ProjectStatus = domain.ProjectStatus(*req.Status)
 	}
 	if req.OffDays != nil {
 		project.OffDays = *req.OffDays
@@ -707,38 +682,4 @@ func (h *Handler) DeleteProject(c *gin.Context) {
 	}
 
 	response.NoContent(c)
-}
-
-// ActivateProjects manually triggers project activation for eligible draft projects
-// @Summary Activate eligible projects
-// @Description Manually trigger activation of all draft projects
-// @Tags projects
-// @Accept json
-// @Produce json
-// @Success 200 {object} dto.ProjectActivationResponse
-// @Failure 401 {object} dto.ErrorResponse
-// @Failure 403 {object} dto.ErrorResponse
-// @Failure 500 {object} dto.ErrorResponse
-// @Security ApiKeyAuth
-// @Router /projects/activate [post]
-func (h *Handler) ActivateProjects(c *gin.Context) {
-	userID, exists := c.Get(constants.CtxUserID)
-	if !exists {
-		response.Forbidden(c, constants.MsgUserIDNotFoundInContextVN)
-		return
-	}
-
-	err := h.projectService.AutoActivateProjects(c.Request.Context())
-	if err != nil {
-		response.InternalServerError(c, constants.MsgFailedToActivateProjectsVN+": "+err.Error())
-		return
-	}
-
-	activationResponse := dto.ProjectActivationResponse{
-		Message:   constants.MsgProjectActivationCompletedVN,
-		Timestamp: h.clock.Now(),
-		UserID:    userID.(uint),
-	}
-
-	response.Success(c, activationResponse, constants.MsgProjectsActivatedSuccessfullyVN)
 }

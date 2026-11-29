@@ -5,17 +5,6 @@ import (
 	"time"
 )
 
-// ProjectStatus represents project status enum
-type ProjectStatus string
-
-const (
-	ProjectStatusDraft     ProjectStatus = "draft"
-	ProjectStatusRunning   ProjectStatus = "active" // Fixed: was "running", should be "active" to match DB schema
-	ProjectStatusPaused    ProjectStatus = "paused"
-	ProjectStatusCompleted ProjectStatus = "completed"
-	ProjectStatusCancelled ProjectStatus = "cancelled"
-)
-
 // Project represents a client project in the domain
 type Project struct {
 	ID          uint   `json:"id" gorm:"primarykey;type:bigint unsigned"`
@@ -44,12 +33,11 @@ type Project struct {
 	//                         transfer upload (D11).
 	//   - PendingPayableVND = SUM(amount) of approved timesheets whose payment_status is
 	//                         still 'pending' — salary awaiting a verified upload.
-	TotalPayoutVND    float64       `json:"total_payout_vnd" gorm:"type:decimal(15,2);not null;default:0;comment:'Total paid to employees to date'"`
-	PendingPayableVND float64       `json:"pending_payable_vnd" gorm:"type:decimal(15,2);not null;default:0;comment:'Pending payment to employees to date'"`
-	ProjectStatus     ProjectStatus `json:"project_status" gorm:"column:project_status;type:enum('draft','active','paused','completed','cancelled');not null;default:'draft'"`
-	CreatedBy         uint          `json:"created_by" gorm:"not null;type:bigint unsigned"`
-	CreatedAt         time.Time     `json:"created_at"`
-	UpdatedAt         time.Time     `json:"updated_at"`
+	TotalPayoutVND    float64   `json:"total_payout_vnd" gorm:"type:decimal(15,2);not null;default:0;comment:'Total paid to employees to date'"`
+	PendingPayableVND float64   `json:"pending_payable_vnd" gorm:"type:decimal(15,2);not null;default:0;comment:'Pending payment to employees to date'"`
+	CreatedBy         uint      `json:"created_by" gorm:"not null;type:bigint unsigned"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
 
 	// OwnerRevokedAt, when set, records that an admin revoked the intrinsic
 	// owner access of the creator; the creator keeps only what explicit
@@ -58,16 +46,6 @@ type Project struct {
 
 	// Relationships
 	Creator User `json:"creator" gorm:"foreignKey:CreatedBy;references:ID"`
-}
-
-// IsRunning returns true if project status is running
-func (p *Project) IsRunning() bool {
-	return p.ProjectStatus == ProjectStatusRunning
-}
-
-// IsDraft returns true if project status is draft
-func (p *Project) IsDraft() bool {
-	return p.ProjectStatus == ProjectStatusDraft
 }
 
 // GetAuditEntityType implements Auditable interface
@@ -93,12 +71,7 @@ type ProjectRepository interface {
 	ListWithEmployeeCount(ctx context.Context, filters ProjectFilters) ([]*ProjectWithEmployeeCount, error)
 	Count(ctx context.Context, filters ProjectFilters) (int64, error)
 	GetSummary(ctx context.Context) (*ProjectSummary, error)
-	GetActiveCountAtDate(ctx context.Context, date time.Time) (int, error)
-	GetStatusCounts(ctx context.Context) (map[string]int, error)
-	GetStatusCountsForCreator(ctx context.Context, createdBy uint) (map[string]int, error)
-	GetStatusCountsForAccessible(ctx context.Context, userID uint) (map[string]int, error)
 	SearchProjects(ctx context.Context, search string, limit int) ([]*Project, error)
-	GetPendingActivatedProjects(ctx context.Context) ([]*Project, error)
 	CodeExistsIncludingDeleted(ctx context.Context, code string) bool
 	GetProjectFinancialAggregate(ctx context.Context, projectID uint) (*ProjectFinancialAggregate, error)
 	UpdateProjectFinancialAggregate(ctx context.Context, projectID uint, aggregate ProjectFinancialAggregate, updatedAt time.Time) error
@@ -106,7 +79,6 @@ type ProjectRepository interface {
 
 // ProjectFilters represents filtering options for project queries
 type ProjectFilters struct {
-	ProjectStatus           []ProjectStatus
 	CreatedBy               *uint
 	AccessibleBy            *uint // New field for filtering accessible projects (owned or shared)
 	ModifiableBy            *uint // creator or explicit project_users access; excludes employee-only read paths
@@ -118,23 +90,6 @@ type ProjectFilters struct {
 	Offset                  int
 	SortBy                  string
 	SortOrder               string
-}
-
-// GetStatuses implements common.StatusFilter interface
-func (pf *ProjectFilters) GetStatuses() []string {
-	if len(pf.ProjectStatus) == 0 {
-		return nil
-	}
-	statuses := make([]string, len(pf.ProjectStatus))
-	for i, status := range pf.ProjectStatus {
-		statuses[i] = string(status)
-	}
-	return statuses
-}
-
-// GetStatusField implements common.StatusFilter interface
-func (pf *ProjectFilters) GetStatusField() string {
-	return "project_status"
 }
 
 // GetFromDate implements common.DateRangeFilter interface
@@ -174,7 +129,7 @@ func (pf *ProjectFilters) GetSearchFields() []string {
 
 // ProjectSummary represents aggregated project metrics
 type ProjectSummary struct {
-	TotalActiveProjects    int64   `json:"total_active_projects"`
+	TotalProjects          int64   `json:"total_projects"`
 	TotalPayoutVND         float64 `json:"total_payout_vnd"`
 	TotalPendingPayableVND float64 `json:"total_pending_payable_vnd"`
 }
@@ -190,10 +145,8 @@ type ProjectFinancialAggregate struct {
 
 // PartnerProjectSummary represents project statistics for partner users
 type PartnerProjectSummary struct {
-	TotalProjects     int `json:"total_projects"`
-	ActiveProjects    int `json:"active_projects"`
-	CompletedProjects int `json:"completed_projects"`
-	TotalEmployees    int `json:"total_employees"`
+	TotalProjects  int `json:"total_projects"`
+	TotalEmployees int `json:"total_employees"`
 }
 
 // ValidateName validates the project name
@@ -204,70 +157,12 @@ func (p *Project) ValidateName() error {
 	return nil
 }
 
-// ValidateStatus validates the project status
-func (p *Project) ValidateStatus() error {
-	validStatuses := map[ProjectStatus]bool{
-		ProjectStatusDraft:     true,
-		ProjectStatusRunning:   true,
-		ProjectStatusPaused:    true,
-		ProjectStatusCompleted: true,
-		ProjectStatusCancelled: true,
-	}
-
-	if !validStatuses[p.ProjectStatus] {
-		return NewValidationError("invalid project status")
-	}
-	return nil
-}
-
 // IsValid validates the entire project entity
 func (p *Project) IsValid() error {
 	if err := p.ValidateName(); err != nil {
 		return err
 	}
-	if err := p.ValidateStatus(); err != nil {
-		return err
-	}
 	return nil
-}
-
-// CanTransitionTo checks if project status transition is allowed
-func (p *Project) CanTransitionTo(newStatus ProjectStatus) bool {
-	currentStatus := p.ProjectStatus
-
-	// Define allowed transitions
-	allowedTransitions := map[ProjectStatus][]ProjectStatus{
-		ProjectStatusDraft: {
-			ProjectStatusRunning,
-			ProjectStatusPaused,
-			ProjectStatusCancelled,
-		},
-		ProjectStatusRunning: {
-			ProjectStatusPaused,
-			ProjectStatusCompleted,
-			ProjectStatusCancelled,
-		},
-		ProjectStatusPaused: {
-			ProjectStatusRunning,
-			ProjectStatusCompleted,
-			ProjectStatusCancelled,
-		},
-		ProjectStatusCompleted: {}, // No transitions allowed from completed
-		ProjectStatusCancelled: {}, // No transitions allowed from cancelled
-	}
-
-	allowedTargets, exists := allowedTransitions[currentStatus]
-	if !exists {
-		return false
-	}
-
-	for _, allowed := range allowedTargets {
-		if allowed == newStatus {
-			return true
-		}
-	}
-
-	return false
 }
 
 // Additional types for repository operations

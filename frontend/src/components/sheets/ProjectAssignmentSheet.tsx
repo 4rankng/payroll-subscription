@@ -74,12 +74,6 @@ function ProjectAssignmentSheet({
   // to the selected project — distinct from "project has no payrate config".
   const payrateForbidden = isForbiddenError(payrateError);
 
-  // Check if project can be assigned employees (not completed or cancelled)
-  const canAssignEmployees = useMemo(() => {
-    if (!selectedProject) return false;
-    return selectedProject.status !== 'completed' && selectedProject.status !== 'cancelled';
-  }, [selectedProject]);
-
   // Get employee's current project IDs to exclude from dropdown
   const excludeProjectIds = useMemo(() => {
     if (!employee) return [];
@@ -142,7 +136,7 @@ function ProjectAssignmentSheet({
     if (loading) return;
 
     // Validate all required fields and conditions
-    if (!selectedProject || !employee || !hasPayrates || !formData.position?.trim() || !canAssignEmployees) return;
+    if (!selectedProject || !employee || !hasPayrates || !formData.position?.trim()) return;
 
     // Prepare the assignment data with proper defaults
     const finalAssignmentData: AssignEmployeeData = {
@@ -207,7 +201,7 @@ function ProjectAssignmentSheet({
               type="submit"
               className="min-h-11"
               variant="default"
-              disabled={loading || !selectedProject || !hasPayrates || !formData.position?.trim() || !canAssignEmployees}
+              disabled={loading || !selectedProject || !hasPayrates || !formData.position?.trim()}
             >
               {loading ? "Đang phân công..." : "Phân công"}
             </Button>
@@ -232,24 +226,7 @@ function ProjectAssignmentSheet({
               )}
             </div>
 
-            {selectedProject && !canAssignEmployees && (
-              <div className="p-4 bg-warning/10 border border-warning/30 rounded-lg">
-                <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-warning/15 flex items-center justify-center">
-                    <span className="text-warning text-xs">!</span>
-                  </div>
-                  <p className="typography-body-medium text-warning font-medium">
-                    Không thể phân công nhân viên
-                  </p>
-                </div>
-                <p className="typography-body-small text-warning mt-1 ml-7">
-                  Dự án này đã {selectedProject.status === 'completed' ? 'hoàn thành' : 'bị hủy'}.
-                  Chỉ có thể phân công nhân viên vào dự án đang ở trạng thái nháp hoặc đang hoạt động.
-                </p>
-              </div>
-            )}
-
-            {selectedProject && canAssignEmployees && (
+            {selectedProject && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="position">Vị trí *</Label>
@@ -318,7 +295,7 @@ function ProjectAssignmentSheet({
               </div>
             )}
 
-            {selectedProject && canAssignEmployees && hasPayrates && (
+            {selectedProject && hasPayrates && (
               <div className="space-y-2">
                 <Label>Chu kỳ trả lương</Label>
                 <ToggleGroup

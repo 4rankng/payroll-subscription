@@ -182,7 +182,6 @@ export const getVietnameseActivityIcon = (activityType: string): string => {
     'employee_created': 'user-plus',
     'employee_updated': 'user-edit',
     'project_created': 'folder-plus',
-    'project_status_changed': 'git-branch',
     'payroll_processed': 'dollar-sign',
     'user_login': 'log-in',
     'import_completed': 'upload',
@@ -205,43 +204,6 @@ export const getVietnameseNotificationIcon = (notificationType: string): string 
   };
 
   return iconMap[notificationType] || 'bell';
-};
-
-/**
- * Get Vietnamese project status label
- * @param status Project status value
- */
-export const getVietnameseProjectStatus = (status: 'draft' | 'active' | 'paused' | 'completed' | 'cancelled'): string => {
-  const statusMap: Record<string, string> = {
-    'draft': 'Bản nháp',
-    'active': 'Đang dùng',
-    'paused': 'Tạm dừng',
-    'completed': 'Hoàn thành',
-    'cancelled': 'Đã hủy',
-  };
-
-  return statusMap[status] || status;
-};
-
-/**
- * Get project status badge variant
- * @param status Project status value
- */
-export const getProjectStatusVariant = (status: string): 'default' | 'secondary' | 'outline' | 'destructive' => {
-  switch (status?.toLowerCase()) {
-    case 'active':
-      return 'default';
-    case 'paused':
-      return 'outline';
-    case 'completed':
-      return 'secondary';
-    case 'draft':
-      return 'outline';
-    case 'cancelled':
-      return 'destructive';
-    default:
-      return 'secondary';
-  }
 };
 
 const COMBINING_RE = /[\u0300-\u036f]/g;

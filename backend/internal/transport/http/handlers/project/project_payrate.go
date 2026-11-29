@@ -60,27 +60,6 @@ func (h *Handler) CreateProjectPayrate(c *gin.Context) {
 		"user_agent", c.GetHeader("User-Agent"),
 	)
 
-	// Check if project exists and validate status
-	project, err := h.projectService.GetProject(c.Request.Context(), uint(projectID))
-	if err != nil {
-		logger.Error("Project not found or error accessing project",
-			"project_id", projectID,
-			"error", err.Error(),
-		)
-		response.HandleDomainError(c, err)
-		return
-	}
-
-	// Check if project status allows modifications
-	if project.ProjectStatus == domain.ProjectStatusCompleted || project.ProjectStatus == domain.ProjectStatusCancelled {
-		logger.Warn("Attempted to create payrate for project with restricted status",
-			"project_id", projectID,
-			"project_status", project.ProjectStatus,
-		)
-		response.BadRequest(c, constants.MsgCannotCreatePayrateForProjectVN+": "+string(project.ProjectStatus))
-		return
-	}
-
 	// Log the raw request body for debugging
 	body, _ := c.GetRawData()
 	logger.Info("Raw request body received",

@@ -80,7 +80,6 @@ export const API_ENDPOINTS = {
     summary: '/projects/summary',
     partnerSummary: '/projects/partner-summary',
     byId: (id: number) => `/projects/${id}`,
-    status: (id: number) => `/projects/${id}/status`,
     employees: (id: number) => `/projects/${id}/employees`,
   employeesRemove: (id: number) => `/projects/${id}/employees/remove`,
     assignEmployee: (id: number) => `/projects/${id}/employees`,

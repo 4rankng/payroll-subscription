@@ -134,11 +134,6 @@ func (m *MockProjectEmployeeRepository) GetCurrentProjectsForEmployees(ctx conte
 	return args.Get(0).(map[uint]*domain.Project), args.Error(1)
 }
 
-func (m *MockProjectEmployeeRepository) GetActiveProjectsForEmployee(ctx context.Context, employeeID uint) ([]*domain.Project, error) {
-	args := m.Called(ctx, employeeID)
-	return args.Get(0).([]*domain.Project), args.Error(1)
-}
-
 func (m *MockProjectEmployeeRepository) GetActiveEmployeesForProjectWithCreatorFilter(ctx context.Context, projectID uint, createdBy *uint) ([]*domain.Employee, error) {
 	args := m.Called(ctx, projectID, createdBy)
 	return args.Get(0).([]*domain.Employee), args.Error(1)

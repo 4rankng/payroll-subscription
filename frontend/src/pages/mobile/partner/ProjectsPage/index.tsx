@@ -26,7 +26,6 @@ import { useProjects } from "@/hooks/api/useProjects";
 import { useProjectFilters } from "@/hooks/projects/useProjectFilters";
 import { useProjectModals } from "@/hooks/useModalNavigation";
 import { usePartnerProjectSummary } from "@/hooks/partner/usePartnerProjectSummary";
-import { getVietnameseProjectStatus } from "@/utils/vietnamese";
 import { generateMonthOptions } from "@/utils/dateHelpers";
 import { Briefcase } from "lucide-react";
 import {
@@ -40,14 +39,6 @@ import type { Project } from "@/types/api/project.types";
 import { canPartnerManageProject } from "@/lib/permissions";
 
 const ITEMS_PER_PAGE = 20;
-
-const STATUS_OPTIONS: { value: Project["status"]; label: string }[] = [
-  { value: "active", label: getVietnameseProjectStatus("active") },
-  { value: "paused", label: getVietnameseProjectStatus("paused") },
-  { value: "completed", label: getVietnameseProjectStatus("completed") },
-  { value: "draft", label: getVietnameseProjectStatus("draft") },
-  { value: "cancelled", label: getVietnameseProjectStatus("cancelled") },
-];
 
 const ProjectsPageMobile = () => {
   const navigate = useNavigate();
@@ -69,15 +60,9 @@ const ProjectsPageMobile = () => {
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
-    if (filterControls.statusFilter !== "all") count++;
     if (filterControls.monthFilter) count++;
     return count;
-  }, [filterControls.statusFilter, filterControls.monthFilter]);
-
-  const currentStatusLabel = useMemo(() => {
-    if (filterControls.statusFilter === "all" || !Array.isArray(filterControls.statusFilter)) return null;
-    return filterControls.statusFilter.map((s) => getVietnameseProjectStatus(s)).join(", ");
-  }, [filterControls.statusFilter]);
+  }, [filterControls.monthFilter]);
 
   const currentMonthLabel = useMemo(
     () => monthOptions.find((m) => m.value === filterControls.monthFilter)?.label ?? null,
@@ -139,16 +124,14 @@ const ProjectsPageMobile = () => {
           <MobileStatStrip
             items={[
               { key: "total", label: "Tổng", value: summary.total_projects.toLocaleString("vi-VN") },
-              { key: "active", label: "Đang dùng", value: summary.active_projects.toLocaleString("vi-VN") },
-              { key: "completed", label: "Hoàn thành", value: summary.completed_projects.toLocaleString("vi-VN") },
               { key: "employees", label: "Nhân viên", value: summary.total_employees.toLocaleString("vi-VN") },
             ]}
           />
         </div>
       )}
       {summaryLoading && (
-        <div className="grid grid-cols-4 gap-1.5 px-4 pb-3">
-          {[...Array(4)].map((_, i) => (
+        <div className="grid grid-cols-2 gap-1.5 px-4 pb-3">
+          {[...Array(2)].map((_, i) => (
             <Skeleton key={i} className="h-16 rounded-xl" />
           ))}
         </div>
@@ -181,17 +164,6 @@ const ProjectsPageMobile = () => {
       {/* ── Active filter chips ── */}
       {activeFilterCount > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          {currentStatusLabel && (
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground touch-manipulation"
-              onClick={() => filterControls.setStatusFilter("all")}
-              aria-label={`Xóa lọc trạng thái ${currentStatusLabel}`}
-            >
-              {currentStatusLabel}
-              <XClose className="h-3 w-3" aria-hidden="true" />
-            </button>
-          )}
           {currentMonthLabel && (
             <button
               type="button"
@@ -289,33 +261,6 @@ const ProjectsPageMobile = () => {
           </SheetHeader>
 
           <div className="space-y-4">
-            {/* Status */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Trạng thái</label>
-              <Select
-                value={
-                  filterControls.statusFilter === "all" || !Array.isArray(filterControls.statusFilter) || filterControls.statusFilter.length === 0
-                    ? "all"
-                    : filterControls.statusFilter[0]
-                }
-                onValueChange={(v) =>
-                  filterControls.setStatusFilter(v === "all" ? "all" : [v as Project["status"]])
-                }
-              >
-                <SelectTrigger className="h-11 rounded-xl">
-                  <SelectValue placeholder="Tất cả trạng thái" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                  {STATUS_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
             {/* Month */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tháng</label>

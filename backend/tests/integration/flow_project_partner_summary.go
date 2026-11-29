@@ -8,10 +8,8 @@ const flowPartnerProjectSummary = "ProjectPartnerSummary"
 
 // partnerProjectSummaryResponse mirrors GET /api/v1/projects/partner-summary.
 type partnerProjectSummaryResponse struct {
-	TotalProjects     int `json:"total_projects"`
-	ActiveProjects    int `json:"active_projects"`
-	CompletedProjects int `json:"completed_projects"`
-	TotalEmployees    int `json:"total_employees"`
+	TotalProjects  int `json:"total_projects"`
+	TotalEmployees int `json:"total_employees"`
 }
 
 // runProjectPartnerSummaryTests proves PROJ-95: the partner-summary endpoint
@@ -36,11 +34,10 @@ func runProjectPartnerSummaryTests(client *APIClient, data *TestData, reporter *
 			if _, err := partnerClient.GetInto("/api/v1/projects/partner-summary", &summary); err != nil {
 				return fmt.Errorf("partner summary: %w", err)
 			}
-			fmt.Printf("    total=%d active=%d completed=%d employees=%d\n",
-				summary.TotalProjects, summary.ActiveProjects, summary.CompletedProjects, summary.TotalEmployees)
-			if err := AssertGreaterOrEqual("active+completed vs total",
-				summary.ActiveProjects+summary.CompletedProjects, summary.TotalProjects); err != nil {
-				return err
+			fmt.Printf("    total=%d employees=%d\n",
+				summary.TotalProjects, summary.TotalEmployees)
+			if summary.TotalProjects < 0 {
+				return fmt.Errorf("summary total must not be negative, got %d", summary.TotalProjects)
 			}
 			return nil
 		})

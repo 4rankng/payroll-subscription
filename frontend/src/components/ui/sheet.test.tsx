@@ -9,8 +9,8 @@ beforeEach(() => vi.mocked(useIsMobile).mockReturnValue(false));
 
 describe('sheet accessible names', () => {
   it('uses the visible title instead of a competing generic label', () => {
-    render(<Sheet open><SheetContent><SheetTitle>Bộ lọc dự án</SheetTitle><SheetDescription>Chọn trạng thái dự án.</SheetDescription></SheetContent></Sheet>);
-    expect(screen.getByRole('dialog', { name: 'Bộ lọc dự án' })).toHaveAccessibleDescription('Chọn trạng thái dự án.');
+    render(<Sheet open><SheetContent><SheetTitle>Bộ lọc dự án</SheetTitle><SheetDescription>Chọn tháng để lọc dự án.</SheetDescription></SheetContent></Sheet>);
+    expect(screen.getByRole('dialog', { name: 'Bộ lọc dự án' })).toHaveAccessibleDescription('Chọn tháng để lọc dự án.');
     expect(screen.queryByText('Sheet')).not.toBeInTheDocument();
   });
   it('supports explicit names for sheets with custom visual headers', () => {

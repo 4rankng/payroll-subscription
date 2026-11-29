@@ -277,28 +277,6 @@ func (h *PayrateHandler) UpdatePayrate(c *gin.Context) {
 		return
 	}
 
-	// Check if project exists and validate status using the existing payrate's project_id
-	project, err := h.projectService.GetProject(c.Request.Context(), payrate.ProjectID)
-	if err != nil {
-		logger.Error("Failed to get project for payrate validation",
-			"payrate_id", uint(id),
-			"project_id", payrate.ProjectID,
-			"error", err)
-		response.HandleDomainError(c, err)
-		return
-	}
-
-	// Check if project status allows modifications
-	if project.ProjectStatus == domain.ProjectStatusCompleted || project.ProjectStatus == domain.ProjectStatusCancelled {
-		logger.Warn("Attempted to update payrate for project with restricted status",
-			"payrate_id", uint(id),
-			"project_id", payrate.ProjectID,
-			"project_status", project.ProjectStatus,
-		)
-		response.BadRequest(c, constants.MsgCannotUpdatePayrateForProjectVN+": "+string(project.ProjectStatus))
-		return
-	}
-
 	logger.Info("Found existing payrate",
 		"payrate_id", payrate.ID,
 		"current_project_id", payrate.ProjectID,

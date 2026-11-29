@@ -13,7 +13,7 @@ import ProjectEditSheet from "./ProjectEditSheet";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { useProject, usePauseProject, useResumeProject, useStartProject, useCompleteProject, useCancelProject, useDeleteProject, useProjectApprovedTimesheets } from "@/hooks/api/useProjects";
+import { useProject, useDeleteProject, useProjectApprovedTimesheets } from "@/hooks/api/useProjects";
 import { useCanEditProject, useCanManageProjectEmployees, useProjectAccessManagement } from "@/hooks/useCanEditProject";
 import { useModalNavigation } from "@/hooks/useModalNavigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -65,18 +65,8 @@ function ProjectDetailsSheet({
   const [activeTab, setActiveTab] = useState<ProjectTab>(() => mapInitialTab(initialTab));
   const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false);
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
-  const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
-  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
-
-
-  // Status transition hooks
-  const startProjectMutation = useStartProject();
-  const pauseProjectMutation = usePauseProject();
-  const resumeProjectMutation = useResumeProject();
-  const completeProjectMutation = useCompleteProject();
-  const cancelProjectMutation = useCancelProject();
   const deleteProjectMutation = useDeleteProject();
 
   // Fetch project data if ID is provided but no project prop
@@ -87,10 +77,6 @@ function ProjectDetailsSheet({
 
   // Use prop project or fetched project
   const project = propProject || fetchedProject;
-
-  // Get current user role
-  const userRole = authManager.getUserRole();
-  const isAdmin = userRole === 'admin';
 
   // Check permissions using hooks (all hooks must run before any early return)
   const canEditProject = useCanEditProject(project);
@@ -110,17 +96,17 @@ function ProjectDetailsSheet({
     return approvedTimesheetsData?.data && approvedTimesheetsData.data.length > 0;
   }, [approvedTimesheetsData]);
 
-  // Determine if project can be deleted (not completed status, no approved timesheets, and user has permission)
+  // Determine if project can be deleted (no approved timesheets, and user has permission)
   const canDeleteProject = useMemo(() => {
     if (!project) return false;
 
-    // Check user permissions - use the same permission system as canEditProject but allow deletion of cancelled projects
+    // Check user permissions - use the same permission system as canEditProject
     const userRole = authManager.getUserRole();
     const hasPermission = userRole === 'admin' || userRole === 'quanly';
     if (!hasPermission) return false;
 
-    // Check project constraints - can delete any status except completed, and no approved timesheets
-    return project.status !== 'completed' && !hasApprovedTimesheets;
+    // Check project constraints - no approved timesheets
+    return !hasApprovedTimesheets;
   }, [project, hasApprovedTimesheets]);
 
   // Track employee count from the list API's pagination response (accurate total)
@@ -157,64 +143,6 @@ function ProjectDetailsSheet({
   const handleProjectUpdated = (updatedProject: Project) => {
     // The project data will be refreshed automatically by react-query
     // since we're using optimistic updates in the hook
-  };
-
-
-  // Handle project pause
-  const handlePauseProject = async () => {
-    if (!project) return;
-
-    try {
-      await pauseProjectMutation.mutateAsync(project.id);
-    } catch (error) {
-      console.error('Failed to pause project:', error);
-    }
-  };
-
-  // Handle project resume
-  const handleResumeProject = async () => {
-    if (!project) return;
-
-    try {
-      await resumeProjectMutation.mutateAsync(project.id);
-    } catch (error) {
-      console.error('Failed to resume project:', error);
-    }
-  };
-
-  // Handle project start
-  const handleStartProject = async () => {
-    if (!project) return;
-
-    try {
-      await startProjectMutation.mutateAsync(project.id);
-    } catch (error) {
-      console.error('Failed to start project:', error);
-    }
-  };
-
-  // Handle project complete
-  const handleCompleteProject = async () => {
-    if (!project) return;
-
-    try {
-      await completeProjectMutation.mutateAsync(project.id);
-      setIsCompleteModalOpen(false);
-    } catch (error) {
-      console.error('Failed to complete project:', error);
-    }
-  };
-
-  // Handle project cancel
-  const handleCancelProject = async () => {
-    if (!project) return;
-
-    try {
-      await cancelProjectMutation.mutateAsync(project.id);
-      setIsCancelModalOpen(false);
-    } catch (error) {
-      console.error('Failed to cancel project:', error);
-    }
   };
 
   // Handle project delete
@@ -257,14 +185,6 @@ function ProjectDetailsSheet({
     const basePath = "/projects";
     navigate(`${basePath}/${project.id}/payrates/${payrateId}/edit`);
   }, [navigate, project]);
-
-  const handleCompleteCancel = () => {
-    setIsCompleteModalOpen(false);
-  };
-
-  const handleCancelCancel = () => {
-    setIsCancelModalOpen(false);
-  };
 
   const handleDeleteCancel = () => {
     setIsDeleteModalOpen(false);
@@ -511,38 +431,6 @@ function ProjectDetailsSheet({
         onProjectUpdated={handleProjectUpdated}
       />
 
-      {/* Status Transition Modals - Admin Only */}
-      {isAdmin && (
-        <>
-          {/* Complete Confirmation Modal */}
-          <ConfirmDialog
-            open={isCompleteModalOpen}
-            onOpenChange={handleCompleteCancel}
-            onConfirm={handleCompleteProject}
-            title="Xác nhận hoàn thành dự án"
-            description={`Bạn có chắc chắn muốn đánh dấu dự án "${project?.name}" là hoàn thành? Sau khi hoàn thành, bạn sẽ không thể thêm/xóa nhân viên hoặc tạo timesheet mới.`}
-            confirmText="Hoàn thành"
-            cancelText="Hủy bỏ"
-            confirmVariant="default"
-            loading={completeProjectMutation.isPending}
-          />
-
-          {/* Cancel Confirmation Modal */}
-          <ConfirmDialog
-            open={isCancelModalOpen}
-            onOpenChange={handleCancelCancel}
-            onConfirm={handleCancelProject}
-            title="Xác nhận hủy dự án"
-            description={`Bạn có chắc chắn muốn hủy dự án "${project?.name}"? Dự án sẽ được đánh dấu là đã hủy và không thể khôi phục.`}
-            confirmText="Hủy dự án"
-            cancelText="Hủy bỏ"
-            confirmVariant="destructive"
-            loading={cancelProjectMutation.isPending}
-          />
-
-        </>
-      )}
-
       {/* Delete Confirmation Modal - Available for all users with edit permissions */}
       <ConfirmDialog
         open={isDeleteModalOpen}
@@ -553,17 +441,7 @@ function ProjectDetailsSheet({
           <div className="space-y-4">
             <p>Bạn có chắc chắn muốn xóa dự án <strong>"{project?.name}"</strong>?</p>
 
-            {project?.status === 'completed' ? (
-              <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-destructive font-medium">🚫 Không thể xóa:</span>
-                </div>
-                <ul className="text-sm text-destructive space-y-1">
-                  <li>• Dự án đã hoàn thành không thể xóa</li>
-                  <li>• Vui lòng liên hệ quản trị viên nếu cần hỗ trợ</li>
-                </ul>
-              </div>
-            ) : hasApprovedTimesheets ? (
+            {hasApprovedTimesheets ? (
               <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 space-y-2">
                 <div className="flex items-center gap-2">
                   <span className="text-destructive font-medium">🚫 Không thể xóa:</span>

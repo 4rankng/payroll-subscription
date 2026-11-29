@@ -5,12 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useUpdateProject } from "@/hooks/api/useProjects";
-import { Edit3, AlertTriangle, CheckCircle, Edit, XCircle, Pause } from "lucide-react";
+import { Edit3, AlertTriangle } from "lucide-react";
 import type { ModalConfig } from "@/types/modal-config.types";
-import { ProjectStatus } from "@/components/projects/ProjectStatusBadge";
-import { getVietnameseProjectStatus } from "@/utils/vietnamese";
 import { OffDaysPicker } from "@/components/projects/OffDaysPicker";
 import { SalaryPeriodFields } from "@/components/projects/SalaryPeriodFields";
 import { authManager } from "@/lib/auth";
@@ -27,7 +24,6 @@ interface ProjectFormData {
   code: string;
   description: string;
   client_name: string;
-  status: ProjectStatus;
   is_weekly: boolean;
   is_monthly: boolean;
   salary_period_from: number | null;
@@ -49,7 +45,6 @@ function ProjectEditSheet({
     code: "",
     description: "",
     client_name: "",
-    status: "draft",
     is_weekly: true,
     is_monthly: false,
     salary_period_from: null,
@@ -67,7 +62,6 @@ function ProjectEditSheet({
       code: project.code || "",
       description: project.description || "",
       client_name: project.client_name || "",
-      status: (project.status as ProjectStatus) || "draft",
       is_weekly: project.is_weekly ?? true,
       is_monthly: project.is_monthly ?? false,
       salary_period_from: project.salary_period_from ?? null,
@@ -150,7 +144,6 @@ function ProjectEditSheet({
         code: formData.code,
         description: formData.description,
         client_name: formData.client_name,
-        status: formData.status,
         is_weekly: formData.is_weekly,
         is_monthly: formData.is_monthly,
         salary_period_from: formData.salary_period_from,
@@ -225,7 +218,7 @@ function ProjectEditSheet({
       }
     >
       <div className="p-4 space-y-4">
-        {/* Row 1: name + client on top, code + status below — stacks to 1-col on mobile */}
+        {/* Row 1: name + client on top, code below — stacks to 1-col on mobile */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Tên dự án */}
           <div className="space-y-1">
@@ -264,26 +257,6 @@ function ProjectEditSheet({
               placeholder="VD: PRJ001"
             />
             {errors.code && <p className="text-xs text-destructive flex items-center gap-1"><AlertTriangle className="h-3 w-3" />{errors.code}</p>}
-          </div>
-
-          {/* Trạng thái */}
-          <div className="space-y-1">
-            <Label htmlFor="status" className="text-xs text-muted-foreground">Trạng thái *</Label>
-            <Select
-              value={formData.status || 'draft'}
-              onValueChange={(value: ProjectStatus) => handleInputChange('status', value)}
-            >
-              <SelectTrigger className="h-11 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="draft"><div className="flex items-center gap-2"><Edit className="h-3.5 w-3.5 text-muted-foreground" />{getVietnameseProjectStatus('draft')}</div></SelectItem>
-                <SelectItem value="active"><div className="flex items-center gap-2"><CheckCircle className="h-3.5 w-3.5 text-success" />{getVietnameseProjectStatus('active')}</div></SelectItem>
-                <SelectItem value="completed"><div className="flex items-center gap-2"><CheckCircle className="h-3.5 w-3.5 text-info" />{getVietnameseProjectStatus('completed')}</div></SelectItem>
-                <SelectItem value="paused"><div className="flex items-center gap-2"><Pause className="h-3.5 w-3.5 text-warning" />{getVietnameseProjectStatus('paused')}</div></SelectItem>
-                <SelectItem value="cancelled"><div className="flex items-center gap-2"><XCircle className="h-3.5 w-3.5 text-destructive" />{getVietnameseProjectStatus('cancelled')}</div></SelectItem>
-              </SelectContent>
-            </Select>
           </div>
         </div>
 

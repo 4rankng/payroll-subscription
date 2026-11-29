@@ -11,14 +11,6 @@ export const USER_ROLES = {
   PARTNER: 'quanly',
 } as const;
 
-export const PROJECT_STATUS = {
-  DRAFT: 'draft',
-  ACTIVE: 'active',
-  COMPLETED: 'completed',
-  CANCELLED: 'cancelled',
-  INACTIVE: 'inactive',
-} as const;
-
 export const EMPLOYEE_STATUS = {
   ACTIVE: 'active',
   INACTIVE: 'inactive',
@@ -42,14 +34,6 @@ export const PAY_TYPES = {
 export const USER_STATUS_LABELS = {
   [USER_STATUS.ACTIVE]: 'Đang dùng',
   [USER_STATUS.INACTIVE]: 'Ngừng hoạt động',
-} as const;
-
-export const PROJECT_STATUS_LABELS = {
-  [PROJECT_STATUS.DRAFT]: 'Bản nháp',
-  [PROJECT_STATUS.ACTIVE]: 'Đang dùng',
-  [PROJECT_STATUS.COMPLETED]: 'Kết thúc',
-  [PROJECT_STATUS.CANCELLED]: 'Đã hủy',
-  [PROJECT_STATUS.INACTIVE]: 'X',
 } as const;
 
 export const EMPLOYEE_STATUS_LABELS = {

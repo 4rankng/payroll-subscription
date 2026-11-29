@@ -88,7 +88,7 @@ func (s *ProjectService) GetProjectWithEmployeeCount(ctx context.Context, id uin
 }
 
 func (s *ProjectService) UpdateProject(ctx context.Context, project *domain.Project, updatedBy uint) error {
-	// Get the original project to check for status changes
+	// Get the original project for the domain event's diff
 	originalProject, err := s.ProjectRepo.GetByID(ctx, project.ID)
 	if err != nil {
 		return fmt.Errorf("failed to get original project: %w", err)
@@ -98,23 +98,8 @@ func (s *ProjectService) UpdateProject(ctx context.Context, project *domain.Proj
 	// Currently no IsWeekly or IsMonthly fields exist, so we skip this check
 	// When those fields are added back in the future, this check should be re-enabled
 
-	// Check if project is being closed (completed or cancelled)
-	isBeingClosed := (project.ProjectStatus == domain.ProjectStatusCompleted || project.ProjectStatus == domain.ProjectStatusCancelled) &&
-		(originalProject.ProjectStatus != domain.ProjectStatusCompleted && originalProject.ProjectStatus != domain.ProjectStatusCancelled)
-
 	if err := s.ProjectRepo.Update(ctx, project); err != nil {
 		return fmt.Errorf("failed to update project: %w", err)
-	}
-
-	// Auto-terminate employees if project is being closed
-	if isBeingClosed {
-		if err := s.autoTerminateEmployees(ctx, project, updatedBy); err != nil {
-			s.logger.Error("Failed to auto-terminate employees for closed project",
-				"project_id", project.ID,
-				"project_status", project.ProjectStatus,
-				"error", err)
-			// Don't fail the update, just log the error
-		}
 	}
 
 	// Publish domain event
@@ -233,13 +218,6 @@ func (s *ProjectService) CountProjects(ctx context.Context, filters domain.Proje
 func (s *ProjectService) generateProjectCountCacheKey(filters domain.ProjectFilters) string {
 	key := "projects:count"
 
-	if len(filters.ProjectStatus) > 0 {
-		var statuses []string
-		for _, status := range filters.ProjectStatus {
-			statuses = append(statuses, string(status))
-		}
-		key = fmt.Sprintf("%s:status:%s", key, strings.Join(statuses, ","))
-	}
 	if filters.CreatedBy != nil {
 		key = fmt.Sprintf("%s:created_by:%d", key, *filters.CreatedBy)
 	}
@@ -304,16 +282,6 @@ func (s *ProjectService) GetPartnerProjectSummary(ctx context.Context, userID ui
 		return nil, err
 	}
 
-	var statusCounts map[string]int
-	if userID > 0 {
-		statusCounts, err = s.ProjectRepo.GetStatusCountsForAccessible(ctx, userID)
-	} else {
-		statusCounts, err = s.ProjectRepo.GetStatusCounts(ctx)
-	}
-	if err != nil {
-		return nil, err
-	}
-
 	// Assignment slots across the set: an employee in two projects counts
 	// once per project, mirroring the per-card nhân sự figures.
 	projects, err := s.ProjectRepo.ListWithEmployeeCount(ctx, filters)
@@ -326,10 +294,8 @@ func (s *ProjectService) GetPartnerProjectSummary(ctx context.Context, userID ui
 	}
 
 	summary = domain.PartnerProjectSummary{
-		TotalProjects:     int(total),
-		ActiveProjects:    statusCounts[string(domain.ProjectStatusRunning)],
-		CompletedProjects: statusCounts[string(domain.ProjectStatusCompleted)],
-		TotalEmployees:    totalEmployees,
+		TotalProjects:  int(total),
+		TotalEmployees: totalEmployees,
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, &summary, constants.ProjectListCacheTTL)
@@ -340,13 +306,6 @@ func (s *ProjectService) GetPartnerProjectSummary(ctx context.Context, userID ui
 func (s *ProjectService) generateProjectListCacheKey(filters domain.ProjectFilters) string {
 	key := "projects:list"
 
-	if len(filters.ProjectStatus) > 0 {
-		var statuses []string
-		for _, status := range filters.ProjectStatus {
-			statuses = append(statuses, string(status))
-		}
-		key = fmt.Sprintf("%s:status:%s", key, strings.Join(statuses, ","))
-	}
 	if filters.CreatedBy != nil {
 		key = fmt.Sprintf("%s:created_by:%d", key, *filters.CreatedBy)
 	}
@@ -376,59 +335,6 @@ func (s *ProjectService) generateProjectListCacheKey(filters domain.ProjectFilte
 	}
 
 	return key
-}
-
-// AutoActivateProjects activates all draft projects. Projects are no longer
-// bounded by dates, so every remaining draft is promoted to active.
-func (s *ProjectService) AutoActivateProjects(ctx context.Context) error {
-	s.logger.Info("Starting auto-activation of draft projects")
-
-	draftProjects, err := s.ProjectRepo.GetPendingActivatedProjects(ctx)
-	if err != nil {
-		s.logger.Error("Failed to get draft projects for auto-activation", "error", err)
-		return fmt.Errorf("failed to get draft projects: %w", err)
-	}
-
-	activatedCount := 0
-	for _, project := range draftProjects {
-		// Check if transition is allowed
-		if !project.CanTransitionTo(domain.ProjectStatusRunning) {
-			s.logger.Warn("Cannot transition project to active status",
-				"project_id", project.ID,
-				"current_status", project.ProjectStatus)
-			continue
-		}
-
-		// Update project status to active
-		originalStatus := project.ProjectStatus
-		project.ProjectStatus = domain.ProjectStatusRunning
-
-		if err := s.ProjectRepo.Update(ctx, project); err != nil {
-			s.logger.Error("Failed to auto-activate project",
-				"project_id", project.ID,
-				"project_name", project.Name,
-				"error", err)
-			continue
-		}
-
-		activatedCount++
-
-		s.logger.Info("Auto-activated project",
-			"project_id", project.ID,
-			"project_name", project.Name,
-			"previous_status", originalStatus,
-			"new_status", project.ProjectStatus)
-
-		// Publish ProjectUpdatedEvent for auto-activation
-		event := domain.NewProjectUpdatedEvent(ctx, project, 0, "System", nil)
-		if err := s.events.Publish(ctx, event); err != nil {
-			s.logger.Warn("Failed to publish ProjectUpdated event for auto-activation",
-				"projectID", project.ID,
-				"error", err)
-		}
-	}
-
-	return nil
 }
 
 // generateProjectCode creates a project code from client name initials + sequential number
@@ -500,26 +406,6 @@ func (s *ProjectService) codeExists(code string) bool {
 	// Use CodeExistsIncludingDeleted to check both active and soft-deleted projects
 	// This prevents code conflicts with soft-deleted projects due to unique index constraint
 	return s.ProjectRepo.CodeExistsIncludingDeleted(context.Background(), code)
-}
-
-// autoTerminateEmployees removes all assignments for a project when it's closed
-func (s *ProjectService) autoTerminateEmployees(ctx context.Context, project *domain.Project, updatedBy uint) error {
-	s.logger.Info("Auto-terminating employees for closed project",
-		"project_id", project.ID,
-		"project_status", project.ProjectStatus)
-
-	// Assignment rows are open-ended, so every row of the project is active.
-	if err := s.ProjectEmployeeRepo.DeleteByProjectID(ctx, project.ID); err != nil {
-		s.logger.Error("Failed to delete employee assignments for closed project",
-			"project_id", project.ID,
-			"error", err)
-		return fmt.Errorf("failed to terminate employee assignments: %w", err)
-	}
-
-	s.logger.Info("Completed auto-termination of employees for project closure",
-		"project_id", project.ID)
-
-	return nil
 }
 
 // validateProjectCanBeDeleted checks if a project can be safely deleted

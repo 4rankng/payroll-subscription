@@ -1,16 +1,12 @@
 import { SearchBar } from '@/components/shared/SearchBar';
 import { FilterPill } from '@/components/shared/FilterPill';
-import { Project } from '@/types/api/project.types';
 import { generateMonthOptions } from '@/utils/dateHelpers';
-import { getVietnameseProjectStatus } from '@/utils/vietnamese';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ProjectFiltersProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
-  statusFilter: Project['status'][] | 'all';
-  onStatusChange: (value: Project['status'][] | 'all') => void;
   monthFilter?: string;
   onMonthFilterChange: (value: string | undefined) => void;
   hasFilters: boolean;
@@ -19,7 +15,6 @@ interface ProjectFiltersProps {
   className?: string;
 }
 
-const STATUS_OPTIONS: Project['status'][] = ['active', 'paused', 'completed', 'cancelled'];
 const monthOptions = generateMonthOptions(12).map(o => ({
   value: o.value,
   label: `T${o.value.split('-')[1]}/${o.value.split('-')[0]}`,
@@ -28,18 +23,12 @@ const monthOptions = generateMonthOptions(12).map(o => ({
 export const ProjectFilters = ({
   searchTerm,
   onSearchChange,
-  statusFilter,
-  onStatusChange,
   monthFilter,
   onMonthFilterChange,
   hasFilters,
   onClearFilters,
   className,
 }: ProjectFiltersProps) => {
-  const currentStatus = Array.isArray(statusFilter) && statusFilter.length === 1
-    ? statusFilter[0]
-    : 'all';
-
   return (
     <div className={cn('console-filter-bar', className)}>
       <SearchBar
@@ -50,13 +39,6 @@ export const ProjectFilters = ({
       />
 
       <div className="h-5 w-px bg-border/50 shrink-0 hidden sm:block" />
-
-      <FilterPill
-        value={currentStatus}
-        onChange={(v) => onStatusChange(v === 'all' ? 'all' : [v as Project['status']])}
-        placeholder="Trạng thái"
-        options={STATUS_OPTIONS.map(s => ({ value: s, label: getVietnameseProjectStatus(s) }))}
-      />
 
       <FilterPill
         value={monthFilter ?? 'all'}

@@ -78,7 +78,6 @@ const project = {
   code: "QA",
   description: "",
   client_name: "Khách hàng QA",
-  status: "active",
   is_weekly: true,
   is_monthly: false,
   salary_period_from: null,
@@ -98,27 +97,7 @@ describe("ProjectEditSheet", () => {
     updateProjectMock.mockResolvedValue({ data: project });
   });
 
-  it("sends the selected status in the update payload so it persists after reload", () => {
-    render(<ProjectEditSheet project={project} isOpen onClose={vi.fn()} />);
-
-    fireEvent.change(screen.getByRole("combobox"), {
-      target: { value: "paused" },
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
-
-    expect(updateProjectMock).toHaveBeenCalledTimes(1);
-    expect(updateProjectMock).toHaveBeenCalledWith({
-      id: 82,
-      data: expect.objectContaining({
-        name: "QA-D1-2811",
-        client_name: "Khách hàng QA",
-        status: "paused",
-      }),
-    });
-  });
-
-  it("keeps the current status when only other fields change", () => {
+  it("sends edited fields in the update payload without a project status", () => {
     render(<ProjectEditSheet project={project} isOpen onClose={vi.fn()} />);
 
     fireEvent.change(screen.getByLabelText("Tên dự án *"), {
@@ -127,12 +106,14 @@ describe("ProjectEditSheet", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
 
+    expect(updateProjectMock).toHaveBeenCalledTimes(1);
     expect(updateProjectMock).toHaveBeenCalledWith({
       id: 82,
       data: expect.objectContaining({
         name: "QA-D1-2811 đổi tên",
-        status: "active",
+        client_name: "Khách hàng QA",
       }),
     });
+    expect(updateProjectMock.mock.calls[0][0].data).not.toHaveProperty("status");
   });
 });

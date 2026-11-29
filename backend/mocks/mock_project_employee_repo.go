@@ -212,21 +212,6 @@ func (mr *MockProjectEmployeeRepositoryMockRecorder) GetActiveEmployeesForProjec
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetActiveEmployeesForProjectWithCreatorFilter", reflect.TypeOf((*MockProjectEmployeeRepository)(nil).GetActiveEmployeesForProjectWithCreatorFilter), arg0, arg1, arg2)
 }
 
-// GetActiveProjectsForEmployee mocks base method.
-func (m *MockProjectEmployeeRepository) GetActiveProjectsForEmployee(arg0 context.Context, arg1 uint) ([]*domain.Project, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetActiveProjectsForEmployee", arg0, arg1)
-	ret0, _ := ret[0].([]*domain.Project)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetActiveProjectsForEmployee indicates an expected call of GetActiveProjectsForEmployee.
-func (mr *MockProjectEmployeeRepositoryMockRecorder) GetActiveProjectsForEmployee(arg0, arg1 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetActiveProjectsForEmployee", reflect.TypeOf((*MockProjectEmployeeRepository)(nil).GetActiveProjectsForEmployee), arg0, arg1)
-}
-
 // GetByEmployee mocks base method.
 func (m *MockProjectEmployeeRepository) GetByEmployee(arg0 context.Context, arg1 uint) ([]*domain.ProjectEmployee, error) {
 	m.ctrl.T.Helper()

@@ -42,9 +42,6 @@ func CompareProjects(original, updated *Project) map[string]FieldChange {
 	if original.Description != updated.Description {
 		changes["description"] = FieldChange{Before: original.Description, After: updated.Description}
 	}
-	if original.ProjectStatus != updated.ProjectStatus {
-		changes["project_status"] = FieldChange{Before: string(original.ProjectStatus), After: string(updated.ProjectStatus)}
-	}
 	if original.OffDays != updated.OffDays {
 		changes["off_days"] = FieldChange{Before: original.OffDays, After: updated.OffDays}
 	}

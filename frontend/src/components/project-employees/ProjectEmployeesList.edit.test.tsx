@@ -79,7 +79,6 @@ vi.mock("@/hooks/business/useProjectEmployeeManagement", () => ({
 const project = {
   id: 82,
   name: "QA-D1-2811",
-  status: "active",
   is_flexible: false,
 } satisfies Partial<Project> as Project;
 

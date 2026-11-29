@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
 	"api-server/internal/constants"
 	"api-server/internal/domain"
@@ -168,11 +167,10 @@ func (r *ProjectRepository) countAccessible(ctx context.Context, filters domain.
 func (r *ProjectRepository) GetSummary(ctx context.Context) (*domain.ProjectSummary, error) {
 	var summary domain.ProjectSummary
 
-	// Count active projects
+	// Count all projects
 	err := r.DB.WithContext(ctx).
 		Model(&domain.Project{}).
-		Where("project_status = ?", domain.ProjectStatusRunning).
-		Count(&summary.TotalActiveProjects).Error
+		Count(&summary.TotalProjects).Error
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +201,6 @@ func (r *ProjectRepository) GetSummary(ctx context.Context) (*domain.ProjectSumm
 
 func (r *ProjectRepository) applyFilters(query *gorm.DB, filters domain.ProjectFilters) *gorm.DB {
 	// Use common FilterBuilder for standard filters
-	query = r.filterBuilder.ApplyStatus(query, &filters)
 	query = r.filterBuilder.ApplyDateRange(query, &filters)
 
 	// Apply creator filter only if not using AccessibleBy filter
@@ -256,17 +253,6 @@ func (r *ProjectRepository) GetByCreator(ctx context.Context, creatorID uint) ([
 	err := r.DB.WithContext(ctx).
 		Preload("Creator").
 		Where("created_by = ?", creatorID).
-		Limit(common.DefaultMaxResults).
-		Find(&projects).Error
-
-	return projects, err
-}
-
-func (r *ProjectRepository) GetActiveProjects(ctx context.Context) ([]*domain.Project, error) {
-	var projects []*domain.Project
-	err := r.DB.WithContext(ctx).
-		Preload("Creator").
-		Where("project_status = ?", domain.ProjectStatusRunning).
 		Limit(common.DefaultMaxResults).
 		Find(&projects).Error
 
@@ -674,129 +660,6 @@ func (r *ProjectRepository) GetProjectsWithEmployeeCount(ctx context.Context) ([
 	return results, err
 }
 
-// GetActiveCountAtDate returns count of active projects at a specific date
-func (r *ProjectRepository) GetActiveCountAtDate(ctx context.Context, date time.Time) (int, error) {
-	var count int64
-	err := r.DB.WithContext(ctx).
-		Model(&domain.Project{}).
-		Where("project_status = ? AND created_at <= ?", domain.ProjectStatusRunning, date).
-		Count(&count).Error
-
-	return int(count), err
-}
-
-// GetStatusCounts returns count of projects by status
-func (r *ProjectRepository) GetStatusCounts(ctx context.Context) (map[string]int, error) {
-	type StatusCount struct {
-		Status string
-		Count  int64
-	}
-
-	var results []StatusCount
-	err := r.DB.WithContext(ctx).
-		Model(&domain.Project{}).
-		Select("project_status as status, COUNT(*) as count").
-		Group("status").
-		Find(&results).Error
-
-	if err != nil {
-		return nil, err
-	}
-
-	statusCounts := make(map[string]int)
-	for _, result := range results {
-		statusCounts[result.Status] = int(result.Count)
-	}
-
-	// Ensure all statuses are represented
-	if _, exists := statusCounts["draft"]; !exists {
-		statusCounts["draft"] = 0
-	}
-	if _, exists := statusCounts["active"]; !exists {
-		statusCounts["active"] = 0
-	}
-	if _, exists := statusCounts["completed"]; !exists {
-		statusCounts["completed"] = 0
-	}
-	if _, exists := statusCounts["cancelled"]; !exists {
-		statusCounts["cancelled"] = 0
-	}
-	if _, exists := statusCounts["inactive"]; !exists {
-		statusCounts["inactive"] = 0
-	}
-
-	return statusCounts, nil
-}
-
-// projectStatusCount is one grouped (status → count) row.
-type projectStatusCount struct {
-	Status string
-	Count  int64
-}
-
-// GetStatusCountsForCreator gets project status counts for a specific creator
-func (r *ProjectRepository) GetStatusCountsForCreator(ctx context.Context, createdBy uint) (map[string]int, error) {
-	var results []projectStatusCount
-	err := r.DB.WithContext(ctx).
-		Model(&domain.Project{}).
-		Select("project_status as status, COUNT(*) as count").
-		Where("created_by = ?", createdBy).
-		Group("status").
-		Find(&results).Error
-
-	if err != nil {
-		return nil, err
-	}
-
-	return statusCountsWithDefaults(results), nil
-}
-
-// GetStatusCountsForAccessible gets project status counts for every project
-// accessible to the user (owned + shared + assignment paths). It uses the same
-// accessible-ID set as Count/List with the AccessibleBy filter, so partner
-// summary cards and the partner project list always agree.
-func (r *ProjectRepository) GetStatusCountsForAccessible(ctx context.Context, userID uint) (map[string]int, error) {
-	accessibleIDs, err := r.getAccessibleProjectIDs(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	if len(accessibleIDs) == 0 {
-		return statusCountsWithDefaults(nil), nil
-	}
-
-	var results []projectStatusCount
-	err = r.DB.WithContext(ctx).
-		Model(&domain.Project{}).
-		Select("project_status as status, COUNT(*) as count").
-		Where("projects.id IN (?)", accessibleIDs).
-		Group("status").
-		Find(&results).Error
-
-	if err != nil {
-		return nil, err
-	}
-
-	return statusCountsWithDefaults(results), nil
-}
-
-// statusCountsWithDefaults normalizes grouped status rows into a map that has
-// an explicit zero entry for every known project status.
-func statusCountsWithDefaults(rows []projectStatusCount) map[string]int {
-	statusCounts := make(map[string]int)
-	for _, result := range rows {
-		statusCounts[result.Status] = int(result.Count)
-	}
-
-	// Ensure all statuses are represented
-	for _, status := range []string{"draft", "active", "paused", "completed", "cancelled", "inactive"} {
-		if _, exists := statusCounts[status]; !exists {
-			statusCounts[status] = 0
-		}
-	}
-
-	return statusCounts
-}
-
 // SearchProjects searches for projects using Vietnamese text normalization
 func (r *ProjectRepository) SearchProjects(ctx context.Context, search string, limit int) ([]*domain.Project, error) {
 	if search == "" {
@@ -823,19 +686,6 @@ func (r *ProjectRepository) SearchProjects(ctx context.Context, search string, l
 		).
 		Order("name ASC").
 		Limit(limit).
-		Find(&projects).Error
-
-	return projects, err
-}
-
-// GetPendingActivatedProjects returns draft projects pending activation
-func (r *ProjectRepository) GetPendingActivatedProjects(ctx context.Context) ([]*domain.Project, error) {
-	var projects []*domain.Project
-
-	err := r.DB.WithContext(ctx).
-		Preload("Creator").
-		Where("project_status = ?", domain.ProjectStatusDraft).
-		Limit(common.DefaultMaxResults).
 		Find(&projects).Error
 
 	return projects, err

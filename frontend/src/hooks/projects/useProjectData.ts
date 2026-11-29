@@ -19,8 +19,8 @@ export const useProjectData = () => {
   // Use the actual API hooks
   const { data: projectsData, isLoading } = useProjects(filters);
   const { data: searchResults, isLoading: isSearching } = useSearchProjects(
-    debouncedSearchTerm.trim() 
-      ? { search: debouncedSearchTerm, pageSize: 50, status: filters.status }
+    debouncedSearchTerm.trim()
+      ? { search: debouncedSearchTerm, pageSize: 50 }
       : undefined
   );
   
@@ -40,13 +40,6 @@ export const useProjectData = () => {
     setSearchTerm(search);
   }, []);
 
-  const filterProjectsByStatus = useCallback((status: string) => {
-    setFilters(prev => ({
-      ...prev,
-      status: status === 'all' ? undefined : status as ProjectFilters['status']
-    }));
-  }, []);
-
   const handleCreateProject = useCallback(async (projectData: CreateProjectData): Promise<void> => {
     await createMutation.mutateAsync(projectData);
   }, [createMutation]);
@@ -63,7 +56,6 @@ export const useProjectData = () => {
     projects,
     isLoading: loading,
     searchProjects,
-    filterProjectsByStatus,
     handleCreateProject,
     handleUpdateProject,
     handleDeleteProject,

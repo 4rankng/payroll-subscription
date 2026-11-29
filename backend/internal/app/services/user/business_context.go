@@ -84,7 +84,7 @@ func buildContextMap() BusinessContextMap {
 		},
 		"project": {
 			"CREATE":  "Tạo dự án mới",
-			"UPDATE":  "Cập nhật chi tiết hoặc trạng thái dự án",
+			"UPDATE":  "Cập nhật chi tiết dự án",
 			"VIEW":    "Truy cập thông tin dự án",
 			"DELETE":  "Xóa dự án",
 			"APPROVE": "Duyệt thay đổi dự án",

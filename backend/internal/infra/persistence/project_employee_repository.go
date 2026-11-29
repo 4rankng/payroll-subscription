@@ -376,20 +376,6 @@ func (r *ProjectEmployeeRepository) GetActiveEmployeesForProjectWithCreatorFilte
 	return employees, err
 }
 
-func (r *ProjectEmployeeRepository) GetActiveProjectsForEmployee(ctx context.Context, employeeID uint) ([]*domain.Project, error) {
-	var projects []*domain.Project
-
-	err := r.DB.WithContext(ctx).
-		Model(&domain.Project{}).
-		Select("projects.*").
-		Joins("INNER JOIN project_employees pe ON projects.id = pe.project_id").
-		Where("pe.employee_id = ? AND projects.project_status = ?",
-			employeeID, domain.ProjectStatusRunning).
-		Find(&projects).Error
-
-	return projects, err
-}
-
 // GetOverlappingAssignments returns assignments that overlap with given date range (pure data access)
 func (r *ProjectEmployeeRepository) GetOverlappingAssignments(ctx context.Context, employeeID uint, startDate, endDate *time.Time) ([]*domain.ProjectEmployee, error) {
 	var assignments []*domain.ProjectEmployee

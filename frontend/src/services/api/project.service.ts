@@ -6,7 +6,6 @@ import type {
   PartnerProjectSummary,
   CreateProjectData,
   UpdateProjectData,
-  UpdateProjectStatusData,
   ProjectFilters,
   ProjectEmployee,
   AssignEmployeeData,
@@ -73,7 +72,6 @@ class ProjectService {
   async searchProjects(params: {
     search: string;
     pageSize?: number;
-    status?: string | string[];
   }) {
     const queryString = buildQueryString(params);
     const response = await apiClient.get<Project[]>(
@@ -115,52 +113,6 @@ class ProjectService {
       data
     );
     return response;
-  }
-
-  /**
-   * Update project status
-   */
-  async updateProjectStatus(id: number, data: UpdateProjectStatusData): Promise<ApiResponse<Project>> {
-    const response = await apiClient.put<Project>(
-      API_ENDPOINTS.projects.status(id),
-      data
-    );
-    return response;
-  }
-
-  /**
-   * Start project (change status to active)
-   */
-  async startProject(id: number): Promise<ApiResponse<Project>> {
-    return this.updateProjectStatus(id, { status: 'active' });
-  }
-
-  /**
-   * Complete project (change status to completed)
-   */
-  async completeProject(id: number): Promise<ApiResponse<Project>> {
-    return this.updateProjectStatus(id, { status: 'completed' });
-  }
-
-  /**
-   * Pause project (change status to paused)
-   */
-  async pauseProject(id: number): Promise<ApiResponse<Project>> {
-    return this.updateProjectStatus(id, { status: 'paused' });
-  }
-
-  /**
-   * Resume project (change status to active)
-   */
-  async resumeProject(id: number): Promise<ApiResponse<Project>> {
-    return this.updateProjectStatus(id, { status: 'active' });
-  }
-
-  /**
-   * Cancel project (change status to cancelled)
-   */
-  async cancelProject(id: number): Promise<ApiResponse<Project>> {
-    return this.updateProjectStatus(id, { status: 'cancelled' });
   }
 
   /**

@@ -96,7 +96,7 @@ export const projectModals: Record<ProjectModalId, ProjectModalMetadata> = {
     category: 'project',
     requiresAuth: true,
     roles: ['admin', 'quanly'],
-    componentPath: 'ProjectCreateModal',
+    componentPath: 'AddProjectSheet',
     hasParams: false,
     permissions: {
       action: 'create',

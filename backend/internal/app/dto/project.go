@@ -7,10 +7,10 @@ import (
 
 // CreateProjectRequest represents the request to create a new project
 type CreateProjectRequest struct {
-	ClientName  string  `json:"client_name" binding:"required"`
-	Name        string  `json:"name" binding:"required"`
-	Code        string  `json:"code,omitempty"`
-	Description string  `json:"description,omitempty"`
+	ClientName  string `json:"client_name" binding:"required"`
+	Name        string `json:"name" binding:"required"`
+	Code        string `json:"code,omitempty"`
+	Description string `json:"description,omitempty"`
 	// Off days configuration (bitmask: bit0=Sun, bit1=Mon, ..., bit6=Sat)
 	OffDays *int `json:"off_days,omitempty"`
 	// Kỳ lương window (day-of-month 1–31); omitted/null = calendar month.
@@ -24,7 +24,6 @@ type UpdateProjectRequest struct {
 	Name        *string `json:"name,omitempty"`
 	Code        *string `json:"code,omitempty"`
 	Description *string `json:"description,omitempty"`
-	Status      *string `json:"status,omitempty" binding:"omitempty,oneof=draft active paused completed cancelled"`
 	// Off days configuration (bitmask: bit0=Sun, bit1=Mon, ..., bit6=Sat)
 	OffDays *int `json:"off_days,omitempty"`
 	// Kỳ lương window carried as raw JSON so null (the edit form always
@@ -58,7 +57,7 @@ type ListProjectsResponse struct {
 
 // ProjectSummaryResponse represents aggregated project metrics
 type ProjectSummaryResponse struct {
-	TotalActiveProjects    int64   `json:"total_active_projects"`
+	TotalProjects          int64   `json:"total_projects"`
 	TotalPayoutVND         float64 `json:"total_payout_vnd"`
 	TotalPendingPayableVND float64 `json:"total_pending_payable_vnd"`
 }
@@ -67,10 +66,8 @@ type ProjectSummaryResponse struct {
 // users (GET /projects/partner-summary). Field names mirror the partner list
 // contract the frontend consumes.
 type PartnerProjectSummaryResponse struct {
-	TotalProjects     int `json:"total_projects"`
-	ActiveProjects    int `json:"active_projects"`
-	CompletedProjects int `json:"completed_projects"`
-	TotalEmployees    int `json:"total_employees"`
+	TotalProjects  int `json:"total_projects"`
+	TotalEmployees int `json:"total_employees"`
 }
 
 // ProjectEmployeeAssignments represents employee assignment summary for a project
@@ -149,13 +146,6 @@ type ProjectDetailedResponse struct {
 	TimesheetSummary    *ProjectTimesheetSummary    `json:"timesheet_summary,omitempty"`
 	FinancialSummary    *ProjectFinancialSummary    `json:"financial_summary,omitempty"`
 	RecentActivity      []ProjectRecentActivity     `json:"recent_activity,omitempty"`
-}
-
-// ProjectActivationResponse represents the response for manual project activation
-type ProjectActivationResponse struct {
-	Message   string    `json:"message"`
-	Timestamp time.Time `json:"timestamp"`
-	UserID    uint      `json:"user_id"`
 }
 
 // Common error response

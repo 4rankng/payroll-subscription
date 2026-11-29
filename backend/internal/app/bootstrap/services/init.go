@@ -85,7 +85,7 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 	userService := user.NewUserService(repos.User, repos.AuditLog, eventBus, cfg.Security.HashSecret, cfg.Security.HashSalt, clk)
 	passwordResetJobManager := user.NewPasswordResetJobManager(userService, cacheService)
 	pushSvc := pushService.NewPushService(repos.PushSubscription, cfg.Notification, logger)
-	notificationService := notification.NewNotificationService(repos.Notification, repos.User, repos.Project, userService, pushSvc, logger)
+	notificationService := notification.NewNotificationService(repos.Notification, repos.User, userService, pushSvc, logger)
 	employeeNotificationService := notification.NewEmployeeNotificationService(notificationService, repos.Employee, logger)
 	transactionManager := infraServices.NewTransactionManager(db.DB)
 	settingsService := config.NewSettingsService(repos.Settings, transactionManager, cacheService, eventBus)
@@ -190,18 +190,18 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 
 	// Create employee service config
 	employeeConfig := &employee.Config{
-		EmployeeRepo:             repos.Employee,
-		BankRepo:                 repos.Bank,
-		TimesheetRepo:            repos.Timesheet,
-		ProjectEmployeeRepo:      repos.ProjectEmployee,
-		EmployeeUserRepo:         repos.EmployeeUser,
-		UserRepo:                 repos.User,
-		EmployeeDomainService:    domainServices.NewEmployeeDomainService(repos.Employee, repos.ProjectEmployee, repos.Timesheet),
-		UserService:              userService,
-		TransactionManager:       transactionManager,
-		Events:                   eventBus,
-		Cache:                    cacheService,
-		Logger:                   logger,
+		EmployeeRepo:          repos.Employee,
+		BankRepo:              repos.Bank,
+		TimesheetRepo:         repos.Timesheet,
+		ProjectEmployeeRepo:   repos.ProjectEmployee,
+		EmployeeUserRepo:      repos.EmployeeUser,
+		UserRepo:              repos.User,
+		EmployeeDomainService: domainServices.NewEmployeeDomainService(repos.Employee, repos.ProjectEmployee, repos.Timesheet),
+		UserService:           userService,
+		TransactionManager:    transactionManager,
+		Events:                eventBus,
+		Cache:                 cacheService,
+		Logger:                logger,
 	}
 
 	employeeService := employee.NewEmployeeService(employeeConfig)

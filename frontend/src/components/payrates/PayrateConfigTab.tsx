@@ -91,7 +91,6 @@ export function PayrateConfigTab({ project }: PayrateConfigTabProps) {
   }, [confirmDeleteId, deletePayRate, project.id]);
 
   // View state (overview only now — editing navigates to dedicated page)
-  const canModifyPayrates = project.status !== 'cancelled' && project.status !== 'completed';
 
   const handleStartCreateNew = useCallback(() => {
     navigate(`${payrateBasePath}/${project.id}/payrates/new/edit`);
@@ -126,30 +125,28 @@ export function PayrateConfigTab({ project }: PayrateConfigTabProps) {
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
           Cấu hình lương
         </p>
-        {canModifyPayrates && (
-          <div className="flex items-center gap-1">
-            {activePayrate && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
-                onClick={handleStartEditCurrent}
-              >
-                <Edit3 className="h-3 w-3" />
-                Sửa
-              </Button>
-            )}
+        <div className="flex items-center gap-1">
+          {activePayrate && (
             <Button
               variant="ghost"
               size="sm"
               className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
-              onClick={handleStartCreateNew}
+              onClick={handleStartEditCurrent}
             >
-              <Plus className="h-3 w-3" />
-              Tạo mới
+              <Edit3 className="h-3 w-3" />
+              Sửa
             </Button>
-          </div>
-        )}
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+            onClick={handleStartCreateNew}
+          >
+            <Plus className="h-3 w-3" />
+            Tạo mới
+          </Button>
+        </div>
       </div>
 
       {/* Active payrate */}
@@ -172,12 +169,10 @@ export function PayrateConfigTab({ project }: PayrateConfigTabProps) {
       ) : (
         <div className="rounded-xl border border-dashed border-border px-4 py-6 text-center">
           <p className="text-xs text-muted-foreground">Chưa có cấu hình lương</p>
-          {canModifyPayrates && (
-            <Button variant="outline" size="sm" className="mt-3 text-xs h-7" onClick={handleStartCreateNew}>
-              <Plus className="h-3 w-3 mr-1" />
-              Tạo cấu hình đầu tiên
-            </Button>
-          )}
+          <Button variant="outline" size="sm" className="mt-3 text-xs h-7" onClick={handleStartCreateNew}>
+            <Plus className="h-3 w-3 mr-1" />
+            Tạo cấu hình đầu tiên
+          </Button>
         </div>
       )}
 
@@ -192,17 +187,15 @@ export function PayrateConfigTab({ project }: PayrateConfigTabProps) {
                 từ {format(new Date(upcomingPayrate.fromDate), 'dd/MM/yyyy')}
               </span>
             </div>
-            {canModifyPayrates && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
-                onClick={handleStartEditUpcoming}
-              >
-                <Edit3 className="h-2.5 w-2.5" />
-                Sửa
-              </Button>
-            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+              onClick={handleStartEditUpcoming}
+            >
+              <Edit3 className="h-2.5 w-2.5" />
+              Sửa
+            </Button>
           </div>
           <div className="p-3">
             <PayrateRateGrid rates={upcomingPayrate.rates} isFlexible={project.is_flexible} />
@@ -216,7 +209,6 @@ export function PayrateConfigTab({ project }: PayrateConfigTabProps) {
           payrates={otherPayrates}
           expanded={showOtherConfigs}
           onToggle={() => setShowOtherConfigs(v => !v)}
-          canModify={canModifyPayrates}
           confirmDeleteId={confirmDeleteId}
           deletePending={deletePayRate.isPending}
           deleteError={deleteError}
@@ -227,11 +219,10 @@ export function PayrateConfigTab({ project }: PayrateConfigTabProps) {
   );
 }
 
-function OtherConfigsSection({ payrates, expanded, onToggle, canModify, confirmDeleteId, deletePending, deleteError, onDelete }: {
+function OtherConfigsSection({ payrates, expanded, onToggle, confirmDeleteId, deletePending, deleteError, onDelete }: {
   payrates: PayRate[];
   expanded: boolean;
   onToggle: () => void;
-  canModify: boolean;
   confirmDeleteId: number | null;
   deletePending: boolean;
   deleteError: string | null;
@@ -267,18 +258,16 @@ function OtherConfigsSection({ payrates, expanded, onToggle, canModify, confirmD
                   </span>
                 </div>
               </div>
-              {canModify && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 shrink-0 px-2 text-xs text-muted-foreground hover:text-fg-error-primary gap-1 min-h-7"
-                  disabled={deletePending}
-                  onClick={() => onDelete(p)}
-                >
-                  <Trash2 className="h-3 w-3" />
-                  {confirmDeleteId === p.id ? 'Xác nhận xóa?' : 'Xóa'}
-                </Button>
-              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 shrink-0 px-2 text-xs text-muted-foreground hover:text-fg-error-primary gap-1 min-h-7"
+                disabled={deletePending}
+                onClick={() => onDelete(p)}
+              >
+                <Trash2 className="h-3 w-3" />
+                {confirmDeleteId === p.id ? 'Xác nhận xóa?' : 'Xóa'}
+              </Button>
             </div>
           ))}
         </div>

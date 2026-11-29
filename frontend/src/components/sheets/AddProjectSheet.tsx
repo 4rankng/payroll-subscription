@@ -131,7 +131,6 @@ export function AddProjectSheet({
       const cleanedData: CreateProjectData = {
         name: formData.name.trim(),
         client_name: formData.client_name.trim(),
-        status: 'active',
         is_weekly: formData.is_weekly,
         is_monthly: formData.is_monthly,
         salary_period_from: formData.salary_period_from,

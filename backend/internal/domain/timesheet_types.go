@@ -419,10 +419,9 @@ type TimesheetWithDetails struct {
 	UpdatedAt        time.Time       `json:"updated_at"`
 
 	// Project details
-	ProjectName   string        `json:"project_name"`
-	ProjectCode   string        `json:"project_code"`
-	ProjectStatus ProjectStatus `json:"project_status"`
-	ClientName    string        `json:"client_name"`
+	ProjectName string `json:"project_name"`
+	ProjectCode string `json:"project_code"`
+	ClientName  string `json:"client_name"`
 
 	// Employee details
 	EmployeeFullname string `json:"employee_fullname"`

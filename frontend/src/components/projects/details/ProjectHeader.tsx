@@ -1,6 +1,3 @@
-import { Badge } from "@/components/ui/badge";
-import { getStatusColor } from "@/utils/projectHelpers";
-import { getVietnameseProjectStatus } from "@/utils/vietnamese";
 import type { Project } from "@/types/api/project.types";
 import { Building2 } from "lucide-react";
 
@@ -10,9 +7,6 @@ interface ProjectHeaderProps {
 }
 
 export function ProjectHeader({ project, showName = true }: ProjectHeaderProps) {
-  const statusLabel = getVietnameseProjectStatus(project.status as 'draft' | 'active' | 'paused' | 'completed' | 'cancelled');
-  const statusColor = getStatusColor(project.status);
-
   return (
     <div className="flex items-start justify-between gap-3 w-full">
       <div className="flex-1 min-w-0">
@@ -21,9 +15,6 @@ export function ProjectHeader({ project, showName = true }: ProjectHeaderProps) 
             <h1 className="text-base font-semibold leading-tight break-words">
               {project.name}
             </h1>
-            <Badge className={statusColor} variant="secondary">
-              {statusLabel}
-            </Badge>
             <span className="text-xs font-mono bg-muted/60 px-1.5 py-0.5 rounded text-muted-foreground">
               {project.code}
             </span>

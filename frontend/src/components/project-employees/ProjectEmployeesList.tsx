@@ -310,9 +310,7 @@ export function ProjectEmployeesList({
               <p className="typography-body-medium text-muted-foreground">
                 {hasSearch
                   ? `Không có kết quả nào cho "${searchTerm.trim()}"`
-                  : project.status === "active"
-                    ? 'Nhấn nút "Thêm nhân viên" ở cuối trang để giao nhân viên vào dự án này'
-                    : "Chỉ có thể thêm nhân viên vào dự án đang hoạt động"}
+                  : 'Nhấn nút "Thêm nhân viên" ở cuối trang để giao nhân viên vào dự án này'}
               </p>
             </div>
           </div>
@@ -367,7 +365,6 @@ export function ProjectEmployeesList({
                           {project.is_flexible && (
                             <CheckInToggle
                               assignment={employee}
-                              disabled={project.status !== "active"}
                             />
                           )}
                           {manageable ? (

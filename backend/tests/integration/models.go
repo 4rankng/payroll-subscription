@@ -59,7 +59,6 @@ type UserResponse struct {
 // --- Projects ---
 
 type ProjectResponse struct {
-	Status                     string `json:"status"`
 	ID               uint   `json:"id"`
 	ClientName       string `json:"client_name"`
 	Name             string `json:"name"`
@@ -450,11 +449,11 @@ type TestData struct {
 	Projects   []ProjectResponse
 	Employees  []EmployeeResponse
 	// Fixture project/employee for the timesheet flows (one schedule — D8)
-	WeeklyProject     *ProjectResponse
-	WeeklyEmployee    *EmployeeResponse
-	WeeklyAssignment  *EmployeeProjectInfo // assignment metadata for the fixture pairing
-	WeeklyHourType    string               // first available hour type from payrate config
-	WeeklyDayType     string               // first available day type from payrate config
+	WeeklyProject    *ProjectResponse
+	WeeklyEmployee   *EmployeeResponse
+	WeeklyAssignment *EmployeeProjectInfo // assignment metadata for the fixture pairing
+	WeeklyHourType   string               // first available hour type from payrate config
+	WeeklyDayType    string               // first available day type from payrate config
 
 	// Employee user account for self-service flows (nhanvien token)
 	EmployeeForAdvance  *EmployeeDetailedResponse
@@ -565,20 +564,19 @@ type EmployeeUserResponse struct {
 // --- Project Management (additional) ---
 
 type CreateProjectRequest struct {
-	ClientName       string `json:"client_name"`
-	Name             string `json:"name"`
-	Code             string `json:"code"`
+	ClientName string `json:"client_name"`
+	Name       string `json:"name"`
+	Code       string `json:"code"`
 }
 
 type UpdateProjectRequest struct {
-	ClientName       *string `json:"client_name,omitempty"`
-	Name             *string `json:"name,omitempty"`
-	Code             *string `json:"code,omitempty"`
-	Status           *string `json:"status,omitempty"`
+	ClientName *string `json:"client_name,omitempty"`
+	Name       *string `json:"name,omitempty"`
+	Code       *string `json:"code,omitempty"`
 }
 
 type ProjectSummaryResponse struct {
-	TotalActiveProjects       int64   `json:"total_active_projects"`
+	TotalProjects             int64   `json:"total_projects"`
 	TotalReceivedVND          float64 `json:"total_received_vnd"`
 	TotalPayoutVND            float64 `json:"total_payout_vnd"`
 	TotalPendingPayableVND    float64 `json:"total_pending_payable_vnd"`

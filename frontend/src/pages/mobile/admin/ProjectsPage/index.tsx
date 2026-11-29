@@ -24,20 +24,11 @@ import { useProjects } from "@/hooks/api/useProjects";
 import { useProjectFilters } from "@/hooks/projects/useProjectFilters";
 import { useProjectModals } from "@/hooks/useModalNavigation";
 import { getConsoleKicker } from "@/lib/console";
-import { getVietnameseProjectStatus } from "@/utils/vietnamese";
 import { generateMonthOptions } from "@/utils/dateHelpers";
 import { Briefcase01, ChevronLeft, ChevronRight, FilterLines, Plus, XClose } from "@untitledui/icons";
 import type { Project } from "@/types/api/project.types";
 
 const ITEMS_PER_PAGE = 20;
-
-const STATUS_OPTIONS: { value: Project["status"]; label: string }[] = [
-  { value: "active", label: getVietnameseProjectStatus("active") },
-  { value: "paused", label: getVietnameseProjectStatus("paused") },
-  { value: "completed", label: getVietnameseProjectStatus("completed") },
-  { value: "draft", label: getVietnameseProjectStatus("draft") },
-  { value: "cancelled", label: getVietnameseProjectStatus("cancelled") },
-];
 
 const ProjectsPageMobile = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,7 +44,6 @@ const ProjectsPageMobile = () => {
   const pagination = response?.pagination;
   const currentPage = pagination?.page ?? filterControls.page;
   const totalPages = pagination?.totalPages ?? 1;
-  const { setStatusFilter } = filterControls;
 
   // Handle URL params from dashboard
   useEffect(() => {
@@ -64,22 +54,13 @@ const ProjectsPageMobile = () => {
       p.set("modal", "project_create");
       setSearchParams(p, { replace: true });
     }
-    const status = searchParams.get("status");
-    if (status === "active") setStatusFilter(["active"]);
-  }, [searchParams, setSearchParams, setStatusFilter]);
+  }, [searchParams, setSearchParams]);
 
   const activeFilterCount = useMemo(() => {
     let c = 0;
-    if (filterControls.statusFilter !== "all") c++;
     if (filterControls.monthFilter) c++;
     return c;
-  }, [filterControls.statusFilter, filterControls.monthFilter]);
-
-  const currentStatusLabel = useMemo(() => {
-    if (filterControls.statusFilter === "all" || !Array.isArray(filterControls.statusFilter)) return null;
-    return filterControls.statusFilter.map((s) => getVietnameseProjectStatus(s)).join(", ");
-  }, [filterControls.statusFilter]);
-
+  }, [filterControls.monthFilter]);
   const currentMonthLabel = useMemo(
     () => monthOptions.find((m) => m.value === filterControls.monthFilter)?.label ?? null,
     [monthOptions, filterControls.monthFilter],
@@ -143,11 +124,6 @@ const ProjectsPageMobile = () => {
       {/* Active filter chips */}
       {activeFilterCount > 0 && (
         <div className="px-4 pb-3 flex gap-2 flex-wrap">
-          {currentStatusLabel && (
-            <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground" onClick={() => filterControls.setStatusFilter("all")} aria-label={`Xóa lọc trạng thái ${currentStatusLabel}`}>
-              {currentStatusLabel}<XClose className="h-3 w-3" aria-hidden="true" />
-            </button>
-          )}
           {currentMonthLabel && (
             <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground" onClick={() => filterControls.setMonthFilter(undefined)} aria-label={`Xóa lọc tháng ${currentMonthLabel}`}>
               {currentMonthLabel}<XClose className="h-3 w-3" aria-hidden="true" />
@@ -224,38 +200,6 @@ const ProjectsPageMobile = () => {
         >
           <SheetHeader className="pb-4"><SheetTitle>Bộ lọc</SheetTitle></SheetHeader>
           <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">Trạng thái</label>
-              <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-                {STATUS_OPTIONS.map((option) => {
-                  const selected =
-                    Array.isArray(filterControls.statusFilter) &&
-                    filterControls.statusFilter.includes(option.value);
-                  return (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      variant={selected ? "default" : "outline"}
-                      aria-pressed={selected}
-                      className="min-h-11 justify-start"
-                      onClick={() => {
-                        const current = Array.isArray(filterControls.statusFilter)
-                          ? filterControls.statusFilter
-                          : [];
-                        const next = selected
-                          ? current.filter((status) => status !== option.value)
-                          : [...current, option.value];
-                        filterControls.setStatusFilter(
-                          next.length === 0 ? "all" : next,
-                        );
-                      }}
-                    >
-                      {option.label}
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Tháng</label>
               <Select value={filterControls.monthFilter ?? "all"} onValueChange={(v) => filterControls.setMonthFilter(v === "all" ? undefined : v)}>
