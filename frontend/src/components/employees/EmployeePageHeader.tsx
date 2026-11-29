@@ -41,6 +41,8 @@ export const EmployeePageHeader = ({
 }: EmployeePageHeaderProps) => {
   const { user } = useAuth();
   const { pathname } = useLocation();
+  // kept: employee import/export/mobile-import are absent from the rbac
+  // matrix — the admin||quanly set is the API's write scope, not a capability.
   const isAdmin = user?.role === 'admin';
 
   const segments: ToolbarSegment[] = [];

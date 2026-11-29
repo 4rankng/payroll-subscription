@@ -61,9 +61,9 @@ export function useTimesheetEntryForm({
   const resetTimesheetMutation = useResetTimesheet();
   const { user } = useAuth();
 
-  // Edit-capable payroll roles: only admin/quanly may call the payrate config
-  // endpoints; ketoan/giamdoc get 403 — their modal reads from the row data.
-  const hasPayrollAccess = user?.role === "admin" || user?.role === "quanly";
+  // Roles that may read the payrate config (timesheet:edit = admin/quanly);
+  // ketoan/giamdoc get 403 — their modal reads from the row data.
+  const hasPayrollAccess = hasCapability(user?.role, "timesheet:edit");
 
   const { data: payrateData, isLoading: isPayrateLoading, isError: isPayrateError, error: payrateError } =
     useCurrentPayRate(projectId, isOpen && !!projectId && hasPayrollAccess);

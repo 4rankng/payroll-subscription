@@ -123,6 +123,8 @@ export interface SecurityContext {
  * Get permissions based on user role
  */
 const getRoleBasedPermissions = (role: string): string[] => {
+  // kept: this string catalog lists non-matrix entries (payrate:*, payroll:,
+  // reports:) — rewriting it against the matrix would drop them.
   if (role === 'admin') {
     return [
       'timesheet:approve',

@@ -69,6 +69,8 @@ export const FeeInsightsPageMobile = () => {
 
       <ReconStatusStrip workMonth={getCurrentMonthValue()} />
 
+      {/* kept: sao kê report visibility (admin/giamdoc/ketoan) has no
+          matching matrix capability — ketoan is read-everything here. */}
       {(authManager.getUserRole() === 'admin' ||
         authManager.getUserRole() === 'giamdoc' ||
         authManager.getUserRole() === 'ketoan') && (

@@ -15,6 +15,8 @@ export type AppAbility = ReturnType<typeof createMongoAbility>;
  * Define abilities based on user role
  */
 const defineAbilityFor = (role: string): AppAbility => {
+  // kept: fine-grained CASL abilities (import/export, payrate, self-account)
+  // are a parallel permission system; only some overlap the rbac matrix.
   const { can, cannot, build } = new AbilityBuilder(createMongoAbility);
 
   // Admin permissions - full access

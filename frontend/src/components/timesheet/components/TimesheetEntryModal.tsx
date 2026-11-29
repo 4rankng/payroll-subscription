@@ -11,6 +11,7 @@ import {
   AlertTriangle, Lock, User, Building2,
 } from "lucide-react";
 import { Timesheet } from "@/types/api/timesheet.types";
+import { hasCapability } from "@/lib/rbac";
 import { InlineAlert } from "@/components/shared/InlineAlert";
 import { ContextStrip } from "@/components/shared/ContextStrip";
 import { useTimesheetEntryForm } from "./useTimesheetEntryForm";
@@ -218,7 +219,7 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
           <div className="border-t border-slate-200 pt-4 -mx-5 px-5">
             {f.isReadOnly ? (
               <div className="flex items-center justify-between">
-                {f.user?.role === "admin" && existingEntry?.status === "approved" && existingEntry.payment_status !== "paid" && (
+                {hasCapability(f.user?.role, "timesheet:admin-ops") && existingEntry?.status === "approved" && existingEntry.payment_status !== "paid" && (
                   <Button variant="outline" size="sm" onClick={f.handleReset} disabled={f.isLoading} className="min-h-11 text-slate-600">
                     {f.resetTimesheetMutation.isPending ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <><RotateCcw className="w-3.5 h-3.5 mr-1.5" />Reset</>}
                   </Button>
@@ -236,12 +237,12 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
                   )}
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                  {f.user?.role === "admin" && existingEntry?.status === "pending_approval" && (
+                  {hasCapability(f.user?.role, "timesheet:admin-ops") && existingEntry?.status === "pending_approval" && (
                     <Button variant="outline" size="sm" onClick={f.handleReject} disabled={f.isLoading} className="min-h-11 text-slate-600">
                       {f.rejectTimesheetMutation.isPending ? <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <><XCircle className="w-3.5 h-3.5 mr-1.5" />Loại</>}
                     </Button>
                   )}
-                  {f.user?.role === "admin" && existingEntry &&
+                  {hasCapability(f.user?.role, "timesheet:admin-ops") && existingEntry &&
                     (existingEntry.status === "approved" || existingEntry.status === "rejected") &&
                     existingEntry.payment_status !== "paid" && (
                     <Button variant="outline" size="sm" onClick={f.handleReset} disabled={f.isLoading} className="min-h-11 text-slate-600">

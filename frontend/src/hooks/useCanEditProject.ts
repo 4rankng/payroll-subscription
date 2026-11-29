@@ -18,6 +18,8 @@ export function useProjectAccessManagement(project?: Project | null): {
   canManageProjectAccess: boolean;
 } {
   const currentUserId = authManager.getUserId();
+  // kept: management scope = admin OR listed project manager — membership,
+  // not a matrix capability.
   const isAdmin = authManager.getUserRole() === 'admin';
 
   const { data: projectUsers = [], isLoading: isLoadingUsers } = useProjectUsers(
