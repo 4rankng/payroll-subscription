@@ -27,11 +27,14 @@ export const NotificationProvider = ({ children }: NotificationProviderProps) =>
   // Force immediate fetch on load (consolidated from headers/nav)
   useNotificationPageLoad();
 
-  // Auto-subscribe to push on login
+  // Auto-subscribe to push on login. Browsers only show the permission
+  // prompt inside a user gesture (Firefox rejects any other call outright),
+  // so re-subscribe silently only when the permission was already granted;
+  // the first opt-in happens from the toggle in the notification sheet.
   useEffect(() => {
     if (!isAuthenticated || !isSupported) return;
     if (isSubscribed) return;
-    if (Notification.permission === 'denied') return;
+    if (Notification.permission !== 'granted') return;
 
     requestPermission();
   }, [isAuthenticated, isSupported, isSubscribed, requestPermission]);

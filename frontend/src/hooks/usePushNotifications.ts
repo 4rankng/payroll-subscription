@@ -33,6 +33,32 @@ export type PushPermissionStatus = 'default' | 'granted' | 'denied' | 'unsupport
 // Module-level guard prevents duplicate calls across hook instances and StrictMode remounts
 let _subscribing = false;
 
+// Browsers keep the permission prompt open until the user answers, but a
+// headless or blocked environment can leave Notification.requestPermission()
+// pending forever. Bound the wait so the toggle never stays stuck in loading.
+const PERMISSION_PROMPT_TIMEOUT_MS = 15_000;
+
+type PermissionOutcome = NotificationPermission | 'timeout';
+
+function withPermissionTimeout(
+  promise: Promise<NotificationPermission>,
+  ms: number,
+): Promise<PermissionOutcome> {
+  const { promise: outcome, resolve, reject } = Promise.withResolvers<PermissionOutcome>();
+  const timer = setTimeout(() => resolve('timeout'), ms);
+  promise.then(
+    (value) => {
+      clearTimeout(timer);
+      resolve(value);
+    },
+    (error) => {
+      clearTimeout(timer);
+      reject(error);
+    },
+  );
+  return outcome;
+}
+
 interface UsePushNotificationsReturn {
   /** Current permission status */
   permissionStatus: PushPermissionStatus;
@@ -46,12 +72,15 @@ interface UsePushNotificationsReturn {
   unsubscribe: () => Promise<void>;
   /** Loading state */
   isLoading: boolean;
+  /** Last failure message, already naming how to recover; null when none */
+  error: string | null;
 }
 
 export function usePushNotifications(): UsePushNotificationsReturn {
   const [permissionStatus, setPermissionStatus] = useState<PushPermissionStatus>('default');
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isSupported] = useState(() => {
     if (typeof window === 'undefined') return false;
     return 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
@@ -114,11 +143,27 @@ export function usePushNotifications(): UsePushNotificationsReturn {
     if (!isSupported || _subscribing) return false;
     _subscribing = true;
     setIsLoading(true);
+    setError(null);
     try {
-      const permission = await Notification.requestPermission();
+      // NOTE: this must run synchronously inside a user-gesture handler —
+      // Firefox rejects permission requests outside one ("may only be
+      // requested from inside a short running user-generated event handler").
+      const permission = await withPermissionTimeout(
+        Notification.requestPermission(),
+        PERMISSION_PROMPT_TIMEOUT_MS,
+      );
+
+      if (permission === 'timeout') {
+        setError('Trình duyệt không phản hồi yêu cầu quyền thông báo. Bấm bật lại để thử lại.');
+        setPermissionStatus('default');
+        return false;
+      }
 
       if (permission !== 'granted') {
         setPermissionStatus(permission === 'denied' ? 'denied' : 'default');
+        if (permission !== 'denied') {
+          setError('Chưa nhận được quyền thông báo từ trình duyệt. Bấm bật lại để cấp quyền.');
+        }
         return false;
       }
 
@@ -127,6 +172,7 @@ export function usePushNotifications(): UsePushNotificationsReturn {
       const vapidKey = await getVAPIDKey();
       if (!vapidKey) {
         console.error('Push notifications not configured on server');
+        setError('Máy chủ chưa cấu hình thông báo đẩy. Liên hệ quản trị viên để bật tính năng.');
         return false;
       }
 
@@ -165,6 +211,7 @@ export function usePushNotifications(): UsePushNotificationsReturn {
       return true;
     } catch (error) {
       console.error('Failed to subscribe to push notifications:', error);
+      setError('Không thể đăng ký thông báo đẩy. Bấm bật lại để thử lại.');
       return false;
     } finally {
       _subscribing = false;
@@ -176,6 +223,7 @@ export function usePushNotifications(): UsePushNotificationsReturn {
     if (_subscribing) return;
     _subscribing = true;
     setIsLoading(true);
+    setError(null);
     try {
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription();
@@ -190,6 +238,7 @@ export function usePushNotifications(): UsePushNotificationsReturn {
       setIsSubscribed(false);
     } catch (error) {
       console.error('Failed to unsubscribe:', error);
+      setError('Không thể tắt thông báo đẩy. Bấm tắt lại để thử lại.');
     } finally {
       _subscribing = false;
       setIsLoading(false);
@@ -203,5 +252,6 @@ export function usePushNotifications(): UsePushNotificationsReturn {
     requestPermission,
     unsubscribe,
     isLoading,
+    error,
   };
 }

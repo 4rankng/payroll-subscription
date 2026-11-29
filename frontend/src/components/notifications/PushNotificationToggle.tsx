@@ -19,6 +19,7 @@ export const PushNotificationToggle = ({ className }: PushNotificationToggleProp
     requestPermission,
     unsubscribe,
     isLoading,
+    error,
   } = usePushNotifications();
 
   if (!isSupported) {
@@ -87,6 +88,7 @@ export const PushNotificationToggle = ({ className }: PushNotificationToggleProp
         <p className="text-xs text-foreground">
           {isSubscribed ? 'Đã bật — nhận thông báo ngay trên thiết bị' : 'Bật thông báo đẩy trên thiết bị'}
         </p>
+        {error && <p className="text-xs text-destructive">{error}</p>}
       </div>
       <Switch
         className="shrink-0"

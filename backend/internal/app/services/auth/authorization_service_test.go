@@ -456,3 +456,21 @@ func TestStaffRoles_NotificationMarkRead(t *testing.T) {
 	assert.True(t, svc.CanAccess("admin", "/api/v1/notifications/8081/read", "PUT"))
 	assert.True(t, svc.CanAccess("admin", "/api/v1/notifications/read-all", "PUT"))
 }
+
+// TestStaffRoles_PushSubscription asserts every role that sees the push
+// toggle can register and drop its own device subscription. The push
+// subscribe endpoints are per-user self-service; without these rows the
+// frontend subscribe call 403s at the middleware for every non-admin role.
+func TestStaffRoles_PushSubscription(t *testing.T) {
+	svc := newTestAuthorizationService(t)
+
+	for _, role := range []string{"nhanvien", "quanly", "ketoan", "giamdoc"} {
+		assert.True(t, svc.CanAccess(role, "/api/v1/push/subscribe", "POST"),
+			"%s should be allowed POST /push/subscribe (own device subscription)", role)
+		assert.True(t, svc.CanAccess(role, "/api/v1/push/unsubscribe", "POST"),
+			"%s should be allowed POST /push/unsubscribe (own device subscription)", role)
+	}
+
+	assert.True(t, svc.CanAccess("admin", "/api/v1/push/subscribe", "POST"),
+		"admin should keep POST /push/subscribe (wildcard)")
+}

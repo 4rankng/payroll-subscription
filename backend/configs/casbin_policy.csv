@@ -102,6 +102,9 @@ p, nhanvien, /api/v1/notifications/unread/count, GET, allow
 # MarkAllAsReadForUser is user-scoped, so the middleware must not 403 it.
 p, nhanvien, /api/v1/notifications/*/read, PUT, allow
 p, nhanvien, /api/v1/notifications/read-all, PUT, allow
+# Web-push self-service: register/unregister this user's device subscription.
+p, nhanvien, /api/v1/push/subscribe, POST, allow
+p, nhanvien, /api/v1/push/unsubscribe, POST, allow
 p, nhanvien, /api/v1/me, GET, allow
 p, nhanvien, /api/v1/me, PUT, allow
 p, nhanvien, /api/v1/me/*, GET, allow
@@ -123,6 +126,9 @@ p, giamdoc, /api/v1/notifications/*/read, PUT, allow
 p, giamdoc, /api/v1/notifications/read-all, PUT, allow
 p, giamdoc, /api/v1/employees/*, GET, allow
 p, giamdoc, /api/v1/push/vapid-key, GET, allow
+# Web-push self-service: register/unregister this user's device subscription.
+p, giamdoc, /api/v1/push/subscribe, POST, allow
+p, giamdoc, /api/v1/push/unsubscribe, POST, allow
 
 # Giamdoc — full-control user directory per PRD §5.3 (admin + giamdoc both
 # manage accounts, roles and deactivation; quanly/ketoan stay outside —
@@ -187,6 +193,9 @@ p, ketoan, /api/v1/notifications/*/read, PUT, allow
 p, ketoan, /api/v1/notifications/read-all, PUT, allow
 p, ketoan, /api/v1/employees/*, GET, allow
 p, ketoan, /api/v1/push/vapid-key, GET, allow
+# Web-push self-service: register/unregister this user's device subscription.
+p, ketoan, /api/v1/push/subscribe, POST, allow
+p, ketoan, /api/v1/push/unsubscribe, POST, allow
 p, quanly, /api/v1/notifications, GET, allow
 p, quanly, /api/v1/notifications/*, GET, allow
 p, quanly, /api/v1/notifications/unread, GET, allow
@@ -195,6 +204,9 @@ p, quanly, /api/v1/notifications/unread/count, GET, allow
 p, quanly, /api/v1/notifications/*/read, PUT, allow
 p, quanly, /api/v1/notifications/read-all, PUT, allow
 p, quanly, /api/v1/push/vapid-key, GET, allow
+# Web-push self-service: register/unregister this user's device subscription.
+p, quanly, /api/v1/push/subscribe, POST, allow
+p, quanly, /api/v1/push/unsubscribe, POST, allow
 
 # Payment history (Lịch sử trả lương): bank-entry ledger + per-project Excel
 # export — read-only; quanly / ketoan / giamdoc (admin wildcard covers admin).
