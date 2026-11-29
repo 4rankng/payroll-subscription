@@ -9,11 +9,10 @@
 export
 
 COMPOSE_FILE := docker-compose.dev.yml
-# Production server intentionally NOT configured here: that host belongs to
-# a different project and must never be a deploy target from this repo.
-# Deploy to staging with `make deploy-staging`; if a real payroll production
-# host is ever confirmed, set PROD_SERVER explicitly for that host only.
-PROD_SERVER :=
+# Production = the pay.tingtingsoft.vn droplet (139.59.121.152) — the same
+# box deploy-staging targets. Every deploy/backup/adminer/sync target in this
+# repo SSHes there and nowhere else.
+PROD_SERVER := 139.59.121.152
 
 define check-docker
 	@echo "🐳 Checking Docker status..."

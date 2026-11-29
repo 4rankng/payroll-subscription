@@ -33,14 +33,16 @@ mirror-bases:
 	done
 	@echo "✅ Done. Pin the digests above into the Dockerfiles' FROM lines."
 
-# Build & push all images, then deploy to production
+# Build & push all images, then deploy to the pay.tingtingsoft.vn droplet.
+# The box has no GHCR creds, so the release rides the deploy-staging transfer
+# (docker save | ssh docker load); the ghcr :latest push is the release record.
 deploy:
 	@echo "=== Building & pushing frontend ==="
 	cd frontend && make push
 	@echo "=== Building & pushing backend ==="
 	cd backend && make push
 	@echo "=== Deploying to production ==="
-	cd backend && make deploy
+	$(MAKE) deploy-staging
 
 # Build both images from the working tree (linux/amd64), load them onto the
 # staging droplet and recreate backend+frontend. Staging tracks HEAD, not

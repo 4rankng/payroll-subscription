@@ -12,6 +12,8 @@ GHCR_OWNER ?= 4rankng
 IMAGE_NAME = payroll-frontend
 TAG ?= latest
 FULL_IMAGE_NAME = ghcr.io/$(GHCR_OWNER)/$(IMAGE_NAME):$(TAG)
+# Production droplet: pay.tingtingsoft.vn — the only deploy target.
+PROD_SERVER ?= 139.59.121.152
 
 # GHCR auth token is resolved inside the push recipe at runtime via
 # ../scripts/ghcr-token.sh (env GHCR_TOKEN → Docker keychain → legacy ~/.zshrc).
@@ -56,14 +58,14 @@ push:
 deploy:
 	@echo "🚀 Deploying frontend and backend on production droplet..."
 	@echo "📡 Pulling latest frontend/backend images..."
-	ssh root@146.190.90.27 "cd /opt/payroll && docker compose pull frontend backend"
+	ssh root@$(PROD_SERVER) "cd /opt/payroll && docker compose pull frontend backend"
 	@echo "🔄 Restarting frontend and backend services..."
-	ssh root@146.190.90.27 "cd /opt/payroll && docker compose up -d --force-recreate --no-deps frontend backend"
+	ssh root@$(PROD_SERVER) "cd /opt/payroll && docker compose up -d --force-recreate --no-deps frontend backend"
 	@echo "🧹 Cleaning up unused images..."
-	ssh root@146.190.90.27 "docker image prune -f"
+	ssh root@$(PROD_SERVER) "docker image prune -f"
 	@echo "✅ Frontend/backend deployment complete!"
-	@echo "🌐 Frontend: https://146.190.90.27"
-	@echo "🔧 Backend API: https://146.190.90.27/api"
+	@echo "🌐 Frontend: https://pay.tingtingsoft.vn"
+	@echo "🔧 Backend API: https://pay.tingtingsoft.vn/api"
 
 # Run unit tests
 .PHONY: test

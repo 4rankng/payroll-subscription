@@ -12,11 +12,10 @@ const publicEmailBannerURL = "https://pay.tingtingsoft.vn/email-banner.jpg?v=202
 
 const publicEmailBannerHTML = `<img src="https://pay.tingtingsoft.vn/email-banner.jpg?v=20261128" alt="TingTing Soft" width="640" style="display:block;width:100%;max-width:640px;height:auto;border:0;border-radius:16px;">`
 
-// Detects the public banner by asset path. pay.tingtingsoft.vn is the
-// current asset host; tingting.vip stays as a legacy alternative so queued
-// emails carrying the old URL are still recognised instead of double-
-// bannered (the domain itself is not referenced anywhere in generated mail).
-var publicEmailBannerImagePattern = regexp.MustCompile(`(?is)<img\b[^>]*\bsrc\s*=\s*(?:"[^"]*(?:pay\.tingtingsoft\.vn|tingting\.vip)/email-banner\.jpg[^"]*"|'[^']*(?:pay\.tingtingsoft\.vn|tingting\.vip)/email-banner\.jpg[^']*'|[^\s>]*(?:pay\.tingtingsoft\.vn|tingting\.vip)/email-banner\.jpg[^\s>]*)[^>]*>`)
+// Detects the public banner by asset path (pay.tingtingsoft.vn) so queued
+// emails carrying it are recognised instead of double-bannered (the URL is
+// never referenced in generated mail beyond the banner itself).
+var publicEmailBannerImagePattern = regexp.MustCompile(`(?is)<img\b[^>]*\bsrc\s*=\s*(?:"[^"]*pay\.tingtingsoft\.vn/email-banner\.jpg[^"]*"|'[^']*pay\.tingtingsoft\.vn/email-banner\.jpg[^']*'|[^\s>]*pay\.tingtingsoft\.vn/email-banner\.jpg[^\s>]*)[^>]*>`)
 
 func withPublicEmailBanner(htmlBody, textBody string) string {
 	body := strings.TrimSpace(htmlBody)
