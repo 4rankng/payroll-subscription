@@ -49,7 +49,7 @@
 /* Inline popper content rendered inside the wrapper.
    Matches admin-daisy.css:35 pattern. */
 [data-partner-ui] [data-radix-popper-content-wrapper] {
-  z-index: 40 !important;
+  z-index: 65 !important;
 }
 
 /* ============================================================================

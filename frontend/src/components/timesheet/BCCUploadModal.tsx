@@ -544,7 +544,6 @@ export const BCCUploadModal = memo(function BCCUploadModal({
                     {monthOptions.map((opt) => (
                       <SelectItem key={opt.value} value={opt.value}>
                         {opt.label}
-                        {opt.isCurrent ? ' (tháng này)' : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>

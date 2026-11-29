@@ -60,7 +60,7 @@ const LedgerPageMobile = () => {
             className="min-h-11 w-full sm:min-h-9"
             onClick={() => setEmailOpen(true)}
           >
-            Gửi sao kê qua email
+            Email Sao Kê
           </Button>
         </div>
 

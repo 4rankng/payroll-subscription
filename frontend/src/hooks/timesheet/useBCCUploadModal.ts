@@ -83,17 +83,18 @@ export function parseResultErrors(
   return parseImportErrors(errorDetail);
 }
 
-/** Generate month options (current + 11 previous) as value/label pairs. */
+/** Month options: current (default) + previous only — owner directive
+ *  PAYSUB-102: imports target this month or last month, nothing older. */
 export function getMonthOptions(): Array<{
   value: string;
   label: string;
   isCurrent: boolean;
 }> {
-  return Array.from({ length: 12 }, (_, i) => {
+  return Array.from({ length: 2 }, (_, i) => {
     const now = new Date();
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = `Tháng ${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    const label = `Tháng ${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}${i === 0 ? ' (tháng này)' : ' (tháng trước)'}`;
     return { value, label, isCurrent: i === 0 };
   });
 }

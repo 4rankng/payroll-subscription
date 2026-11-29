@@ -54,7 +54,7 @@ const LedgerPage = () => {
         meta={`${workMonth === 'all' ? 'Tất cả các tháng' : `Tháng ${workMonth}`} · ${isLoading ? '…' : `${batches.length} file kết quả`}`}
         actions={[
           { label: 'Xuất sao kê', onClick: () => setExportOpen(true), variant: 'outline' },
-          { label: 'Gửi sao kê qua email', onClick: () => setEmailOpen(true) },
+          { label: 'Email Sao Kê', onClick: () => setEmailOpen(true) },
         ]}
       >
         <TimesheetMonthSelector
