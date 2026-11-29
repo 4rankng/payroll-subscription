@@ -22,6 +22,7 @@ export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps
       )}
       {summary && (
         <>
+          <div className="overflow-x-auto">
           <table className="w-full text-xs tabular-nums">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
@@ -38,7 +39,7 @@ export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps
                   <td className="py-1.5 pr-2 text-muted-foreground">{index + 1}</td>
                   <td className="py-1.5 pr-2 text-foreground">{group.window_from}</td>
                   <td className="py-1.5 pr-2 text-foreground">{group.window_to}</td>
-                  <td className="py-1.5 pr-2 text-foreground">{group.project_name}</td>
+                  <td className="break-words py-1.5 pr-2 text-foreground">{group.project_name}</td>
                   <td className="py-1.5 text-right text-foreground">
                     {formatFullCurrency(group.amount)}
                   </td>
@@ -63,6 +64,7 @@ export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps
               </tr>
             </tfoot>
           </table>
+          </div>
           <p className="text-xs leading-4 text-muted-foreground">
             Kỳ lương tháng {summary.work_month} — mỗi dự án theo cửa sổ kỳ lương của riêng dự án
             đó.
