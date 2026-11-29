@@ -67,9 +67,9 @@ internal/
 | `cmd/` | Entry points (see `cmd/AGENTS.md`) |
 | `configs/` | Casbin RBAC configuration files (see `configs/AGENTS.md`) |
 | `internal/` | Core application source code (see `internal/AGENTS.md`) |
-| `migrations/` | Database SQL migration files (see `migrations/AGENTS.md`) |
+| `migrations/` | `schema.sql` — single consolidated schema DDL, regenerated from the live DB (workflow in root `AGENTS.md`); no delta scripts |
 | `tests/` | Integration test suite (see `tests/AGENTS.md`) |
-| `scripts/` | Utility scripts (currently empty) |
+| `scripts/` | Utility scripts (`init-local-db.sh` bootstraps fresh local DBs from `migrations/schema.sql`; `test-local-db-bootstrap.sh` verifies it) |
 
 ## For AI Agents
 

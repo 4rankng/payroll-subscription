@@ -11,11 +11,9 @@ go mod download
 # Copy environment variables
 cp .env.example .env
 
-# Start MySQL and Redis
+# Start MySQL and Redis (fresh volumes bootstrap schema.sql automatically
+# via scripts/init-local-db.sh)
 docker-compose up -d
-
-# Run migrations
-make migrate-up
 
 # Start the server
 make run
@@ -191,14 +189,12 @@ gofmt -s -w .
 ### Database Operations
 
 ```bash
-# Run migrations
-make migrate-up
+# Verify a fresh-schema bootstrap in an isolated MySQL container
+make db-bootstrap-test
 
-# Rollback migrations
-make migrate-down
-
-# Create a new migration
-make migrate-create NAME=create_users_table
+# Schema changes: alter the live DB first, then regenerate
+# backend/migrations/schema.sql from it (mysqldump --no-data).
+# There is no migration runner and no delta scripts.
 ```
 
 ## Configuration

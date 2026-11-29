@@ -28,7 +28,7 @@ payroll/
       infra/         GORM repos, event bus (in-memory), asynq, email, disbursement adapters, storage
       pkg/            clock, db, geo, retry, httputils, scopes, validation, ...
       transport/http/ Handlers, middleware (auth, RBAC, rate-limit, security headers)
-    migrations/       83 SQL migration files (.up.sql)
+    migrations/       schema.sql — single consolidated schema DDL (57 tables)
   frontend/          React SPA
     src/
       components/    UI library grouped by domain (admin, attendance, payroll, wallet, partner, ...)
@@ -60,12 +60,13 @@ make dev
 Sandbox mode serves both the 9Pay and OnePay mocks on localhost:9001. Email is captured in-process, not sent.
 
 Fresh local MySQL volumes use `backend/scripts/init-local-db.sh`. It applies
-only forward schema migrations, excludes the production-specific transaction
-repair, and reconciles historical schema omissions before dependent migrations.
-It refuses to run against a non-empty database. Existing local volumes are
-preserved; migrations are never applied automatically to them or to production.
-Run `make -C backend db-bootstrap-test` to verify a fresh schema in a separate
-Docker container without published ports.
+`backend/migrations/schema.sql` — the single consolidated schema DDL dumped
+from the live DB (`mysqldump --no-data`) — and refuses to run against a
+non-empty database. Schema changes are made to the live DB first, then the
+dump is regenerated; there is no migration runner and no delta scripts.
+Existing local volumes are preserved and nothing is applied automatically to
+them or to production. Run `make -C backend db-bootstrap-test` to verify a
+fresh schema in a separate Docker container without published ports.
 
 ### Testing
 

@@ -28,7 +28,7 @@ Payroll **subscription** platform for Vietnamese companies. Monorepo with a Go b
 - Run `make api-test` after every feature change to catch regressions
 - All business time uses `clock.Now()` (Asia/Ho_Chi_Minh) — never `time.Now()` for domain logic
 - Production server is **x86_64/amd64** — never build arm64 Docker images
-- `backend/migrations/schema.sql` is the single consolidated schema DDL (57 tables, MySQL 8), regenerated from the live staging DB (the authority — it converts to production). To change schema: alter the live DB, then regenerate the file from it (`mysqldump --no-data`) — never hand-write delta scripts; there is no migration runner (`DB_AUTO_MIGRATE` is declared but unconsumed)
+- `backend/migrations/schema.sql` is the single consolidated schema DDL (57 tables, MySQL 8), regenerated from the live staging DB (the authority — it converts to production). To change schema: alter the live DB first, then regenerate `backend/migrations/schema.sql` from it (`mysqldump --no-data`) — never hand-write delta scripts; there is no migration runner (`DB_AUTO_MIGRATE` is declared but unconsumed)
 - Work on main branch directly, no worktrees
 - Treat desktop and mobile as one frontend delivery scope for **both Admin and Partner**: every frontend feature or fix must be implemented for both views of every affected role unless the user explicitly requests a narrower exception
 - When routes or responsive wrappers render separate desktop and mobile components, trace and update both paths; never assume a desktop change automatically reaches mobile

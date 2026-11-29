@@ -55,9 +55,10 @@ type AppConfig struct {
 type DBConfig struct {
 	Driver string
 	DSN    string
-	// AutoMigrate applies pending SQL migrations (backend/migrations/*.up.sql)
-	// at boot through the schema_migrations ledger. Default true; set
-	// DB_AUTO_MIGRATE=false to pin the schema during an incident.
+	// AutoMigrate is reserved: there is no migration runner and no delta
+	// scripts — the schema ships as backend/migrations/schema.sql, dumped
+	// from the live DB. DB_AUTO_MIGRATE parses into this field but nothing
+	// consumes it.
 	AutoMigrate bool
 	// Connection pool settings
 	MaxIdleConns    int
