@@ -71,6 +71,16 @@ func (m *AuthorizationMiddleware) Authorize() gin.HandlerFunc {
 
 		// Special handling for timesheet modifications - check if approved
 		if strings.Contains(resource, "/timesheets/") && (action == "PUT" || action == "DELETE") && userRole == "quanly" {
+			// Policy check first: a denied route is a permission error, not an
+			// immutability one. CanAccessTimesheet conflates both, which made a
+			// quanly approve/reject attempt answer "Cannot modify approved
+			// timesheet" for a pending entry.
+			if !m.authorizationService.CanAccess(userRole, resource, action) {
+				m.logAuthorizationDenied(userID, userRole, resource, action, "casbin policy")
+				response.Forbidden(c, "Insufficient permissions")
+				c.Abort()
+				return
+			}
 			timesheetID := extractTimesheetID(resource)
 			if !m.authorizationService.CanAccessTimesheet(c.Request.Context(), userRole, resource, action, timesheetID) {
 				m.logAuthorizationDenied(userID, userRole, resource, action, "approved timesheet modification")

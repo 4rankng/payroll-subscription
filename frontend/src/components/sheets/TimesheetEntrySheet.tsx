@@ -8,6 +8,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { ChevronsUpDown, Check } from 'lucide-react';
 import { formatCurrency, formatHours } from '@/utils/formatters';
 import { cn } from '@/lib/utils';
+import { authManager } from '@/lib/auth';
+import { hasCapability } from '@/lib/rbac';
 import { NewTimesheetEntry } from '@/types/api/timesheet.types';
 import { useCreateTimesheets } from '@/hooks/api/useTimesheets';
 import { useTimesheetProjects } from '@/hooks/api/useProjects';
@@ -406,7 +408,13 @@ function TimesheetEntrySheetComponent({
     isFlexibleProject,
   ]);
 
+  // PRD §4: bảng công input belongs to admin + quanly. giamdoc reaches this
+  // sheet read-only — per-entry duyệt happens via "Duyệt & Lưu" in the entry
+  // modal, so the save action must not render as a doomed request.
+  const canInputTimesheet = hasCapability(authManager.getUserRole(), 'timesheet:edit');
+
   const saveDisabledReason = useMemo(() => {
+    if (!canInputTimesheet) return 'Chỉ Quản lý và Quản trị viên mới nhập bảng công';
     if (!formData.projectId) return 'Chưa chọn dự án';
     if (!isPayRateReady) return 'Chưa có cấu hình lương cho dự án này';
     if (isLoading) return null;
@@ -417,9 +425,9 @@ function TimesheetEntrySheetComponent({
       return errorCount > 0 ? `Còn lỗi ở ${errorCount} dòng` : 'Dữ liệu chưa hợp lệ';
     }
     return null;
-  }, [formData.projectId, isPayRateReady, isLoading, allEntriesValid, validation.entryValidations]);
+  }, [canInputTimesheet, formData.projectId, isPayRateReady, isLoading, allEntriesValid, validation.entryValidations]);
 
-  const canSave = !isLoading && validation.valid && allEntriesValid && !!formData.projectId;
+  const canSave = canInputTimesheet && !isLoading && validation.valid && allEntriesValid && !!formData.projectId;
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => { if (!open) handleCloseClick(); }}>

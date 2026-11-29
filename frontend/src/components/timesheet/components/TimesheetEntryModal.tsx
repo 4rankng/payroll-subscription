@@ -224,7 +224,17 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
                     {f.resetTimesheetMutation.isPending ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <><RotateCcw className="w-3.5 h-3.5 mr-1.5" />Reset</>}
                   </Button>
                 )}
-                <Button variant="ghost" size="sm" onClick={onClose} disabled={f.isLoading} className="min-h-11 text-slate-600">Đóng</Button>
+                <div className="flex items-center gap-2">
+                  {/* Approver path on a read-only entry (admin/giamdoc, pending):
+                      nothing to save, so this approves without a write round-trip. */}
+                  {f.canSaveAndApprove && (
+                    <Button className="flex min-h-11 items-center gap-2 bg-primary px-5 text-primary-foreground hover:bg-primary/90" onClick={f.handleApprove} disabled={f.isLoading}>
+                      {f.isLoading ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                      Duyệt & Lưu
+                    </Button>
+                  )}
+                  <Button variant="ghost" size="sm" onClick={onClose} disabled={f.isLoading} className="min-h-11 text-slate-600">Đóng</Button>
+                </div>
               </div>
             ) : (
               <div className="flex items-center justify-between">

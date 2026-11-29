@@ -266,7 +266,7 @@ export const MODAL_REGISTRY: Record<ModalId, ModalMetadata> = {
     description: 'Tạo hoặc chỉnh sửa bảng chấm công',
     category: 'timesheet',
     requiresAuth: true,
-    roles: ['admin', 'quanly'],
+    roles: ['admin', 'quanly', 'giamdoc'],
     componentPath: '/src/components/modals/TimesheetEntryModal',
     hasParams: false
   },

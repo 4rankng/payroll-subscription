@@ -66,7 +66,7 @@ export const timesheetModals: Record<TimesheetModalId, TimesheetModalMetadata> =
     description: 'Tạo hoặc chỉnh sửa bảng chấm công',
     category: 'timesheet',
     requiresAuth: true,
-    roles: ['admin', 'quanly'],
+    roles: ['admin', 'quanly', 'giamdoc'],
     componentPath: 'TimesheetEntryModal',
     hasParams: true,
     schema: TIMESHEET_MODAL_IDS.TIMESHEET_ENTRY,

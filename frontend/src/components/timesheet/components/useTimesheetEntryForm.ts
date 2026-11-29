@@ -21,10 +21,51 @@ import {
   findTimesheetRate,
 } from "./timesheet-pay-unit";
 
-interface FormData {
+export interface TimesheetEntryFormData {
   hoursWorked: number;
   hourType: string;
   dayType: "Ngày thường" | "Ngày nghỉ" | "Ngày lễ";
+}
+
+export interface TimesheetEntryForm {
+  // Form state
+  formData: TimesheetEntryFormData;
+  // Loading
+  isLoading: boolean;
+  isPayrateLoading: boolean;
+  isPayrateError: boolean;
+  payrateForbidden: boolean;
+  isPayUnitLoading: boolean;
+  isPayUnitError: boolean;
+  // Computed
+  availableHourTypes: string[];
+  availableDayTypes: string[];
+  isHourTypeValid: boolean;
+  dateValidation: { isValid: boolean; errorMessage: string };
+  liveAmount: number | null;
+  displayAmount: number | null;
+  displayPayrate: number | null;
+  isFlexibleProject: boolean;
+  displayProjectName: string;
+  displayEmployeeName: string;
+  displayEmployeeCode: string;
+  isReadOnly: boolean;
+  isEditing: boolean;
+  canSaveAndApprove: boolean;
+  statusBadge: { label: string; cls: string } | null;
+  user: { role?: string } | null;
+  // Mutations (for pending states in JSX)
+  rejectTimesheetMutation: { isPending: boolean };
+  resetTimesheetMutation: { isPending: boolean };
+  // Handlers
+  handleSave: () => Promise<void>;
+  handleSaveAndApprove: () => Promise<void>;
+  handleDelete: () => void;
+  handleFormChange: (field: keyof TimesheetEntryFormData, value: string | number) => void;
+  handleHoursChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleApprove: () => Promise<void>;
+  handleReject: () => Promise<void>;
+  handleReset: () => Promise<void>;
 }
 
 interface UseTimesheetEntryFormProps {
@@ -47,8 +88,8 @@ export function useTimesheetEntryForm({
   existingEntry,
   onSuccess,
   onDelete,
-}: UseTimesheetEntryFormProps) {
-  const [formData, setFormData] = useState<FormData>({
+}: UseTimesheetEntryFormProps): TimesheetEntryForm {
+  const [formData, setFormData] = useState<TimesheetEntryFormData>({
     hoursWorked: 8,
     hourType: "",
     dayType: "Ngày thường",
@@ -153,7 +194,7 @@ export function useTimesheetEntryForm({
         setFormData({
           hoursWorked: existingEntry.hours_worked,
           hourType: matchedHourType || existingEntry.hour_type,
-          dayType: existingEntry.day_type as FormData["dayType"],
+          dayType: existingEntry.day_type as TimesheetEntryFormData["dayType"],
         });
       } else {
         const normalDayType = availableDayTypes.find((dt) =>
@@ -162,7 +203,7 @@ export function useTimesheetEntryForm({
         setFormData({
           hoursWorked: 8,
           hourType: availableHourTypes[0] || "",
-          dayType: (normalDayType || availableDayTypes[0] || "") as FormData["dayType"],
+          dayType: (normalDayType || availableDayTypes[0] || "") as TimesheetEntryFormData["dayType"],
         });
       }
     }
@@ -225,7 +266,7 @@ export function useTimesheetEntryForm({
     try { await onDelete(existingEntry); onClose(); } catch { /* parent handles */ }
   }, [existingEntry, onDelete, onClose]);
 
-  const handleFormChange = useCallback((field: keyof FormData, value: string | number) => {
+  const handleFormChange = useCallback((field: keyof TimesheetEntryFormData, value: string | number) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   }, []);
 

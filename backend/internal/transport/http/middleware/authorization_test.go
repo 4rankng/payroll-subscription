@@ -1,7 +1,19 @@
 package middleware
 
 import (
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
+
+	authservice "api-server/internal/app/services/auth"
+	"api-server/internal/constants"
+
+	"github.com/gin-gonic/gin"
 )
 
 func TestIsEmployeeSpecificRoute(t *testing.T) {
@@ -52,5 +64,71 @@ func TestIsEmployeeSpecificRoute(t *testing.T) {
 				t.Errorf("isEmployeeSpecificRoute(%q) = %v, want %v — %s", tt.path, got, tt.want, tt.desc)
 			}
 		})
+	}
+}
+
+// TestTimesheetModificationDenialMessages pins the 403 bodies of the quanly
+// timesheet-modification branch: a policy-denied route must answer "Insufficient
+// permissions", never "Cannot modify approved timesheet" — that message is
+// reserved for the immutability check on an already-approved entry. A pending
+// entry hit by a role without approve rights is a permission error.
+func TestTimesheetModificationDenialMessages(t *testing.T) {
+	_, here, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("could not resolve caller for config path")
+	}
+	repoRoot := filepath.Join(filepath.Dir(here), "..", "..", "..", "..")
+	svc, err := authservice.NewAuthorizationService(
+		filepath.Join(repoRoot, "configs", "casbin_model.conf"),
+		filepath.Join(repoRoot, "configs", "casbin_policy.csv"),
+		nil,
+		slog.New(slog.NewTextHandler(io.Discard, nil)),
+	)
+	if err != nil {
+		t.Fatalf("NewAuthorizationService: %v", err)
+	}
+
+	newRouter := func(role string) *gin.Engine {
+		gin.SetMode(gin.TestMode)
+		r := gin.New()
+		r.Use(func(c *gin.Context) {
+			c.Set(constants.CtxUserID, uint(1))
+			c.Set(constants.CtxUserRole, role)
+			c.Next()
+		})
+		r.Use(NewAuthorizationMiddleware(svc, nil, nil).Authorize())
+		r.Any("/*path", func(c *gin.Context) { c.Status(http.StatusOK) })
+		return r
+	}
+
+	denied := []struct {
+		role   string
+		method string
+		path   string
+	}{
+		{"quanly", http.MethodPut, "/api/v1/timesheets/5/approve"},
+		{"quanly", http.MethodPut, "/api/v1/timesheets/5/reject"},
+		{"ketoan", http.MethodPut, "/api/v1/timesheets/5/approve"},
+		{"ketoan", http.MethodPost, "/api/v1/timesheets/bulk-approve"},
+	}
+	for _, tc := range denied {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(tc.method, tc.path, nil)
+		newRouter(tc.role).ServeHTTP(w, req)
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("%s %s %s = %d, want 403", tc.role, tc.method, tc.path, w.Code)
+		}
+		if !strings.Contains(w.Body.String(), "Insufficient permissions") {
+			t.Errorf("%s %s %s body = %s, want 'Insufficient permissions' — a policy deny must not claim the entry is already approved",
+				tc.role, tc.method, tc.path, w.Body.String())
+		}
+	}
+
+	// Allowed routes pass through the same branch untouched.
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/timesheets/5", nil)
+	newRouter("quanly").ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Errorf("quanly GET /api/v1/timesheets/5 = %d, want 200", w.Code)
 	}
 }

@@ -263,7 +263,7 @@ export const MODAL_PERMISSIONS: Record<string, ModalPermission> = {
     modalId: 'timesheet_entry',
     action: 'create',
     subject: 'Timesheet',
-    roles: ['admin', 'quanly']
+    roles: ['admin', 'quanly', 'giamdoc']
   },
   timesheet_bulk_transfer: {
     modalId: 'timesheet_bulk_transfer',
