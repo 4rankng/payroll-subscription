@@ -22,6 +22,24 @@ export function TimesheetMobileList() {
     return sortGroupedTimesheets(grouped);
   }, [state.timesheets]);
 
+  // PAYSUB-93: one section per consecutive run of same-date groups (the list
+  // sorts date-first, so a run is a whole day). The sticky date header lives on
+  // the section, its containing block, so it stays pinned for every card of
+  // that day — a header wrapped with a single card can only stick ~100px and
+  // then drifts, leaving long day groups with no visible date.
+  const daySections = useMemo(() => {
+    const sections: Array<{ date: string; groups: typeof groupedTimesheets }> = [];
+    for (const group of groupedTimesheets) {
+      const last = sections[sections.length - 1];
+      if (last && last.date === group.date) {
+        last.groups.push(group);
+      } else {
+        sections.push({ date: group.date, groups: [group] });
+      }
+    }
+    return sections;
+  }, [groupedTimesheets]);
+
   const handleEntryClick = (timesheet: Timesheet) => {
     setSelectedTimesheet(timesheet);
     setIsEntryModalOpen(true);
@@ -80,129 +98,136 @@ export function TimesheetMobileList() {
   return (
     <>
       <div className="space-y-2.5">
-        {groupedTimesheets.map((group, idx) => {
-          const groupKey = `${group.employeeId}_${group.date}`;
-          const isExpanded = expandedGroups.has(groupKey);
-          const projectNames = [...new Set(group.entries.map(e => e.projectName))];
-          const projectDisplay = projectNames.length > 1
-            ? `${projectNames[0]} +${formatInt(projectNames.length - 1)}`
-            : projectNames[0];
-
-          const dominantStatus = group.entries.map(e => e.status).includes('pending_approval')
-            ? 'pending_approval'
-            : group.entries.map(e => e.status).includes('approved')
-              ? 'approved'
-              : group.entries[0]?.status;
-          const dominantPayment = group.entries.map(e => e.payment_status).includes('paid') ? 'paid' : group.entries[0]?.payment_status;
-
-          const accentColor: AccentColor = dominantStatus === 'rejected'
-            ? 'red'
-            : dominantStatus === 'pending_approval'
-              ? 'amber'
-              : dominantStatus === 'approved'
-                ? 'green'
-                : 'gray';
-
-          // PAYSUB-93: day boundaries live in sticky section headers, not
-          // repeated inside every card.
-          const showDateHeader = idx === 0 || groupedTimesheets[idx - 1].date !== group.date;
-          const weekdayLabel = getVietnameseWeekdayInfo(group.date)?.label;
-          const dateHeader = [weekdayLabel, formatDate(group.date, 'default')].filter(Boolean).join(', ');
+        {daySections.map((section, sectionIdx) => {
+          const weekdayLabel = getVietnameseWeekdayInfo(section.date)?.label;
+          const dateHeader = [weekdayLabel, formatDate(section.date, 'default')].filter(Boolean).join(', ');
 
           return (
-            <div key={groupKey}>
-              {showDateHeader && (
-                <div className="sticky top-0 z-10 mb-2 flex items-center gap-2 bg-muted/40 py-1.5">
+            <section key={`${section.date}-${sectionIdx}`}>
+              {/* Opaque underlay (bg-background) beneath the tinted header so
+                  card content scrolling under the sticky header cannot bleed
+                  through — same contract as the other solid sticky surfaces. */}
+              <div className="sticky top-0 z-10 mb-2 bg-background">
+                <div className="flex items-center gap-2 bg-muted/40 py-1.5">
                   <span className="whitespace-nowrap text-[11px] font-semibold text-foreground">{dateHeader}</span>
                   <span className="h-px flex-1 bg-border/70" />
                 </div>
-              )}
-              <AccentStripCard
-                accentColor={accentColor}
-              >
-              <div
-                className="px-4 pt-3.5 pb-3 cursor-pointer active:bg-muted/40 transition-colors touch-manipulation"
-                onClick={() => {
-                  if (group.entries.length === 1) handleEntryClick(group.entries[0]);
-                  else toggleGroup(groupKey);
-                }}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    if (group.entries.length === 1) handleEntryClick(group.entries[0]);
-                    else toggleGroup(groupKey);
-                  }
-                }}
-                aria-expanded={group.entries.length > 1 ? isExpanded : undefined}
-              >
-                <div className="flex items-start justify-between gap-2 mb-2.5">
-                  <div className="min-w-0 flex-1">
-                    {/* PAYSUB-61/PAYSUB-131: 12px dense value, names wrap
-                        instead of ellipsizing — a clipped employee name hides
-                        data (§5.7). */}
-                    <p className="text-xs font-semibold text-foreground leading-tight break-words">{group.employeeName}</p>
-                    {/* 11px meta line — the project keeps its ellipsis and
-                        exposes the full display string via title. */}
-                    <p className="text-[11px] text-muted-foreground mt-0.5 truncate flex items-center gap-1">
-                      <Briefcase className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span className="truncate" title={projectDisplay}>{projectDisplay}</span>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
-                    {getMergedStatusBadge(dominantStatus, dominantPayment)}
-                    {group.entries.length > 1 ? (
-                      <ChevronDown className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform', isExpanded && 'rotate-180')} />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 text-xs">
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span className="font-medium text-muted-foreground tabular-nums">{formatHours(group.totalHours)}</span>
-                  </div>
-                  {/* PAYSUB-96: money is the primary anchor — right-aligned,
-                      bold, tabular. */}
-                  <div className="ml-auto flex items-center gap-1.5">
-                    <Banknote className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span className="font-semibold text-foreground tabular-nums">{formatCurrency(group.totalAmount)}</span>
-                  </div>
-                </div>
               </div>
+              <div className="space-y-2.5">
+                {section.groups.map((group) => {
+                  const groupKey = `${group.employeeId}_${group.date}`;
+                  const isExpanded = expandedGroups.has(groupKey);
+                  const projectNames = [...new Set(group.entries.map(e => e.projectName))];
+                  const projectDisplay = projectNames.length > 1
+                    ? `${projectNames[0]} +${formatInt(projectNames.length - 1)}`
+                    : projectNames[0];
 
-              {group.entries.length > 1 && isExpanded && (
-                <div className="border-t border-border/60 divide-y divide-border/40 bg-muted/[0.03]">
-                  {group.entries.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer active:bg-muted/40 touch-manipulation"
-                      onClick={() => handleEntryClick(entry)}
+                  const dominantStatus = group.entries.map(e => e.status).includes('pending_approval')
+                    ? 'pending_approval'
+                    : group.entries.map(e => e.status).includes('approved')
+                      ? 'approved'
+                      : group.entries[0]?.status;
+                  const dominantPayment = group.entries.map(e => e.payment_status).includes('paid') ? 'paid' : group.entries[0]?.payment_status;
+
+                  const accentColor: AccentColor = dominantStatus === 'rejected'
+                    ? 'red'
+                    : dominantStatus === 'pending_approval'
+                      ? 'amber'
+                      : dominantStatus === 'approved'
+                        ? 'green'
+                        : 'gray';
+
+                  return (
+                    <AccentStripCard
+                      key={groupKey}
+                      accentColor={accentColor}
                     >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-medium text-foreground truncate" title={entry.projectName}>{entry.projectName}</p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <p className="text-[11px] text-muted-foreground">{getPaytypeText(entry.paytype)}</p>
+                    <div
+                      className="px-4 pt-3.5 pb-3 cursor-pointer active:bg-muted/40 transition-colors touch-manipulation"
+                      onClick={() => {
+                        if (group.entries.length === 1) handleEntryClick(group.entries[0]);
+                        else toggleGroup(groupKey);
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          if (group.entries.length === 1) handleEntryClick(group.entries[0]);
+                          else toggleGroup(groupKey);
+                        }
+                      }}
+                      aria-expanded={group.entries.length > 1 ? isExpanded : undefined}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2.5">
+                        <div className="min-w-0 flex-1">
+                          {/* PAYSUB-61/PAYSUB-131: 12px dense value, names wrap
+                              instead of ellipsizing — a clipped employee name hides
+                              data (§5.7). */}
+                          <p className="text-xs font-semibold text-foreground leading-tight break-words">{group.employeeName}</p>
+                          {/* 11px meta line — the project keeps its ellipsis and
+                              exposes the full display string via title. */}
+                          <p className="text-[11px] text-muted-foreground mt-0.5 truncate flex items-center gap-1">
+                            <Briefcase className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate" title={projectDisplay}>{projectDisplay}</span>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
+                          {getMergedStatusBadge(dominantStatus, dominantPayment)}
+                          {group.entries.length > 1 ? (
+                            <ChevronDown className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform', isExpanded && 'rotate-180')} />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                          )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="text-right">
-                          <p className="text-xs font-semibold text-foreground tabular-nums">{formatHours(entry.hours_worked)}</p>
-                          <p className="text-xs text-muted-foreground tabular-nums">{formatCurrency(entry.amount)}</p>
+
+                      <div className="flex items-center gap-4 text-xs">
+                        <div className="flex items-center gap-1.5">
+                          <Clock className="h-3 w-3 text-muted-foreground shrink-0" />
+                          <span className="font-medium text-muted-foreground tabular-nums">{formatHours(group.totalHours)}</span>
                         </div>
-                        {getMergedStatusBadge(entry.status, entry.payment_status)}
-                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        {/* PAYSUB-96: money is the primary anchor — right-aligned,
+                            bold, tabular. */}
+                        <div className="ml-auto flex items-center gap-1.5">
+                          <Banknote className="h-3 w-3 text-muted-foreground shrink-0" />
+                          <span className="font-semibold text-foreground tabular-nums">{formatCurrency(group.totalAmount)}</span>
+                        </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
 
-            </AccentStripCard>
-            </div>
+                    {group.entries.length > 1 && isExpanded && (
+                      <div className="border-t border-border/60 divide-y divide-border/40 bg-muted/[0.03]">
+                        {group.entries.map((entry) => (
+                          <div
+                            key={entry.id}
+                            className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer active:bg-muted/40 touch-manipulation"
+                            onClick={() => handleEntryClick(entry)}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[11px] font-medium text-foreground truncate" title={entry.projectName}>{entry.projectName}</p>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <p className="text-[11px] text-muted-foreground">{getPaytypeText(entry.paytype)}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <div className="text-right">
+                                <p className="text-xs font-semibold text-foreground tabular-nums">{formatHours(entry.hours_worked)}</p>
+                                <p className="text-xs text-muted-foreground tabular-nums">{formatCurrency(entry.amount)}</p>
+                              </div>
+                              {getMergedStatusBadge(entry.status, entry.payment_status)}
+                              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                  </AccentStripCard>
+                  );
+                })}
+              </div>
+            </section>
           );
         })}
       </div>

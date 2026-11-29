@@ -74,3 +74,50 @@ describe("TimesheetMobileList dense rows", () => {
     expect(screen.getByText("Dự án Beta")).toBeInTheDocument();
   });
 });
+
+describe("TimesheetMobileList sticky day sections", () => {
+  it("keeps every card of a day inside the sticky date header's containing block", () => {
+    const entrySameDay = {
+      ...entryA,
+      id: 3,
+      employee_id: 8,
+      employeeName: "Trần Thị Bình",
+    } as unknown as Timesheet;
+    const entryNextDay = {
+      ...entryA,
+      id: 4,
+      employee_id: 9,
+      employeeName: "Lê Văn Cường",
+      date: "2026-11-27",
+    } as unknown as Timesheet;
+
+    mocks.useTimesheetContext.mockReturnValue({
+      state: {
+        timesheets: [entryA, entrySameDay, entryNextDay],
+        isLoading: false,
+        pagination: null,
+      },
+      actions: { canDelete: false },
+    });
+
+    const { container } = render(<TimesheetMobileList />);
+
+    // Two date runs (the list sorts date-first) -> two day sections.
+    const sections = container.querySelectorAll("section");
+    expect(sections).toHaveLength(2);
+
+    // The sticky header belongs to the day section, not to a single card, so it
+    // can stay pinned while any of the day's cards scroll under it.
+    const [laterDay, earlierDay] = sections;
+    const stickyHeader = laterDay.querySelector(".sticky");
+    expect(stickyHeader).not.toBeNull();
+    expect(stickyHeader).toHaveClass("top-0");
+    expect(stickyHeader!.textContent).toBeTruthy();
+
+    expect(laterDay).toContainElement(screen.getByText("Nguyễn Văn An"));
+    expect(laterDay).toContainElement(screen.getByText("Trần Thị Bình"));
+    expect(laterDay).not.toContainElement(screen.getByText("Lê Văn Cường"));
+    expect(earlierDay).toContainElement(screen.getByText("Lê Văn Cường"));
+    expect(earlierDay.querySelectorAll(".sticky")).toHaveLength(1);
+  });
+});
