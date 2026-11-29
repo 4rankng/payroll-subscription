@@ -169,24 +169,32 @@ func runRoleEnforcementTests(client *APIClient, data *TestData, reporter *Report
 		reporter.Skip(flowRoleEnforcement, "RBAC: ketoan whole-company data scope", fmt.Sprintf("login ketoan: %v", err))
 	} else {
 		reporter.RunTest(flowRoleEnforcement, "RBAC: ketoan reads ALL projects + ALL employees (same totals as admin)", func() error {
-			type listEnvelope struct {
-				Data       []any      `json:"data"`
-				Pagination Pagination `json:"pagination"`
-			}
+			// GetInto decodes the unwrapped `data` field, but pagination lives
+			// on the response envelope — compare totals via Get.
 			for _, path := range []string{
 				"/api/v1/projects?page=1&pageSize=100",
 				"/api/v1/employees?page=1&pageSize=100",
 			} {
-				var adm, ktn listEnvelope
-				if _, err := admin.GetInto(path, &adm); err != nil {
+				admResp, admStatus, err := admin.Get(path)
+				if err != nil {
 					return fmt.Errorf("admin GET %s: %w", path, err)
 				}
-				if _, err := scopeClient.GetInto(path, &ktn); err != nil {
+				if admStatus >= 400 || admResp.Status == "error" {
+					return fmt.Errorf("admin GET %s: HTTP %d %s", path, admStatus, admResp.Message)
+				}
+				ktnResp, ktnStatus, err := scopeClient.Get(path)
+				if err != nil {
 					return fmt.Errorf("ketoan GET %s: %w", path, err)
 				}
-				if ktn.Pagination.TotalRecords != adm.Pagination.TotalRecords {
+				if ktnStatus >= 400 || ktnResp.Status == "error" {
+					return fmt.Errorf("ketoan GET %s: HTTP %d %s", path, ktnStatus, ktnResp.Message)
+				}
+				if admResp.Pagination == nil || ktnResp.Pagination == nil {
+					return fmt.Errorf("missing pagination on %s", path)
+				}
+				if ktnResp.Pagination.TotalRecords != admResp.Pagination.TotalRecords {
 					return fmt.Errorf("ketoan %s totalRecords=%d but admin=%d (want identical whole-company scope)",
-						path, ktn.Pagination.TotalRecords, adm.Pagination.TotalRecords)
+						path, ktnResp.Pagination.TotalRecords, admResp.Pagination.TotalRecords)
 				}
 			}
 			return nil

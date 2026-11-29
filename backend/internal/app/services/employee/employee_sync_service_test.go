@@ -199,6 +199,11 @@ func (m *MockEmployeeRepository) GetByMobile(ctx context.Context, mobile string)
 	return args.Get(0).(*domain.Employee), args.Error(1)
 }
 
+func (m *MockEmployeeRepository) GetByBankAccountNumber(ctx context.Context, accountNumber string) (*domain.Employee, error) {
+	args := m.Called(ctx, accountNumber)
+	return args.Get(0).(*domain.Employee), args.Error(1)
+}
+
 func (m *MockEmployeeRepository) ListByMobile(ctx context.Context, mobile string) ([]*domain.Employee, error) {
 	args := m.Called(ctx, mobile)
 	return args.Get(0).([]*domain.Employee), args.Error(1)
