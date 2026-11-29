@@ -49,17 +49,26 @@ export const partnerNavItems = (role?: string): PartnerNavItem[] =>
 /** Visible bottom-nav tabs per PAYSUB-57; the rest overflows into "Thêm". */
 export const MOBILE_TAB_BUDGET = 4;
 
+/** The four pages every staff role shares — the visible mobile tabs
+ * (PAYSUB-69/74): role extras overflow into the "Thêm" sheet regardless of
+ * sidebar order so each 9px label keeps a wide-enough slot down to 320px. */
+const MOBILE_TAB_PATHS = ['/dashboard', '/projects', '/employees', '/timesheet'];
+
 /**
- * Mobile bottom-nav split (PAYSUB-57): the first MOBILE_TAB_BUDGET items of a
- * role's nav are the visible tabs; everything after overflows into the "Thêm"
- * sheet so every slot stays wide enough for its 9px label down to 320px.
+ * Mobile bottom-nav split (PAYSUB-57): shared pages lead the visible tabs,
+ * everything else overflows into the "Thêm" sheet. Desktop sidebar order is
+ * untouched.
  */
 export const partnerNavBuckets = (
   role?: string
 ): { tabs: PartnerNavItem[]; overflow: PartnerNavItem[] } => {
   const items = partnerNavItems(role);
+  const ordered = [
+    ...items.filter((item) => MOBILE_TAB_PATHS.includes(item.path)),
+    ...items.filter((item) => !MOBILE_TAB_PATHS.includes(item.path)),
+  ];
   return {
-    tabs: items.slice(0, MOBILE_TAB_BUDGET),
-    overflow: items.slice(MOBILE_TAB_BUDGET),
+    tabs: ordered.slice(0, MOBILE_TAB_BUDGET),
+    overflow: ordered.slice(MOBILE_TAB_BUDGET),
   };
 };

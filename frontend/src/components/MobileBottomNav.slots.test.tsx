@@ -68,4 +68,29 @@ describe('MobileBottomNav slot budget', () => {
     expect(screen.getByText('Sổ cái')).toBeInTheDocument();
     expect(screen.getByText('Tài khoản')).toBeInTheDocument();
   });
+
+  it('keeps every giamdoc label whole: shared tabs + Thêm, Người dùng inside the sheet (PAYSUB-74)', () => {
+    const { groups, moreItems } = navFor('giamdoc');
+    render(
+      <MemoryRouter>
+        <MobileBottomNav groups={groups} moreItems={moreItems} />
+      </MemoryRouter>
+    );
+
+    // The bar: the four shared pages, full labels, nothing else.
+    for (const label of ['Tổng quan', 'Dự án', 'Nhân viên', 'Bảng công']) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: 'Thêm' })).toBeInTheDocument();
+    expect(screen.queryByText('Người dùng')).toBeNull();
+    expect(screen.queryByText('Lịch sử')).toBeNull();
+    expect(screen.queryByText('Sổ cái')).toBeNull();
+    expect(screen.queryByText('Tài khoản')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
+    expect(screen.getByText('Người dùng')).toBeInTheDocument();
+    expect(screen.getByText('Lịch sử trả lương')).toBeInTheDocument();
+    expect(screen.getByText('Sổ cái')).toBeInTheDocument();
+    expect(screen.getByText('Tài khoản')).toBeInTheDocument();
+  });
 });
