@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import {
   billingService,
   type SaokeRecipients,
+  type SaokeStatementSummary,
   type SendSaokeEmailParams,
 } from '@/services/api/billing.service';
 import { useBillingUploads, useEmployeePayCycles } from '@/hooks/api/useBilling';
-import { buildLedgerBatches, buildSaokeSummary, type LedgerBatch, type SaokeSummary } from '@/utils/saoke';
+import { buildLedgerBatches, type LedgerBatch } from '@/utils/saoke';
 import { showErrorNotification, showSuccessNotification } from '@/utils/error-handler';
 
 /**
@@ -18,6 +19,8 @@ export const saokeKeys = {
   all: ['saoke'] as const,
   recipients: ['saoke', 'recipients'] as const,
 };
+
+const isWorkMonth = (value: string): boolean => /^\d{4}-\d{2}$/.test(value);
 
 export const useSaokeRecipients = () =>
   useQuery({
@@ -39,7 +42,7 @@ export const useUpdateSaokeRecipients = () => {
 
 export const useExportSaoke = () =>
   useMutation({
-    mutationFn: (reportDate: string) => billingService.exportSaoke(reportDate),
+    mutationFn: (workMonth: string) => billingService.exportSaoke(workMonth),
     onSuccess: () => showSuccessNotification('Đã tải file sao kê'),
     onError: (error: Error) => showErrorNotification(error),
   });
@@ -51,17 +54,27 @@ export const useSendSaokeEmail = () =>
     onError: (error: Error) => showErrorNotification(error),
   });
 
+/**
+ * The per-project statement summary behind "Xem trước": each project's kỳ
+ * lương window and amount for one work month. Pass `enabled=false` to hold
+ * the fetch until the preview is requested.
+ */
+export const useSaokeSummary = (workMonth: string, enabled = true): UseQueryResult<SaokeStatementSummary> =>
+  useQuery({
+    queryKey: [...saokeKeys.all, 'summary', workMonth],
+    queryFn: () => billingService.getSaokeSummary(workMonth),
+    enabled: enabled && isWorkMonth(workMonth),
+  });
+
 export interface LedgerBatchesResult {
   batches: LedgerBatch[];
-  summary: SaokeSummary;
   isLoading: boolean;
   isError: boolean;
 }
 
 /**
  * The Sổ cái batch list: transfer uploads for one work month, each carrying
- * the settled amount summed from its per-employee paid rows, plus the compact
- * summary the sao kê dialogs preview.
+ * the settled amount summed from its per-employee paid rows.
  */
 export const useLedgerBatches = (workMonth: string): LedgerBatchesResult => {
   const uploadsQuery = useBillingUploads(workMonth);
@@ -71,11 +84,9 @@ export const useLedgerBatches = (workMonth: string): LedgerBatchesResult => {
     () => buildLedgerBatches(uploadsQuery.data ?? [], payCyclesQuery.data?.rows ?? []),
     [uploadsQuery.data, payCyclesQuery.data],
   );
-  const summary = useMemo(() => buildSaokeSummary(workMonth, batches), [workMonth, batches]);
 
   return {
     batches,
-    summary,
     isLoading: uploadsQuery.isLoading || payCyclesQuery.isLoading,
     isError: uploadsQuery.isError || payCyclesQuery.isError,
   };

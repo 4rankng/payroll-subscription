@@ -10,36 +10,33 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useExportSaoke } from '@/hooks/api/useSaoke';
-import type { SaokeSummary } from '@/utils/saoke';
+import { useExportSaoke, useSaokeSummary } from '@/hooks/api/useSaoke';
 import { SaokePreviewPanel } from '@/components/dialogs/SaokePreviewPanel';
 
 interface PayrollReportExportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Ledger figures previewed by "Xem trước". */
-  summary: SaokeSummary;
 }
 
+const currentWorkMonth = (): string => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
+
 /**
- * Xuất sao kê: pick the report date (Ngày báo cáo), preview the ledger
- * summary, then download the Excel workbook.
+ * Xuất sao kê: pick the kỳ lương month, preview the per-project statement
+ * summary, then download the Excel workbook. Each project contributes the
+ * paid timesheets inside its own configured kỳ lương window.
  */
-export function PayrollReportExportDialog({
-  open,
-  onOpenChange,
-  summary,
-}: PayrollReportExportDialogProps) {
-  const [reportDate, setReportDate] = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  });
+export function PayrollReportExportDialog({ open, onOpenChange }: PayrollReportExportDialogProps) {
+  const [workMonth, setWorkMonth] = useState(currentWorkMonth);
   const [showPreview, setShowPreview] = useState(false);
   const exportSaoke = useExportSaoke();
+  const summaryQuery = useSaokeSummary(workMonth, showPreview && open);
 
   const handleExport = async () => {
     try {
-      await exportSaoke.mutateAsync(reportDate);
+      await exportSaoke.mutateAsync(workMonth);
       onOpenChange(false);
     } catch {
       // Error notification is owned by the hook; keep the dialog open to retry.
@@ -54,34 +51,41 @@ export function PayrollReportExportDialog({
             Xuất sao kê
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Chọn ngày báo cáo và tải file sao kê Excel.
+            Chọn kỳ lương và tải file sao kê Excel. Cửa sổ kỳ theo cấu hình từng dự án.
           </DialogDescription>
         </div>
 
-        <div className="space-y-4 p-5">
-          <div>
+        <div>
+          <div className="flex items-center gap-3 px-5 py-4">
             <Label
-              htmlFor="saoke-export-report-date"
-              className="mb-1.5 block text-xs font-medium text-muted-foreground"
+              htmlFor="saoke-export-work-month"
+              className="text-xs font-medium text-muted-foreground"
             >
-              Ngày báo cáo
+              Kỳ lương
             </Label>
             <Input
-              id="saoke-export-report-date"
-              type="date"
-              value={reportDate}
+              id="saoke-export-work-month"
+              type="month"
+              value={workMonth}
               onChange={(event) => {
-                setReportDate(event.target.value);
+                setWorkMonth(event.target.value);
                 setShowPreview(false);
               }}
-              className="h-9 w-48 tabular-nums"
+              className="h-9 w-40 tabular-nums"
             />
           </div>
 
-          {showPreview && <SaokePreviewPanel summary={summary} reportDate={reportDate} />}
+          {showPreview && (
+            <div className="px-5 pb-4">
+              <SaokePreviewPanel
+                summary={summaryQuery.data}
+                isLoading={summaryQuery.isPending}
+              />
+            </div>
+          )}
         </div>
 
-        <DialogFooter className="justify-between border-t bg-muted/30 px-5 py-3.5">
+        <DialogFooter className="justify-between border-t bg-muted/30 px-5 py-3">
           <Button
             type="button"
             variant="ghost"
@@ -97,7 +101,7 @@ export function PayrollReportExportDialog({
             <Button
               type="button"
               onClick={handleExport}
-              disabled={exportSaoke.isPending || reportDate.length === 0}
+              disabled={exportSaoke.isPending || workMonth.length === 0}
             >
               {exportSaoke.isPending ? 'Đang xuất...' : 'Xuất Excel'}
             </Button>

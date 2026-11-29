@@ -343,19 +343,39 @@ func runProjectCRUDTests(client *APIClient, data *TestData, reporter *Reporter, 
 	}
 
 	
-	reporter.RunTest(flowProject, "D8: no salary-period keys on the project wire format", func() error {
-		// The fixed 4-Kỳ calendar (D8) removed the per-project salary period
-		// overrides; the project payload must not carry any salary_period key.
-		rows, _, err := rawRows(admin, fmt.Sprintf("/api/v1/projects?pageSize=5"))
-		if err != nil {
-			return fmt.Errorf("list projects: %w", err)
+	reporter.RunTest(flowProject, "Salary-period keys round-trip on the project wire format", func() error {
+		// The per-project kỳ lương window (PAYSUB-103) reinstates the
+		// salary_period keys: the create payload sets them, GET/create
+		// responses carry them back, JSON null clears the stored value.
+		from, to := 21, 20
+		createBody := map[string]any{
+			"name":               prefix + " Salary Period",
+			"client_name":        prefix + " Client",
+			"salary_period_from": from,
+			"salary_period_to":   to,
 		}
-		for i, row := range rows {
-			for key := range row {
-				if key == "salary_period_from" || key == "salary_period_to" {
-					return fmt.Errorf("row %d carries stale key %q — salary periods are removed (D8)", i, key)
-				}
-			}
+		var created ProjectResponse
+		if _, err := admin.PostInto("/api/v1/projects", createBody, &created); err != nil {
+			return fmt.Errorf("create project with salary period: %w", err)
+		}
+		defer func() {
+			_, _, _ = admin.Delete(fmt.Sprintf("/api/v1/projects/%d", created.ID))
+		}()
+
+		if created.SalaryPeriodFrom == nil || *created.SalaryPeriodFrom != from {
+			return fmt.Errorf("create response salary_period_from = %v, want %d", created.SalaryPeriodFrom, from)
+		}
+		if created.SalaryPeriodTo == nil || *created.SalaryPeriodTo != to {
+			return fmt.Errorf("create response salary_period_to = %v, want %d", created.SalaryPeriodTo, to)
+		}
+
+		var updated ProjectResponse
+		clearBody := map[string]any{"salary_period_from": nil, "salary_period_to": nil}
+		if _, err := admin.PutInto(fmt.Sprintf("/api/v1/projects/%d", created.ID), clearBody, &updated); err != nil {
+			return fmt.Errorf("clear salary period: %w", err)
+		}
+		if updated.SalaryPeriodFrom != nil || updated.SalaryPeriodTo != nil {
+			return fmt.Errorf("cleared response = %v/%v, want null/null", updated.SalaryPeriodFrom, updated.SalaryPeriodTo)
 		}
 		return nil
 	})

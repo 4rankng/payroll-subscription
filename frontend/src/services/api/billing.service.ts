@@ -31,6 +31,7 @@ const ENDPOINTS = {
   generateReport: '/billing/reports/generate',
   saokeRecipients: '/billing/saoke/recipients',
   saokeExport: '/billing/saoke/export',
+  saokeSummary: '/billing/saoke/summary',
   saokeSendEmail: '/billing/saoke/email',
 } as const;
 
@@ -122,9 +123,29 @@ export interface SaokeRecipients {
 }
 
 export interface SendSaokeEmailParams {
-  report_date: string; // YYYY-MM-DD
+  work_month: string; // YYYY-MM — kỳ lương month
   to: string[];
   cc?: string[];
+}
+
+/** One project's row of the sao kê statement summary. */
+export interface SaokeSummaryGroup {
+  project_id: number;
+  project_name: string;
+  /** dd/mm/yyyy, inclusive. */
+  window_from: string;
+  /** dd/mm/yyyy, inclusive. */
+  window_to: string;
+  employee_count: number;
+  amount: number;
+}
+
+/** Per-project statement figures behind "Xem trước" (GET /billing/saoke/summary). */
+export interface SaokeStatementSummary {
+  work_month: string;
+  groups: SaokeSummaryGroup[];
+  total: number;
+  row_count: number;
 }
 
 export interface SendSaokeEmailResult {
@@ -231,21 +252,28 @@ class BillingService {
     };
   }
 
-  /** Download the sao kê Excel workbook for one report date. */
-  async exportSaoke(date: string): Promise<void> {
-    const qs = new URLSearchParams({ report_date: date });
-    await apiClient.download(`${ENDPOINTS.saokeExport}?${qs}`, `saoke_${date}.xlsx`);
+  /** Download the sao kê Excel workbook for one kỳ lương month. */
+  async exportSaoke(workMonth: string): Promise<void> {
+    const qs = new URLSearchParams({ work_month: workMonth });
+    await apiClient.download(`${ENDPOINTS.saokeExport}?${qs}`, `sao_ke_tt_${workMonth}.xlsx`);
+  }
+
+  /** Per-project sao kê summary for one kỳ lương month (Xem trước). */
+  async getSaokeSummary(workMonth: string): Promise<SaokeStatementSummary> {
+    const qs = new URLSearchParams({ work_month: workMonth });
+    const response = await apiClient.get<SaokeStatementSummary>(`${ENDPOINTS.saokeSummary}?${qs}`);
+    return response.data ?? { work_month: workMonth, groups: [], total: 0, row_count: 0 };
   }
 
   /**
-   * Send the sao kê email for one report date to the given To/CC lists.
+   * Send the sao kê email for one kỳ lương month to the given To/CC lists.
    * The API body keys are `recipients`/`cc` — mapped from the frontend `to`.
    */
   async sendSaokeEmail(params: SendSaokeEmailParams): Promise<SendSaokeEmailResult> {
     const response = await apiClient.post<SendSaokeEmailResult>(
       ENDPOINTS.saokeSendEmail,
       {
-        report_date: params.report_date,
+        work_month: params.work_month,
         recipients: params.to,
         cc: params.cc ?? [],
       },

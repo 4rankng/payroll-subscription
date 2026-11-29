@@ -59,12 +59,14 @@ type UserResponse struct {
 // --- Projects ---
 
 type ProjectResponse struct {
-	ID                         uint   `json:"id"`
-	ClientName                 string `json:"client_name"`
-	Name                       string `json:"name"`
-	Code                       string `json:"code"`
 	Status                     string `json:"status"`
-	EmployeeCount              int    `json:"employee_count"`
+	ID               uint   `json:"id"`
+	ClientName       string `json:"client_name"`
+	Name             string `json:"name"`
+	Code             string `json:"code"`
+	SalaryPeriodFrom *int   `json:"salary_period_from"`
+	SalaryPeriodTo   *int   `json:"salary_period_to"`
+	EmployeeCount    int    `json:"employee_count"`
 }
 
 type ListProjectsResponse struct {

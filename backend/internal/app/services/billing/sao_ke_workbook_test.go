@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/xuri/excelize/v2"
 )
@@ -24,18 +23,10 @@ func saoKeTestData() *SaoKeData {
 		{TimesheetID: 13, EmployeeID: 1, EmployeeName: "Nguyễn Văn An", CCCD: "031301008158", ProjectID: 7, ProjectName: "Dự án Alpha", Amount: 225000, PaymentDate: "31/10/2026"},
 		{TimesheetID: 14, EmployeeID: 2, EmployeeName: "Trần Thị Bình", CCCD: "001171012172", ProjectID: 7, ProjectName: "Dự án Alpha", Amount: 300000},
 	}
-	cycle := SaoKeCycle{
-		Ky:        4,
-		WorkMonth: "2026-10",
-		PayDate:   time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC),
-		From:      time.Date(2026, 10, 21, 0, 0, 0, 0, time.UTC),
-		To:        time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC),
-	}
 	return &SaoKeData{
-		Cycle:      cycle,
-		ReportDate: time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC),
-		Rows:       rows,
-		Groups: []SaoKeProjectGroup{{ProjectID: 7, ProjectName: "Dự án Alpha", EmployeeCount: 2, Total: 1050000, Rows: rows, Payments: aggregateSaoKePayments(rows), TimesheetRows: []SaoKeTimesheetRow{
+		WorkMonth: "2026-10",
+		Rows:      rows,
+		Groups: []SaoKeProjectGroup{{ProjectID: 7, ProjectName: "Dự án Alpha", WindowFrom: "01/10/2026", WindowTo: "31/10/2026", EmployeeCount: 2, Total: 1050000, Rows: rows, Payments: aggregateSaoKePayments(rows), TimesheetRows: []SaoKeTimesheetRow{
 			{TimesheetID: 11, EmployeeName: "Nguyễn Văn An", WorkDate: "20/10/2026", Position: "phổ thông", DayType: "ngày thường", Shift: "06:00-14:00", Hours: 8, Amount: 300000},
 			{TimesheetID: 12, EmployeeName: "Nguyễn Văn An", WorkDate: "25/10/2026", Position: "phổ thông", DayType: "ngày nghỉ", Shift: "tăng ca", Hours: 4, Amount: 225000},
 			{TimesheetID: 13, EmployeeName: "Nguyễn Văn An", WorkDate: "26/10/2026", Position: "phổ thông", DayType: "ngày thường", Shift: "tăng ca", Hours: 4, Amount: 225000},
@@ -94,7 +85,7 @@ func TestSaoKeWorkbookSheetsAndFilename(t *testing.T) {
 	if err != nil {
 		t.Fatalf("renderSaoKeWorkbook: %v", err)
 	}
-	if filename != "sao_ke_tt_28-11-2026.xlsx" {
+	if filename != "sao_ke_tt_10-2026.xlsx" {
 		t.Fatalf("filename = %q", filename)
 	}
 	f, err := excelize.OpenReader(bytes.NewReader(raw))
@@ -148,15 +139,15 @@ func TestSaoKeWorkbookSummarySheet(t *testing.T) {
 	if got := saoKeCell(t, f, sheet, "A1", true); got != "CHI TIẾT GIAO DỊCH" {
 		t.Fatalf("A1 = %q", got)
 	}
-	for cell, want := range map[string]string{"A3": "STT", "B3": "Kỳ lương tháng", "C3": "Dự án", "D3": "Số tiền"} {
+	for cell, want := range map[string]string{"A3": "STT", "B3": "Kỳ lương từ", "C3": "Đến", "D3": "Dự án", "E3": "Số tiền"} {
 		if got := saoKeCell(t, f, sheet, cell, true); got != want {
 			t.Fatalf("%s = %q, want %q", cell, got, want)
 		}
 	}
 
-	// one row per transaction (never per project), Kỳ lương tháng repeating
-	// the platform Kỳ work window — not the payment window or month cycle
-	kyLabel := "Kỳ 4 (22/10/2026 – 31/10/2026)"
+	// one row per transaction (never per project), Kỳ lương từ/Đến repeating
+	// the row's project kỳ lương window
+	windowFrom, windowTo := "01/10/2026", "31/10/2026"
 	wantRows := []struct{ stt, project, amount string }{
 		{"1", "Dự án Alpha", "300,000 ₫"},
 		{"2", "Dự án Alpha", "225,000 ₫"},
@@ -167,11 +158,12 @@ func TestSaoKeWorkbookSummarySheet(t *testing.T) {
 		r := strconv.Itoa(4 + i)
 		for cell, got := range map[string]string{
 			"A" + r: w.stt,
-			"B" + r: kyLabel,
-			"C" + r: w.project,
-			"D" + r: w.amount,
+			"B" + r: windowFrom,
+			"C" + r: windowTo,
+			"D" + r: w.project,
+			"E" + r: w.amount,
 		} {
-			if cell[0] == 'D' {
+			if cell[0] == 'E' {
 				if v := saoKeCell(t, f, sheet, cell, false); v != got {
 					t.Fatalf("%s = %q, want %q", cell, v, got)
 				}
@@ -184,20 +176,21 @@ func TestSaoKeWorkbookSummarySheet(t *testing.T) {
 	}
 
 	// TỔNG CỘNG closes the table with the statement total — and nothing after
-	if got := saoKeCell(t, f, sheet, "C8", true); got != "TỔNG CỘNG" {
-		t.Fatalf("C8 = %q", got)
+	if got := saoKeCell(t, f, sheet, "D8", true); got != "TỔNG CỘNG" {
+		t.Fatalf("D8 = %q", got)
 	}
-	if got := saoKeCell(t, f, sheet, "D8", false); got != "1,050,000" {
-		t.Fatalf("D8 = %q, want statement total", got)
+	if got := saoKeCell(t, f, sheet, "E8", false); got != "1,050,000" {
+		t.Fatalf("E8 = %q, want statement total", got)
 	}
 	if got := saoKeCell(t, f, sheet, "A9", true); got != "" {
 		t.Fatalf("summary must end at the TỔNG CỘNG row, found A9 = %q", got)
 	}
 
 	saoKeWantWidth(t, f, sheet, "A", 8)
-	saoKeWantWidth(t, f, sheet, "B", 34) // 30-rune Kỳ window label + 4
-	saoKeWantWidth(t, f, sheet, "C", 15) // 11-rune project name + 4
-	saoKeWantWidth(t, f, sheet, "D", 15) // 11-rune total display + 4
+	saoKeWantWidth(t, f, sheet, "B", 15) // 11-rune "Kỳ lương từ" header + 4
+	saoKeWantWidth(t, f, sheet, "C", 14) // 10-rune window date + 4
+	saoKeWantWidth(t, f, sheet, "D", 15) // 11-rune project name + 4
+	saoKeWantWidth(t, f, sheet, "E", 15) // 11-rune total display + 4
 
 	panes, err := f.GetPanes(sheet)
 	if err != nil || !panes.Freeze || panes.YSplit != 3 {
@@ -225,8 +218,8 @@ func TestSaoKeWorkbookProjectSheet(t *testing.T) {
 	if got := saoKeCell(t, f, sheet, "C2", true); got != "3" {
 		t.Fatalf("C2 = %q, want payment-row count", got)
 	}
-	if got := saoKeCell(t, f, sheet, "C3", true); got != "Kỳ 4 (22/10/2026 – 31/10/2026)" {
-		t.Fatalf("C3 = %q, want platform Kỳ window label", got)
+	if got := saoKeCell(t, f, sheet, "C3", true); got != "Kỳ lương 01/10/2026 – 31/10/2026" {
+		t.Fatalf("C3 = %q, want the project's kỳ lương window label", got)
 	}
 	if got := saoKeCell(t, f, sheet, "C4", false); got != "1,050,000 ₫" {
 		t.Fatalf("C4 = %q, want ₫ format applied", got)
@@ -292,7 +285,7 @@ func TestSaoKeWorkbookProjectSheet(t *testing.T) {
 
 	saoKeWantWidth(t, f, sheet, "A", 18) // "Tổng nhân viên" label (14) + 4
 	saoKeWantWidth(t, f, sheet, "B", 17) // 13-rune employee name + 4
-	saoKeWantWidth(t, f, sheet, "C", 34) // 30-rune Kỳ window label + 4
+	saoKeWantWidth(t, f, sheet, "C", 36) // 32-rune kỳ lương window label + 4
 	saoKeWantWidth(t, f, sheet, "E", 15) // 11-rune "ngày thường" + 4
 	saoKeWantWidth(t, f, sheet, "F", 15) // 11-rune shift label + 4
 	saoKeWantWidth(t, f, sheet, "H", 13) // 9-rune amount display + 4
@@ -424,11 +417,11 @@ func TestSaoKeWorkbookStyleContract(t *testing.T) {
 
 	// summary: header row, borders, ₫ format on the row amounts, bold title
 	saoKeAssertHeader(t, f, summary, "A3")
-	saoKeAssertHeader(t, f, summary, "D3")
-	saoKeAssertNumFmt(t, f, summary, "D4", saoKeMoneyVndFmt)
+	saoKeAssertHeader(t, f, summary, "E3")
+	saoKeAssertNumFmt(t, f, summary, "E4", saoKeMoneyVndFmt)
 	saoKeAssertBold(t, f, summary, "A1")
 	saoKeAssertBorder(t, f, summary, "A4")
-	saoKeAssertBorder(t, f, summary, "D4")
+	saoKeAssertBorder(t, f, summary, "E4")
 
 	// project: heading total bold ₫ in C4, header row 8, CCCD text, borders
 	saoKeAssertHeader(t, f, project, "A8")
@@ -451,7 +444,7 @@ func TestSaoKeWorkbookStyleContract(t *testing.T) {
 	for i, got := range refs {
 		refs[i] = strings.ReplaceAll(got, "$", "")
 	}
-	for _, want := range []string{"A3:D7", "A8:F11"} {
+	for _, want := range []string{"A3:E7", "A8:F11"} {
 		found := false
 		for _, got := range refs {
 			if got == want {

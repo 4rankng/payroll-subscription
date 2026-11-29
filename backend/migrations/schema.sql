@@ -93,6 +93,8 @@ CREATE TABLE `projects` (
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `off_days` tinyint unsigned NOT NULL DEFAULT '0' COMMENT '''Bitmask of weekly off days: bit0=Sun,bit1=Mon,...,bit6=Sat. Default 0 = no fixed off days''',
+  `salary_period_from` tinyint unsigned DEFAULT NULL COMMENT '''Kỳ lương start day-of-month 1-31; NULL = calendar month start''',
+  `salary_period_to` tinyint unsigned DEFAULT NULL COMMENT '''Kỳ lương end day-of-month 1-31; NULL = month end''',
   `owner_revoked_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_projects_code` (`code`),

@@ -25,6 +25,14 @@ type Project struct {
 	Description string `json:"description" gorm:"type:text;comment:'Rich text format supported'"`
 	OffDays     int    `json:"off_days" gorm:"column:off_days;type:tinyint unsigned;not null;default:0;comment:'Bitmask of weekly off days: bit0=Sun,bit1=Mon,...,bit6=Sat. Default 0 = no fixed off days'"` // bitmask
 
+	// Kỳ lương window of this project in day-of-month terms. Nil on either
+	// side = the calendar-month default (1st → last day). from > to crosses
+	// the month boundary: from falls in the previous month (21 → 20 reads as
+	// the 21st of the previous month through the 20th). The sao kê statement
+	// groups a project's paid timesheets inside this window per work month.
+	SalaryPeriodFrom *int `json:"salary_period_from" gorm:"column:salary_period_from;type:tinyint unsigned"`
+	SalaryPeriodTo   *int `json:"salary_period_to" gorm:"column:salary_period_to;type:tinyint unsigned"`
+
 	// Denormalised financial totals, scoped to this project's timesheets.
 	// They are derived data: no create/update request field writes them and
 	// they are recomputed — never mutated in place — by

@@ -34,7 +34,7 @@ const LedgerPageMobile = () => {
   const [exportOpen, setExportOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
 
-  const { batches, summary, isLoading, isError } = useLedgerBatches(workMonth);
+  const { batches, isLoading, isError } = useLedgerBatches(workMonth);
 
   return (
     <MobilePageShell>
@@ -130,8 +130,8 @@ const LedgerPageMobile = () => {
         </MobileSurface>
       </div>
 
-      <PayrollReportExportDialog open={exportOpen} onOpenChange={setExportOpen} summary={summary} />
-      <PayrollReportEmailDialog open={emailOpen} onOpenChange={setEmailOpen} summary={summary} />
+      <PayrollReportExportDialog open={exportOpen} onOpenChange={setExportOpen} />
+      <PayrollReportEmailDialog open={emailOpen} onOpenChange={setEmailOpen} />
     </MobilePageShell>
   );
 };

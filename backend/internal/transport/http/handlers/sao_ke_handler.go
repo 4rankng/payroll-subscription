@@ -28,20 +28,20 @@ func NewSaoKeHandler(saoke *billing.SaoKeService, audit *infrastructure.AuditSer
 	return &SaoKeHandler{saoke: saoke, audit: audit}
 }
 
-// Export streams the statement workbook for the Kỳ the report_date resolves
-// to (pay-date match first, otherwise the payment window containing it).
+// Export streams the statement workbook for one work month: every project's
+// paid timesheets inside its own kỳ lương window.
 func (h *SaoKeHandler) Export(c *gin.Context) {
-	reportDate, err := billing.ParseSaoKeReportDate(c.Query("report_date"))
+	workMonth, err := billing.ParseSaoKeWorkMonth(c.Query("work_month"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	data, workbook, filename, err := h.saoke.Export(c.Request.Context(), reportDate)
+	data, workbook, filename, err := h.saoke.Export(c.Request.Context(), workMonth)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	// The filename is ASCII (sao_ke_tt_<DD-MM-YYYY>.xlsx) so the plain
+	// The filename is ASCII (sao_ke_tt_<MM-YYYY>.xlsx) so the plain
 	// attachment form is always valid; escape defensively anyway.
 	disposition := fmt.Sprintf("attachment; filename=%s", filename)
 	if encoded := url.PathEscape(filename); encoded != filename {
@@ -50,6 +50,58 @@ func (h *SaoKeHandler) Export(c *gin.Context) {
 	c.Header("Content-Disposition", disposition)
 	h.auditExport(c, "sao_ke_export", len(data.Rows), filename)
 	c.Data(http.StatusOK, saoKeContentType, workbook)
+}
+
+// saokeSummaryGroup is one project's row of the statement summary.
+type saokeSummaryGroup struct {
+	ProjectID     uint   `json:"project_id"`
+	ProjectName   string `json:"project_name"`
+	WindowFrom    string `json:"window_from"`
+	WindowTo      string `json:"window_to"`
+	EmployeeCount int    `json:"employee_count"`
+	Amount        int64  `json:"amount"`
+}
+
+// saokeSummaryData is the GET /billing/saoke/summary payload: the per-project
+// statement figures the "Xem trước" panel renders, without building the
+// workbook.
+type saokeSummaryData struct {
+	WorkMonth string              `json:"work_month"`
+	Groups    []saokeSummaryGroup `json:"groups"`
+	Total     int64               `json:"total"`
+	RowCount  int                 `json:"row_count"`
+}
+
+// Summary returns the per-project statement summary for one work month —
+// each project's kỳ lương window, employee count and amount.
+func (h *SaoKeHandler) Summary(c *gin.Context) {
+	workMonth, err := billing.ParseSaoKeWorkMonth(c.Query("work_month"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	data, err := h.saoke.Collect(c.Request.Context(), workMonth)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	groups := make([]saokeSummaryGroup, 0, len(data.Groups))
+	for _, group := range data.Groups {
+		groups = append(groups, saokeSummaryGroup{
+			ProjectID:     group.ProjectID,
+			ProjectName:   group.ProjectName,
+			WindowFrom:    group.WindowFrom,
+			WindowTo:      group.WindowTo,
+			EmployeeCount: group.EmployeeCount,
+			Amount:        group.Total,
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "success", "data": saokeSummaryData{
+		WorkMonth: data.WorkMonth,
+		Groups:    groups,
+		Total:     data.Total,
+		RowCount:  len(data.Rows),
+	}})
 }
 
 // GetRecipients returns the persisted statement mailing list.
@@ -91,12 +143,12 @@ func (h *SaoKeHandler) SaveRecipients(c *gin.Context) {
 
 // saoKeEmailRequest is the POST /billing/saoke/email body.
 type saoKeEmailRequest struct {
-	ReportDate string   `json:"report_date"`
+	WorkMonth  string   `json:"work_month"`
 	Recipients []string `json:"recipients"`
 	CC         []string `json:"cc"`
 }
 
-// SendEmail builds the statement workbook for the resolved Kỳ and mails it.
+// SendEmail builds the statement workbook for the work month and mails it.
 // The dev sandbox provider captures the message in-process; production uses
 // the configured provider.
 func (h *SaoKeHandler) SendEmail(c *gin.Context) {
@@ -105,12 +157,12 @@ func (h *SaoKeHandler) SendEmail(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "yêu cầu gửi sao kê không hợp lệ"})
 		return
 	}
-	reportDate, err := billing.ParseSaoKeReportDate(req.ReportDate)
+	workMonth, err := billing.ParseSaoKeWorkMonth(req.WorkMonth)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if _, err := h.saoke.SendEmail(c.Request.Context(), reportDate, req.Recipients, req.CC); err != nil {
+	if _, err := h.saoke.SendEmail(c.Request.Context(), workMonth, req.Recipients, req.CC); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}

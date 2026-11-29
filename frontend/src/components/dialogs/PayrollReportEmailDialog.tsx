@@ -11,34 +11,35 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { TagInput } from '@/components/ui/tag-input';
-import { useSaokeRecipients, useSendSaokeEmail, useUpdateSaokeRecipients } from '@/hooks/api/useSaoke';
+import {
+  useSaokeRecipients,
+  useSaokeSummary,
+  useSendSaokeEmail,
+  useUpdateSaokeRecipients,
+} from '@/hooks/api/useSaoke';
 import { validateEmail } from '@/utils/validators';
-import { seedSaokeRecipients, type SaokeSummary } from '@/utils/saoke';
+import { seedSaokeRecipients } from '@/utils/saoke';
 import { SaokePreviewPanel } from '@/components/dialogs/SaokePreviewPanel';
 
 interface PayrollReportEmailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Ledger figures previewed by "Xem sao kê". */
-  summary: SaokeSummary;
 }
 
+const currentWorkMonth = (): string => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
+
 /**
- * Gửi sao kê qua email: report date (required), To (min 1) and CC chip
+ * Gửi sao kê qua email: kỳ lương month (required), To (min 1) and CC chip
  * lists prefilled from the persisted recipients, preview, then send.
  * To/CC edited here persist as the default recipient list — the update
  * (PUT /billing/saoke/recipients) runs before the send, so this dialog is
  * the single config surface for the sao kê email recipients.
  */
-export function PayrollReportEmailDialog({
-  open,
-  onOpenChange,
-  summary,
-}: PayrollReportEmailDialogProps) {
-  const now = new Date();
-  const [reportDate, setReportDate] = useState(
-    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
-  );
+export function PayrollReportEmailDialog({ open, onOpenChange }: PayrollReportEmailDialogProps) {
+  const [workMonth, setWorkMonth] = useState(currentWorkMonth);
   const [to, setTo] = useState<string[]>([]);
   const [cc, setCc] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -47,6 +48,7 @@ export function PayrollReportEmailDialog({
   const recipientsQuery = useSaokeRecipients();
   const sendEmail = useSendSaokeEmail();
   const updateRecipients = useUpdateSaokeRecipients();
+  const summaryQuery = useSaokeSummary(workMonth, showPreview && open);
 
   // Prefill To/CC from the persisted lists (seeded defaults on first run)
   // until the user edits them for this email.
@@ -62,7 +64,7 @@ export function PayrollReportEmailDialog({
   }, [open, dirty, recipientsQuery.data]);
 
   const canSend =
-    reportDate.length > 0 &&
+    workMonth.length > 0 &&
     to.length > 0 &&
     !sendEmail.isPending &&
     !updateRecipients.isPending;
@@ -74,7 +76,7 @@ export function PayrollReportEmailDialog({
       // saved list stays (intentional).
       await updateRecipients.mutateAsync({ to, cc });
       await sendEmail.mutateAsync({
-        report_date: reportDate,
+        work_month: workMonth,
         to,
         cc,
       });
@@ -93,28 +95,28 @@ export function PayrollReportEmailDialog({
             Gửi sao kê qua email
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Chọn ngày báo cáo và danh sách người nhận, xem trước rồi gửi.
+            Chọn kỳ lương và danh sách người nhận, xem trước rồi gửi.
           </DialogDescription>
         </div>
 
         {/* Body */}
-        <div className="space-y-4 p-5">
-          <div>
+        <div className="space-y-4 px-5 py-4">
+          <div className="flex items-center gap-3">
             <Label
-              htmlFor="saoke-email-report-date"
-              className="mb-1.5 block text-xs font-medium text-muted-foreground"
+              htmlFor="saoke-email-work-month"
+              className="text-xs font-medium text-muted-foreground"
             >
-              Ngày báo cáo
+              Kỳ lương
             </Label>
             <Input
-              id="saoke-email-report-date"
-              type="date"
-              value={reportDate}
+              id="saoke-email-work-month"
+              type="month"
+              value={workMonth}
               onChange={(event) => {
-                setReportDate(event.target.value);
+                setWorkMonth(event.target.value);
                 setShowPreview(false);
               }}
-              className="h-9 w-48 tabular-nums"
+              className="h-9 w-40 tabular-nums"
               required
             />
           </div>
@@ -169,11 +171,11 @@ export function PayrollReportEmailDialog({
             </p>
           </div>
 
-          {showPreview && <SaokePreviewPanel summary={summary} reportDate={reportDate} />}
+          {showPreview && <SaokePreviewPanel summary={summaryQuery.data} isLoading={summaryQuery.isPending} />}
         </div>
 
         {/* Footer — Đóng separated left, actions grouped right */}
-        <DialogFooter className="justify-between border-t bg-muted/30 px-5 py-3.5">
+        <DialogFooter className="justify-between border-t bg-muted/30 px-5 py-3">
           <Button
             type="button"
             variant="ghost"

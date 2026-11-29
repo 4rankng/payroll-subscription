@@ -18,9 +18,10 @@ import (
 
 // SaoKeService builds the per-Kỳ customer-payment statement (sao kê, PRD
 // §5.8/§6.2): the Excel export, the statement email with the workbook
-// attached, and the persisted recipient list. A statement always covers one
-// Kỳ payment window — the days between the previous Kỳ's pay date (exclusive)
-// and this Kỳ's pay date (inclusive).
+// attached, and the persisted recipient list. A statement covers one work
+// month; each project contributes the paid timesheets inside its own
+// configured kỳ lương window (salary_period_from/to; calendar month when
+// unconfigured).
 type SaoKeService struct {
 	timesheets domain.TimesheetRepository
 	employees  domain.EmployeeRepository
@@ -51,17 +52,66 @@ func NewSaoKeService(
 	}
 }
 
-// SaoKeCycle is the Kỳ a report date settles: the Kỳ whose pay date equals
-// the date, or — when no pay date matches exactly — the Kỳ whose payment
-// window contains it. WorkMonth is the Kỳ's work month ("YYYY-MM"); From/To
-// bound the payment window [previous Kỳ's pay date + 1 day, this Kỳ's pay
-// date end-of-day] in the canonical timezone.
-type SaoKeCycle struct {
-	Ky        int       `json:"ky"`
-	WorkMonth string    `json:"work_month"`
-	PayDate   time.Time `json:"pay_date"`
-	From      time.Time `json:"-"`
-	To        time.Time `json:"-"`
+// ParseSaoKeWorkMonth parses the YYYY-MM work_month request parameter,
+// defaulting to the current month in the canonical timezone when empty.
+func ParseSaoKeWorkMonth(raw string) (time.Time, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		now := clock.Now()
+		return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, clock.DefaultLocation), nil
+	}
+	parsed, err := time.ParseInLocation("2006-01", trimmed, clock.DefaultLocation)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("work_month phải có dạng YYYY-MM")
+	}
+	return parsed, nil
+}
+
+// saoKeCalendarWindow is the calendar-month window of monthStart's month:
+// day 1 through the month's last day end-of-day, HCM timezone.
+func saoKeCalendarWindow(monthStart time.Time) (time.Time, time.Time) {
+	monthEnd := monthStart.AddDate(0, 1, -1)
+	return monthStart, time.Date(monthEnd.Year(), monthEnd.Month(), monthEnd.Day(), 23, 59, 59, 999999999, clock.DefaultLocation)
+}
+
+// clampSaoKeDay resolves day inside monthStart's month, clamped to the
+// month's length (day 31 lands on the 30th in April).
+func clampSaoKeDay(monthStart time.Time, day int) int {
+	last := monthStart.AddDate(0, 1, -1).Day()
+	if day > last {
+		return last
+	}
+	if day < 1 {
+		return 1
+	}
+	return day
+}
+
+// ProjectSalaryWindow resolves p's kỳ lương window inside the month of
+// workMonthStart (any instant inside the month works). The configured
+// salary_period_to picks the end day of the month (clamped to the month's
+// length, end-of-day); salary_period_from picks the start day — of the
+// previous month when from > to crosses the month boundary (21 → 20 reads
+// as the 21st of the previous month through the 20th). Unconfigured
+// projects get the calendar month.
+func ProjectSalaryWindow(p *domain.Project, workMonthStart time.Time) (time.Time, time.Time) {
+	monthStart := time.Date(workMonthStart.Year(), workMonthStart.Month(), 1, 0, 0, 0, 0, clock.DefaultLocation)
+
+	toDay := monthStart.AddDate(0, 1, -1).Day()
+	if p != nil && p.SalaryPeriodTo != nil {
+		toDay = clampSaoKeDay(monthStart, *p.SalaryPeriodTo)
+	}
+	to := time.Date(monthStart.Year(), monthStart.Month(), toDay, 23, 59, 59, 999999999, clock.DefaultLocation)
+
+	fromMonth, fromDay := monthStart, 1
+	if p != nil && p.SalaryPeriodFrom != nil {
+		if p.SalaryPeriodTo != nil && *p.SalaryPeriodFrom > *p.SalaryPeriodTo {
+			fromMonth = monthStart.AddDate(0, -1, 0)
+		}
+		fromDay = clampSaoKeDay(fromMonth, *p.SalaryPeriodFrom)
+	}
+	from := time.Date(fromMonth.Year(), fromMonth.Month(), fromDay, 0, 0, 0, 0, clock.DefaultLocation)
+	return from, to
 }
 
 // SaoKeRow is one customer-paid timesheet rendered on the statement.
@@ -72,16 +122,18 @@ type SaoKeRow struct {
 	CCCD         string
 	ProjectID    uint
 	ProjectName  string
-	Ky           int
 	Amount       int64
 	PaymentDate  string // dd/mm/yyyy, empty when only paid_at carried the date
 }
 
 // SaoKeProjectGroup is one project's slice of the statement: its rows plus
-// the derived employee count and total.
+// the derived employee count, total, and the kỳ lương window the project's
+// own configuration resolved for the statement month.
 type SaoKeProjectGroup struct {
 	ProjectID     uint
 	ProjectName   string
+	WindowFrom    string // dd/mm/yyyy, inclusive
+	WindowTo      string // dd/mm/yyyy, inclusive
 	EmployeeCount int
 	Total         int64
 	Rows          []SaoKeRow
@@ -91,6 +143,12 @@ type SaoKeProjectGroup struct {
 	// TimesheetRows is the per-timesheet detail behind those payments, the
 	// CHI TIẾT CHẤM CÔNG section of the template.
 	TimesheetRows []SaoKeTimesheetRow
+}
+
+// KyLabel renders the project's kỳ lương window the way the workbook
+// heading and email body repeat it, e.g. "Kỳ lương 21/10/2026 – 20/11/2026".
+func (g SaoKeProjectGroup) KyLabel() string {
+	return fmt.Sprintf("Kỳ lương %s – %s", g.WindowFrom, g.WindowTo)
 }
 
 // SaoKePaymentRow is one aggregated payment line: all of one employee's
@@ -116,136 +174,117 @@ type SaoKeTimesheetRow struct {
 	Amount       int64
 }
 
-// SaoKeData is the full statement payload for one Kỳ payment window.
+// SaoKeData is the full statement payload for one work month; every group
+// carries the project's own kỳ lương window inside that month.
 type SaoKeData struct {
-	Cycle        SaoKeCycle
-	ReportDate   time.Time
+	WorkMonth    string // YYYY-MM; the month whose kỳ lương the statement names
 	Rows         []SaoKeRow
 	Groups       []SaoKeProjectGroup
 	Total        int64
 	TimesheetIDs []uint
 }
 
-// saoKeCycleCandidates lists the Kỳ buckets whose payment window can touch a
-// date: Kỳ 1–4 of the date's month plus Kỳ 4 of the previous month (it pays
-// on day 1 of the date's month).
-func saoKeCycleCandidates(d time.Time) []SaoKeCycle {
-	firstOfMonth := time.Date(d.Year(), d.Month(), 1, 0, 0, 0, 0, clock.DefaultLocation)
-	prevMonth := firstOfMonth.AddDate(0, -1, 0)
-	out := make([]SaoKeCycle, 0, clock.TimesheetKyCount+1)
-	for ky := 1; ky <= clock.TimesheetKyCount; ky++ {
-		out = append(out, buildSaoKeCycle(ky, firstOfMonth))
+// saoKeMonthLabel renders the "YYYY-MM" work month as "MM/YYYY" for
+// subjects and headings.
+func saoKeMonthLabel(workMonth string) string {
+	parts := strings.Split(workMonth, "-")
+	if len(parts) != 2 {
+		return workMonth
 	}
-	out = append(out, buildSaoKeCycle(clock.TimesheetKyCount, prevMonth))
-	return out
+	return parts[1] + "/" + parts[0]
 }
 
-// buildSaoKeCycle assembles one Kỳ's payment window: the canonical pay date
-// plus the day after the previous Kỳ's pay date.
-func buildSaoKeCycle(ky int, workMonth time.Time) SaoKeCycle {
-	payDate := clock.PayDate(ky, workMonth.Year(), workMonth.Month())
-	prevKy, prevMonth := ky-1, workMonth
-	if prevKy < 1 {
-		prevKy = clock.TimesheetKyCount
-		prevMonth = workMonth.AddDate(0, -1, 0)
+// saoKePaidDate is the date a paid timesheet settled on: payment_date,
+// falling back to paid_at — the same precedence the paid-range query and the
+// paid-series aggregation use. Nil when neither date is set.
+func saoKePaidDate(ts *domain.Timesheet) *time.Time {
+	source := ts.PaymentDate
+	if source == nil || source.IsZero() {
+		source = ts.PaidAt
 	}
-	prevPay := clock.PayDate(prevKy, prevMonth.Year(), prevMonth.Month())
-	from := time.Date(prevPay.Year(), prevPay.Month(), prevPay.Day(), 0, 0, 0, 0, clock.DefaultLocation).AddDate(0, 0, 1)
-	to := time.Date(payDate.Year(), payDate.Month(), payDate.Day(), 23, 59, 59, 999999999, clock.DefaultLocation)
-	return SaoKeCycle{
-		Ky:        ky,
-		WorkMonth: workMonth.Format("2006-01"),
-		PayDate:   payDate,
-		From:      from,
-		To:        to,
+	if source == nil || source.IsZero() {
+		return nil
 	}
+	day := time.Date(source.Year(), source.Month(), source.Day(), 0, 0, 0, 0, clock.DefaultLocation)
+	return &day
 }
 
-func sameDate(a, b time.Time) bool {
-	ay, am, ad := a.In(clock.DefaultLocation).Date()
-	by, bm, bd := b.In(clock.DefaultLocation).Date()
-	return ay == by && am == bm && ad == bd
-}
+// Collect loads every project's paid timesheets inside that project's own
+// kỳ lương window for workMonth and groups them per project for the
+// statement sheets. A timesheet joins the statement through its paid date
+// (payment_date, falling back to paid_at); paid dates outside the project's
+// window belong to another month's statement.
+func (s *SaoKeService) Collect(ctx context.Context, workMonth time.Time) (*SaoKeData, error) {
+	monthStart := time.Date(workMonth.Year(), workMonth.Month(), 1, 0, 0, 0, 0, clock.DefaultLocation)
+	data := &SaoKeData{WorkMonth: monthStart.Format("2006-01")}
 
-// ResolveSaoKeCycle maps a report date onto the Kỳ it settles. Exact pay-date
-// match wins; otherwise the Kỳ whose payment window contains the date does.
-// The windows partition the calendar, so a match always exists.
-func ResolveSaoKeCycle(reportDate time.Time) SaoKeCycle {
-	d := time.Date(reportDate.Year(), reportDate.Month(), reportDate.Day(), 0, 0, 0, 0, clock.DefaultLocation)
-	candidates := saoKeCycleCandidates(d)
-	for _, c := range candidates {
-		if sameDate(c.PayDate, d) {
-			return c
-		}
-	}
-	for _, c := range candidates {
-		if !d.Before(c.From) && !d.After(c.To) {
-			return c
-		}
-	}
-	// Defensive: the windows above cover every calendar day, so this is
-	// unreachable — fall back to the Kỳ whose pay date is the latest at or
-	// before the date.
-	fallback := candidates[0]
-	for _, c := range candidates {
-		if !c.PayDate.After(d) {
-			fallback = c
-		}
-	}
-	return fallback
-}
-
-// ParseSaoKeReportDate parses the YYYY-MM-DD report_date request parameter,
-// defaulting to today in the canonical timezone when empty.
-func ParseSaoKeReportDate(raw string) (time.Time, error) {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
-		return clock.Now(), nil
-	}
-	parsed, err := time.ParseInLocation("2006-01-02", trimmed, clock.DefaultLocation)
+	projects, err := s.projects.List(ctx, domain.ProjectFilters{})
 	if err != nil {
-		return time.Time{}, fmt.Errorf("report_date phải có dạng YYYY-MM-DD")
+		return nil, fmt.Errorf("sao ke: load projects: %w", err)
 	}
-	return parsed, nil
-}
-
-// WorkWindow returns the Kỳ's canonical work-day window (inclusive, HCM
-// timezone, date-only) — the "từ–đến" range rendered next to the Kỳ label.
-func (c SaoKeCycle) WorkWindow() (time.Time, time.Time) {
-	month, err := time.ParseInLocation("2006-01", c.WorkMonth, clock.DefaultLocation)
-	if err != nil {
-		return c.PayDate, c.PayDate
+	type saoKeWindow struct {
+		from, to time.Time
 	}
-	pc := clock.TimesheetPayCycle{Ky: c.Ky, WorkMonth: month}
-	return pc.CycleWindow()
-}
+	windows := make(map[uint]saoKeWindow, len(projects))
+	projectNames := make(map[uint]string, len(projects))
+	var unionFrom, unionTo time.Time
+	for _, p := range projects {
+		if p == nil {
+			continue
+		}
+		from, to := ProjectSalaryWindow(p, monthStart)
+		windows[p.ID] = saoKeWindow{from: from, to: to}
+		switch {
+		case p.Name != "":
+			projectNames[p.ID] = p.Name
+		case p.Code != "":
+			projectNames[p.ID] = p.Code
+		}
+		if unionFrom.IsZero() || from.Before(unionFrom) {
+			unionFrom = from
+		}
+		if unionTo.IsZero() || to.After(unionTo) {
+			unionTo = to
+		}
+	}
+	// Deleted projects keep the calendar-month default so their rows stay on
+	// the statement (rendered as "(dự án đã xoá)").
+	saoKeProjectWindow := func(id uint) saoKeWindow {
+		if w, ok := windows[id]; ok {
+			return w
+		}
+		calFrom, calTo := saoKeCalendarWindow(monthStart)
+		return saoKeWindow{from: calFrom, to: calTo}
+	}
 
-// KyLabel renders the Kỳ work range the way the workbook and email body
-// repeat it, e.g. "Kỳ 1 (01/11/2026 – 07/11/2026)".
-func (c SaoKeCycle) KyLabel() string {
-	from, to := c.WorkWindow()
-	return fmt.Sprintf("Kỳ %d (%s – %s)", c.Ky, from.Format("02/01/2006"), to.Format("02/01/2006"))
-}
-
-// Collect loads the customer-paid timesheets of the resolved Kỳ payment
-// window and groups them per project for the statement sheets.
-func (s *SaoKeService) Collect(ctx context.Context, reportDate time.Time) (*SaoKeData, error) {
-	cycle := ResolveSaoKeCycle(reportDate)
-
+	// One range query over the union of every project's window; the filter
+	// below trims each timesheet to its own project's window.
 	var paid []*domain.Timesheet
-	if err := s.timesheets.GetPaidTimesheetsInDateRange(ctx, cycle.From, cycle.To, &paid); err != nil {
-		return nil, fmt.Errorf("sao ke: load paid timesheets: %w", err)
+	if !unionFrom.IsZero() {
+		if err := s.timesheets.GetPaidTimesheetsInDateRange(ctx, unionFrom, unionTo, &paid); err != nil {
+			return nil, fmt.Errorf("sao ke: load paid timesheets: %w", err)
+		}
 	}
-
-	data := &SaoKeData{Cycle: cycle, ReportDate: reportDate}
-	if len(paid) == 0 {
+	paidInWindow := make([]*domain.Timesheet, 0, len(paid))
+	for _, ts := range paid {
+		paidDate := saoKePaidDate(ts)
+		if paidDate == nil {
+			continue
+		}
+		w := saoKeProjectWindow(ts.ProjectID)
+		if paidDate.Before(w.from) || paidDate.After(w.to) {
+			continue
+		}
+		paidInWindow = append(paidInWindow, ts)
+	}
+	if len(paidInWindow) == 0 {
 		return data, nil
 	}
 
 	// Employee identities (name, CCCD) for the per-project sheets.
-	employeeIDs := make([]int64, 0, len(paid))
-	seenEmployees := make(map[uint]struct{}, len(paid))
-	for _, ts := range paid {
+	employeeIDs := make([]int64, 0, len(paidInWindow))
+	seenEmployees := make(map[uint]struct{}, len(paidInWindow))
+	for _, ts := range paidInWindow {
 		if _, ok := seenEmployees[ts.EmployeeID]; ok {
 			continue
 		}
@@ -265,40 +304,11 @@ func (s *SaoKeService) Collect(ctx context.Context, reportDate time.Time) (*SaoK
 		}
 	}
 
-	// Real project names — the per-project sheets carry them as titles.
-	projectIDs := make([]uint, 0, 8)
-	seenProjects := make(map[uint]struct{}, 8)
-	for _, ts := range paid {
-		if _, ok := seenProjects[ts.ProjectID]; ok {
-			continue
-		}
-		seenProjects[ts.ProjectID] = struct{}{}
-		projectIDs = append(projectIDs, ts.ProjectID)
-	}
-	projectNames := make(map[uint]string, len(projectIDs))
-	if len(projectIDs) > 0 {
-		projects, err := s.projects.GetByIDs(ctx, projectIDs)
-		if err != nil {
-			return nil, fmt.Errorf("sao ke: load projects: %w", err)
-		}
-		for id, p := range projects {
-			if p == nil {
-				continue
-			}
-			switch {
-			case p.Name != "":
-				projectNames[id] = p.Name
-			case p.Code != "":
-				projectNames[id] = p.Code
-			}
-		}
-	}
-
 	// Positions per (project, employee) assignment for the timesheet detail
 	// section; missing assignments fall back to the schema default.
-	pairs := make([]domain.ProjectEmployeePair, 0, len(paid))
-	seenPairs := make(map[domain.ProjectEmployeePair]struct{}, len(paid))
-	for _, ts := range paid {
+	pairs := make([]domain.ProjectEmployeePair, 0, len(paidInWindow))
+	seenPairs := make(map[domain.ProjectEmployeePair]struct{}, len(paidInWindow))
+	for _, ts := range paidInWindow {
 		pair := domain.ProjectEmployeePair{ProjectID: ts.ProjectID, EmployeeID: ts.EmployeeID}
 		if _, ok := seenPairs[pair]; ok {
 			continue
@@ -311,9 +321,10 @@ func (s *SaoKeService) Collect(ctx context.Context, reportDate time.Time) (*SaoK
 		return nil, fmt.Errorf("sao ke: load positions: %w", err)
 	}
 
-	data.Rows = make([]SaoKeRow, 0, len(paid))
-	groups := make(map[uint]*SaoKeProjectGroup, len(projectIDs))
-	for _, ts := range paid {
+	data.Rows = make([]SaoKeRow, 0, len(paidInWindow))
+	groups := make(map[uint]*SaoKeProjectGroup, len(windows))
+	projectIDs := make([]uint, 0, len(windows))
+	for _, ts := range paidInWindow {
 		paymentDate := ""
 		if ts.PaymentDate != nil && !ts.PaymentDate.IsZero() {
 			paymentDate = ts.PaymentDate.Format("02/01/2006")
@@ -329,7 +340,6 @@ func (s *SaoKeService) Collect(ctx context.Context, reportDate time.Time) (*SaoK
 			CCCD:         cccds[ts.EmployeeID],
 			ProjectID:    ts.ProjectID,
 			ProjectName:  projectName,
-			Ky:           cycle.Ky,
 			Amount:       ts.PaidAmount,
 			PaymentDate:  paymentDate,
 		}
@@ -351,8 +361,15 @@ func (s *SaoKeService) Collect(ctx context.Context, reportDate time.Time) (*SaoK
 
 		group, ok := groups[ts.ProjectID]
 		if !ok {
-			group = &SaoKeProjectGroup{ProjectID: ts.ProjectID, ProjectName: projectName}
+			w := saoKeProjectWindow(ts.ProjectID)
+			group = &SaoKeProjectGroup{
+				ProjectID:   ts.ProjectID,
+				ProjectName: projectName,
+				WindowFrom:  w.from.Format("02/01/2006"),
+				WindowTo:    w.to.Format("02/01/2006"),
+			}
 			groups[ts.ProjectID] = group
+			projectIDs = append(projectIDs, ts.ProjectID)
 		}
 		group.Rows = append(group.Rows, row)
 		group.Total += row.Amount
@@ -369,6 +386,7 @@ func (s *SaoKeService) Collect(ctx context.Context, reportDate time.Time) (*SaoK
 	}
 
 	// Deterministic order: projects by id, rows by employee then timesheet.
+	sort.Slice(projectIDs, func(i, j int) bool { return projectIDs[i] < projectIDs[j] })
 	for _, id := range projectIDs {
 		if group, ok := groups[id]; ok {
 			sortSaoKeRows(group.Rows)
@@ -565,17 +583,17 @@ func (s *SaoKeService) saveRecipientsKey(ctx context.Context, key string, addres
 	return nil
 }
 
-// SendEmail builds the statement workbook for the resolved Kỳ and mails it to
+// SendEmail builds the statement workbook for the work month and mails it to
 // the request's recipients. The body is only the transaction-detail table
 // plus a pointer to the attached workbook.
-func (s *SaoKeService) SendEmail(ctx context.Context, reportDate time.Time, recipients, cc []string) (string, error) {
+func (s *SaoKeService) SendEmail(ctx context.Context, workMonth time.Time, recipients, cc []string) (string, error) {
 	to := normalizeEmailList(recipients)
 	if len(to) == 0 {
 		return "", domain.NewValidationError("cần ít nhất một địa chỉ người nhận (To)")
 	}
 	cc = normalizeEmailList(cc)
 
-	data, err := s.Collect(ctx, reportDate)
+	data, err := s.Collect(ctx, workMonth)
 	if err != nil {
 		return "", err
 	}
@@ -587,7 +605,7 @@ func (s *SaoKeService) SendEmail(ctx context.Context, reportDate time.Time, reci
 	payload := &dto.SendEmailRequest{
 		Recipients: to,
 		Cc:         cc,
-		Subject:    fmt.Sprintf("Sao kê thanh toán lương – %s", data.ReportDate.Format("02/01/2006")),
+		Subject:    fmt.Sprintf("Sao kê thanh toán lương – Kỳ lương tháng %s", saoKeMonthLabel(data.WorkMonth)),
 		HTMLBody:   renderSaoKeEmailBody(data),
 		Attachments: []dto.AttachmentData{{
 			Filename:    filename,
@@ -599,10 +617,10 @@ func (s *SaoKeService) SendEmail(ctx context.Context, reportDate time.Time, reci
 }
 
 // Export renders the statement workbook bytes and its download filename
-// sao_ke_tt_<DD-MM-YYYY>.xlsx. The returned data carries the row count for
+// sao_ke_tt_<MM-YYYY>.xlsx. The returned data carries the row count for
 // the export audit event.
-func (s *SaoKeService) Export(ctx context.Context, reportDate time.Time) (*SaoKeData, []byte, string, error) {
-	data, err := s.Collect(ctx, reportDate)
+func (s *SaoKeService) Export(ctx context.Context, workMonth time.Time) (*SaoKeData, []byte, string, error) {
+	data, err := s.Collect(ctx, workMonth)
 	if err != nil {
 		return nil, nil, "", err
 	}

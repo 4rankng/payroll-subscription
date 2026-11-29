@@ -34,6 +34,7 @@ func setupBillingRoutes(v1 *gin.RouterGroup, container *Container) {
 	saoKe.Use(container.Middleware.Auth.Authenticate())
 	{
 		saoKe.GET("/export", container.Middleware.Authorization.Authorize(), container.Handlers.SaoKe.Export)
+		saoKe.GET("/summary", container.Middleware.Authorization.Authorize(), container.Handlers.SaoKe.Summary)
 		saoKe.GET("/recipients", container.Middleware.Authorization.Authorize(), container.Handlers.SaoKe.GetRecipients)
 		saoKe.PUT("/recipients", container.Middleware.Authorization.Authorize(), container.Handlers.SaoKe.SaveRecipients)
 		saoKe.POST("/email", container.Middleware.Authorization.Authorize(), container.Handlers.SaoKe.SendEmail)

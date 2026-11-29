@@ -1,7 +1,9 @@
 package project
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -25,35 +27,56 @@ import (
 // Helper function to convert ProjectWithEmployeeCount to ProjectResponse
 func projectWithEmployeeCountToResponse(project *domain.ProjectWithEmployeeCount) dto.ProjectResponse {
 	return dto.ProjectResponse{
-		ID:            project.ID,
-		ClientName:    project.ClientName,
-		Name:          project.Name,
-		Code:          project.Code,
-		Description:   project.Description,
-		OffDays:       project.OffDays,
-		EmployeeCount: project.EmployeeCount,
-		Status:        string(project.ProjectStatus),
-		CreatedBy:     project.CreatedBy,
-		CreatedAt:     project.CreatedAt,
-		UpdatedAt:     project.UpdatedAt,
+		ID:               project.ID,
+		ClientName:       project.ClientName,
+		Name:             project.Name,
+		Code:             project.Code,
+		Description:      project.Description,
+		OffDays:          project.OffDays,
+		SalaryPeriodFrom: project.SalaryPeriodFrom,
+		SalaryPeriodTo:   project.SalaryPeriodTo,
+		EmployeeCount:    project.EmployeeCount,
+		CreatedBy:        project.CreatedBy,
+		CreatedAt:        project.CreatedAt,
+		UpdatedAt:        project.UpdatedAt,
 	}
 }
 
 // Helper function to convert Project to ProjectResponse with zero employee count
 func projectToResponse(project *domain.Project) dto.ProjectResponse {
 	return dto.ProjectResponse{
-		ID:            project.ID,
-		ClientName:    project.ClientName,
-		Name:          project.Name,
-		Code:          project.Code,
-		Description:   project.Description,
-		OffDays:       project.OffDays,
-		EmployeeCount: 0, // Default to 0 when not calculated
-		Status:        string(project.ProjectStatus),
-		CreatedBy:     project.CreatedBy,
-		CreatedAt:     project.CreatedAt,
-		UpdatedAt:     project.UpdatedAt,
+		ID:               project.ID,
+		ClientName:       project.ClientName,
+		Name:             project.Name,
+		Code:             project.Code,
+		Description:      project.Description,
+		OffDays:          project.OffDays,
+		SalaryPeriodFrom: project.SalaryPeriodFrom,
+		SalaryPeriodTo:   project.SalaryPeriodTo,
+		EmployeeCount:    0, // Default to 0 when not calculated
+		CreatedBy:        project.CreatedBy,
+		CreatedAt:        project.CreatedAt,
+		UpdatedAt:        project.UpdatedAt,
 	}
+}
+
+// decodeSalaryPeriodDay reads one salary-period day-of-month update field
+// sent as raw JSON: an absent key keeps the stored value (caller checks for
+// nil raw), JSON null clears it, a number sets it. Values outside 1–31 are
+// rejected with a Vietnamese validation message.
+func decodeSalaryPeriodDay(raw json.RawMessage) (*int, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	var day int
+	if err := json.Unmarshal(trimmed, &day); err != nil {
+		return nil, fmt.Errorf("ngày kỳ lương phải là số từ 1 đến 31")
+	}
+	if day < 1 || day > 31 {
+		return nil, fmt.Errorf("ngày kỳ lương phải là số từ 1 đến 31")
+	}
+	return &day, nil
 }
 
 type Handler struct {
@@ -91,13 +114,14 @@ func NewHandlerWithServices(
 // Helper function to build comprehensive project response with related data
 func (h *Handler) buildDetailedProjectResponse(ctx context.Context, project *domain.Project) (*dto.ProjectDetailedResponse, error) {
 	response := &dto.ProjectDetailedResponse{
-		ID:          project.ID,
-		ClientName:  project.ClientName,
-		Name:        project.Name,
-		Code:        project.Code,
-		Description: project.Description,
-		OffDays:     project.OffDays,
-		Status:      string(project.ProjectStatus),
+		ID:               project.ID,
+		ClientName:       project.ClientName,
+		Name:             project.Name,
+		Code:             project.Code,
+		Description:      project.Description,
+		OffDays:          project.OffDays,
+		SalaryPeriodFrom: project.SalaryPeriodFrom,
+		SalaryPeriodTo:   project.SalaryPeriodTo,
 
 		CreatedBy: project.CreatedBy,
 		CreatedAt: project.CreatedAt,
@@ -320,6 +344,8 @@ func (h *Handler) CreateProject(c *gin.Context) {
 	} else {
 		project.OffDays = 0 // default: no fixed off days
 	}
+	project.SalaryPeriodFrom = req.SalaryPeriodFrom
+	project.SalaryPeriodTo = req.SalaryPeriodTo
 
 	createdProject, err := h.projectService.CreateProject(c.Request.Context(), project, userID.(uint))
 	if err != nil {
@@ -611,6 +637,24 @@ func (h *Handler) UpdateProject(c *gin.Context) {
 	}
 	if req.OffDays != nil {
 		project.OffDays = *req.OffDays
+	}
+	// Kỳ lương window: absent key keeps the stored value, null clears it,
+	// a number sets it (1–31).
+	if len(req.SalaryPeriodFrom) > 0 {
+		decoded, decodeErr := decodeSalaryPeriodDay(req.SalaryPeriodFrom)
+		if decodeErr != nil {
+			response.BadRequest(c, decodeErr.Error())
+			return
+		}
+		project.SalaryPeriodFrom = decoded
+	}
+	if len(req.SalaryPeriodTo) > 0 {
+		decoded, decodeErr := decodeSalaryPeriodDay(req.SalaryPeriodTo)
+		if decodeErr != nil {
+			response.BadRequest(c, decodeErr.Error())
+			return
+		}
+		project.SalaryPeriodTo = decoded
 	}
 
 	if err := h.projectService.UpdateProject(c.Request.Context(), project, userID.(uint)); err != nil {

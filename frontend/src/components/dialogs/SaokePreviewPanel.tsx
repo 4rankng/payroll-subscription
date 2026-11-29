@@ -1,45 +1,74 @@
 import { formatFullCurrency } from '@/utils/formatters';
-import { formatReportDate, type SaokeSummary } from '@/utils/saoke';
+import type { SaokeStatementSummary } from '@/services/api/billing.service';
 
 interface SaokePreviewPanelProps {
-  summary: SaokeSummary;
-  reportDate: string;
+  /** Statement summary for the picked month; undefined while loading/errored. */
+  summary: SaokeStatementSummary | undefined;
+  isLoading: boolean;
 }
 
 /**
- * The "Xem trước" block shared by the export and email dialogs: the report
- * date plus what the Sổ cái currently holds (batches, successful rows, money).
+ * The "Xem trước" block shared by the export and email dialogs: the
+ * statement's per-project kỳ lương windows and amounts — the CHI TIẾT GIAO
+ * DỊCH layout of the exported workbook, one row per project.
  */
-export function SaokePreviewPanel({ summary, reportDate }: SaokePreviewPanelProps) {
+export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps) {
   return (
     <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
       <p className="console-kicker">Xem trước</p>
-      <p className="text-sm text-foreground">
-        Ngày báo cáo:{' '}
-        <span className="console-value font-semibold">{formatReportDate(reportDate)}</span>
-      </p>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3">
-        <div className="flex items-baseline justify-between gap-2 sm:block">
-          <dt className="text-xs text-muted-foreground">File kết quả</dt>
-          <dd className="console-value font-semibold text-foreground">{summary.batchCount}</dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-2 sm:block">
-          <dt className="text-xs text-muted-foreground">Thành công</dt>
-          <dd className="console-value font-semibold text-foreground">
-            {summary.matchedRows}/{summary.parsedRows}
-          </dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-2 sm:block">
-          <dt className="text-xs text-muted-foreground">Tổng số tiền</dt>
-          <dd className="console-value font-semibold text-foreground">
-            {formatFullCurrency(summary.totalAmountVnd)}
-          </dd>
-        </div>
-      </dl>
-      <p className="text-xs leading-4 text-muted-foreground">
-        Số liệu sổ cái tháng {summary.workMonth} — tổng hợp từ các file kết quả chuyển khoản đã tải
-        lên.
-      </p>
+      {isLoading && <p className="text-sm text-muted-foreground">Đang tải...</p>}
+      {!isLoading && !summary && (
+        <p className="text-sm text-muted-foreground">Không thể tải dữ liệu xem trước. Hãy thử lại.</p>
+      )}
+      {summary && (
+        <>
+          <table className="w-full text-xs tabular-nums">
+            <thead>
+              <tr className="border-b border-border text-muted-foreground">
+                <th className="py-1.5 pr-2 text-left font-medium">STT</th>
+                <th className="py-1.5 pr-2 text-left font-medium">Kỳ lương từ</th>
+                <th className="py-1.5 pr-2 text-left font-medium">Đến</th>
+                <th className="py-1.5 pr-2 text-left font-medium">Dự án</th>
+                <th className="py-1.5 text-right font-medium">Số tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.groups.map((group, index) => (
+                <tr key={group.project_id} className="border-b border-border/60 last:border-b-0">
+                  <td className="py-1.5 pr-2 text-muted-foreground">{index + 1}</td>
+                  <td className="py-1.5 pr-2 text-foreground">{group.window_from}</td>
+                  <td className="py-1.5 pr-2 text-foreground">{group.window_to}</td>
+                  <td className="py-1.5 pr-2 text-foreground">{group.project_name}</td>
+                  <td className="py-1.5 text-right text-foreground">
+                    {formatFullCurrency(group.amount)}
+                  </td>
+                </tr>
+              ))}
+              {summary.groups.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-2 text-muted-foreground">
+                    Chưa có giao dịch nào trong kỳ này.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-border">
+                <td colSpan={4} className="py-1.5 text-right font-semibold text-foreground">
+                  Tổng cộng
+                </td>
+                <td className="py-1.5 text-right font-semibold text-foreground">
+                  {formatFullCurrency(summary.total)}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+          <p className="text-xs leading-4 text-muted-foreground">
+            Kỳ lương tháng {summary.work_month} — mỗi dự án theo cửa sổ kỳ lương của riêng dự án
+            đó.
+          </p>
+        </>
+      )}
     </div>
   );
 }

@@ -44,7 +44,7 @@ const LedgerPage = () => {
   const [exportOpen, setExportOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
 
-  const { batches, summary, isLoading, isError } = useLedgerBatches(workMonth);
+  const { batches, isLoading, isError } = useLedgerBatches(workMonth);
 
   return (
     <div className="mx-auto max-w-[1280px] space-y-3 p-3 sm:p-4">
@@ -128,8 +128,8 @@ const LedgerPage = () => {
         </div>
       </ConsolePanel>
 
-      <PayrollReportExportDialog open={exportOpen} onOpenChange={setExportOpen} summary={summary} />
-      <PayrollReportEmailDialog open={emailOpen} onOpenChange={setEmailOpen} summary={summary} />
+      <PayrollReportExportDialog open={exportOpen} onOpenChange={setExportOpen} />
+      <PayrollReportEmailDialog open={emailOpen} onOpenChange={setEmailOpen} />
     </div>
   );
 };

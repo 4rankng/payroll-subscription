@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"encoding/json"
 	"time"
 )
 
@@ -10,9 +11,11 @@ type CreateProjectRequest struct {
 	Name        string  `json:"name" binding:"required"`
 	Code        string  `json:"code,omitempty"`
 	Description string  `json:"description,omitempty"`
-	Status      *string `json:"status,omitempty" binding:"omitempty,oneof=draft active"`
 	// Off days configuration (bitmask: bit0=Sun, bit1=Mon, ..., bit6=Sat)
 	OffDays *int `json:"off_days,omitempty"`
+	// Kỳ lương window (day-of-month 1–31); omitted/null = calendar month.
+	SalaryPeriodFrom *int `json:"salary_period_from,omitempty" binding:"omitempty,gte=1,lte=31"`
+	SalaryPeriodTo   *int `json:"salary_period_to,omitempty" binding:"omitempty,gte=1,lte=31"`
 }
 
 // UpdateProjectRequest represents the request to update a project
@@ -24,20 +27,25 @@ type UpdateProjectRequest struct {
 	Status      *string `json:"status,omitempty" binding:"omitempty,oneof=draft active paused completed cancelled"`
 	// Off days configuration (bitmask: bit0=Sun, bit1=Mon, ..., bit6=Sat)
 	OffDays *int `json:"off_days,omitempty"`
+	// Kỳ lương window carried as raw JSON so null (the edit form always
+	// sends both keys) clears the stored value while an absent key keeps it.
+	SalaryPeriodFrom json.RawMessage `json:"salary_period_from,omitempty"`
+	SalaryPeriodTo   json.RawMessage `json:"salary_period_to,omitempty"`
 }
 
 type ProjectResponse struct {
-	ID            uint      `json:"id"`
-	ClientName    string    `json:"client_name"`
-	Name          string    `json:"name"`
-	Code          string    `json:"code"`
-	Description   string    `json:"description"`
-	OffDays       int       `json:"off_days"`
-	EmployeeCount int       `json:"employee_count"`
-	Status        string    `json:"status"`
-	CreatedBy     uint      `json:"created_by"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID               uint      `json:"id"`
+	ClientName       string    `json:"client_name"`
+	Name             string    `json:"name"`
+	Code             string    `json:"code"`
+	Description      string    `json:"description"`
+	OffDays          int       `json:"off_days"`
+	SalaryPeriodFrom *int      `json:"salary_period_from"`
+	SalaryPeriodTo   *int      `json:"salary_period_to"`
+	EmployeeCount    int       `json:"employee_count"`
+	CreatedBy        uint      `json:"created_by"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 // ListProjectsResponse represents the response for listing projects
@@ -123,16 +131,17 @@ type ProjectRecentActivity struct {
 // ProjectDetailedResponse represents comprehensive project information
 type ProjectDetailedResponse struct {
 	// Basic project information
-	ID          uint      `json:"id"`
-	ClientName  string    `json:"client_name"`
-	Name        string    `json:"name"`
-	Code        string    `json:"code"`
-	Description string    `json:"description"`
-	OffDays     int       `json:"off_days"`
-	Status      string    `json:"status"`
-	CreatedBy   uint      `json:"created_by"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID               uint      `json:"id"`
+	ClientName       string    `json:"client_name"`
+	Name             string    `json:"name"`
+	Code             string    `json:"code"`
+	Description      string    `json:"description"`
+	OffDays          int       `json:"off_days"`
+	SalaryPeriodFrom *int      `json:"salary_period_from"`
+	SalaryPeriodTo   *int      `json:"salary_period_to"`
+	CreatedBy        uint      `json:"created_by"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 
 	// Comprehensive project details
 	EmployeeAssignments *ProjectEmployeeAssignments `json:"employee_assignments,omitempty"`
