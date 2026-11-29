@@ -113,4 +113,100 @@ func runTimesheetExtendedTests(client *APIClient, data *TestData, reporter *Repo
 		}
 		return nil
 	})
+
+	// PRD §4: duyệt/loại công belongs to giamdoc (+ admin). quanly and ketoan
+	// manage entries but casbin must deny every approve/reject route for them.
+	quanly, errQuanly := loginSaoKeRole(client, "quanly")
+	ketoan, errKetoan := loginSaoKeRole(client, "ketoan")
+	giamdoc, errGiamdoc := loginSaoKeRole(client, "giamdoc")
+	if errQuanly != nil || errKetoan != nil || errGiamdoc != nil {
+		reporter.Skip(flowTimesheetExt, "Approval role matrix", "partner role logins unavailable")
+	} else {
+		reporter.RunTest(flowTimesheetExt, "Approval role matrix: giamdoc approves, quanly/ketoan denied", func() error {
+			// Clone an existing entry: its project/employee pair has a proven
+			// assignment, position and payrate bucket, so the create
+			// validation passes for any still-free date on that pair. The
+			// global fixture pairing can fall back to a pair holding none of
+			// those, which the create validation rejects.
+			var existing []TimesheetResponse
+			if _, err := admin.GetInto("/api/v1/timesheets?pageSize=5", &existing); err != nil || len(existing) == 0 {
+				return fmt.Errorf("no existing timesheets to clone from: err=%v count=%d", err, len(existing))
+			}
+			projID := existing[0].ProjectID
+			empID := existing[0].EmployeeID
+			seedDate := findAvailableDateWithMin(admin, projID, empID, time.Now().AddDate(0, 0, -1), nil)
+			if seedDate == "" {
+				return fmt.Errorf("no available seed date")
+			}
+			dayType := existing[0].DayType
+			seed := []BulkCreateTimesheetEntry{{
+				ProjectID:   projID,
+				EmployeeID:  empID,
+				Date:        seedDate,
+				HoursWorked: 8,
+				HourType:    existing[0].HourType,
+				DayType:     &dayType,
+			}}
+			// Partner submissions require approval; admin submissions are
+			// auto-approved — so quanly must be the creator for the entry to
+			// land pending_approval.
+			var created struct {
+				Succeeded []TimesheetResponse `json:"succeeded"`
+			}
+			if _, err := quanly.PostInto("/api/v1/timesheets", seed, &created); err != nil || len(created.Succeeded) == 0 {
+				return fmt.Errorf("seed pending entry: err=%v succeeded=%d", err, len(created.Succeeded))
+			}
+			tsID := created.Succeeded[0].ID
+			defer func() { _, _, _ = admin.Delete(fmt.Sprintf("/api/v1/timesheets/%d", tsID)) }()
+
+			denied := []struct {
+				label  string
+				status func() (int, error)
+			}{
+				{"quanly PUT :id/approve", func() (int, error) {
+					_, st, err := quanly.Put(fmt.Sprintf("/api/v1/timesheets/%d/approve", tsID), nil)
+					return st, err
+				}},
+				{"quanly POST bulk-approve", func() (int, error) {
+					_, st, err := quanly.Post("/api/v1/timesheets/bulk-approve", BulkApproveRequest{TimesheetIDs: []uint{tsID}})
+					return st, err
+				}},
+				{"ketoan PUT :id/reject", func() (int, error) {
+					_, st, err := ketoan.Put(fmt.Sprintf("/api/v1/timesheets/%d/reject", tsID), nil)
+					return st, err
+				}},
+				{"ketoan POST bulk-reject", func() (int, error) {
+					_, st, err := ketoan.Post("/api/v1/timesheets/bulk-reject", BulkApproveRequest{TimesheetIDs: []uint{tsID}})
+					return st, err
+				}},
+			}
+			for _, tc := range denied {
+				st, err := tc.status()
+				if err != nil {
+					return fmt.Errorf("%s: %w", tc.label, err)
+				}
+				if st != 403 {
+					return fmt.Errorf("%s: want 403, got HTTP %d", tc.label, st)
+				}
+			}
+
+			// Giamdoc is the approver: single-entry approve must succeed and
+			// flip the entry to approved.
+			_, st, err := giamdoc.Put(fmt.Sprintf("/api/v1/timesheets/%d/approve", tsID), nil)
+			if err != nil {
+				return fmt.Errorf("giamdoc approve: %w", err)
+			}
+			if st != 200 {
+				return fmt.Errorf("giamdoc approve: want 200, got HTTP %d", st)
+			}
+			var after TimesheetResponse
+			if _, err := admin.GetInto(fmt.Sprintf("/api/v1/timesheets/%d", tsID), &after); err != nil {
+				return fmt.Errorf("read back: %w", err)
+			}
+			if after.Status != "approved" {
+				return fmt.Errorf("status want approved, got %s", after.Status)
+			}
+			return nil
+		})
+	}
 }

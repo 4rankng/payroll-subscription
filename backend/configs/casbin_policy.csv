@@ -37,12 +37,13 @@ p, quanly, /api/v1/timesheets/import, POST, allow
 p, quanly, /api/v1/timesheets/projects/*, GET, allow
 p, quanly, /api/v1/timesheets/*/request-edit, POST, allow
 p, quanly, /api/v1/timesheets/*/request-edit-cancel, POST, allow
-# Duyệt/loại công: quanly approves and rejects single entries and the
-# pending selection. Global/destructive ops stay admin-only (deny-overrides).
-p, quanly, /api/v1/timesheets/:id/approve, PUT, allow
-p, quanly, /api/v1/timesheets/:id/reject, PUT, allow
-p, quanly, /api/v1/timesheets/bulk-approve, POST, allow
-p, quanly, /api/v1/timesheets/bulk-reject, POST, allow
+# Duyệt/loại công: PRD §4 gives approval to giamdoc only — quanly manages
+# entries (create/edit/import/request-edit) but never approves or rejects.
+# Explicit denies so a future wildcard cannot silently re-grant.
+p, quanly, /api/v1/timesheets/:id/approve, PUT, deny
+p, quanly, /api/v1/timesheets/:id/reject, PUT, deny
+p, quanly, /api/v1/timesheets/bulk-approve, POST, deny
+p, quanly, /api/v1/timesheets/bulk-reject, POST, deny
 p, quanly, /api/v1/timesheets/reject-unpaid, *, deny
 p, quanly, /api/v1/timesheets/bulk-reset, *, deny
 p, quanly, /api/v1/timesheets/approve-all, *, deny
@@ -73,7 +74,12 @@ p, giamdoc, /api/v1/timesheets, GET, allow
 p, giamdoc, /api/v1/timesheets/:id, GET, allow
 p, giamdoc, /api/v1/timesheets/summary, GET, allow
 p, giamdoc, /api/v1/timesheets/grouped, GET, allow
+# Duyệt/loại công (PRD §4): giamdoc is the approver — single entries,
+# the pending selection and bulk reject.
 p, giamdoc, /api/v1/timesheets/bulk-approve, POST, allow
+p, giamdoc, /api/v1/timesheets/:id/approve, PUT, allow
+p, giamdoc, /api/v1/timesheets/:id/reject, PUT, allow
+p, giamdoc, /api/v1/timesheets/bulk-reject, POST, allow
 p, giamdoc, /api/v1/projects, GET, allow
 p, giamdoc, /api/v1/employees, GET, allow
 # Read-only project subresources (detail, current payrate, assignments): the
@@ -145,19 +151,18 @@ p, giamdoc, /api/v1/users/*, DELETE, allow
 p, giamdoc, /api/v1/users/*, POST, allow
 
 # Ketoan — accounting clerk (PAYSUB D28): reads the same operational surfaces
-# as giamdoc and runs the bank-transfer workflow on Bảng công. Duyệt/loại công
-# on single entries and the pending selection; global/destructive bulk ops
-# stay admin-only (deny-overrides).
+# as giamdoc and runs the bank-transfer workflow on Bảng công. PRD §4: ketoan
+# does NOT approve timesheets; global/destructive ops stay admin-only.
 p, ketoan, /api/v1/auth/me, GET, allow
 p, ketoan, /api/v1/auth/logout, POST, allow
 p, ketoan, /api/v1/auth/change-password, POST, allow
 p, ketoan, /api/v1/me/password, PUT, allow
 p, ketoan, /api/v1/timesheets, GET, allow
 p, ketoan, /api/v1/timesheets/:id, GET, allow
-p, ketoan, /api/v1/timesheets/:id/approve, PUT, allow
-p, ketoan, /api/v1/timesheets/:id/reject, PUT, allow
-p, ketoan, /api/v1/timesheets/bulk-approve, POST, allow
-p, ketoan, /api/v1/timesheets/bulk-reject, POST, allow
+p, ketoan, /api/v1/timesheets/:id/approve, PUT, deny
+p, ketoan, /api/v1/timesheets/:id/reject, PUT, deny
+p, ketoan, /api/v1/timesheets/bulk-approve, POST, deny
+p, ketoan, /api/v1/timesheets/bulk-reject, POST, deny
 p, ketoan, /api/v1/timesheets/summary, GET, allow
 p, ketoan, /api/v1/timesheets/grouped, GET, allow
 p, ketoan, /api/v1/projects, GET, allow
