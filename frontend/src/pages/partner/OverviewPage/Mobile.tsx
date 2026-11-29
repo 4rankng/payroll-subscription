@@ -42,7 +42,7 @@ function ReconStatusStrip({ workMonth }: { workMonth: string }) {
               </span>
             </CardHeader>
             <CardContent className="text-[11px] tabular-nums text-muted-foreground">
-              File: {row?.uploads ?? 0} · Khớp: {row ? `${row.matched_rows.toLocaleString('vi-VN')}/${row.parsed_rows.toLocaleString('vi-VN')}` : '0/0'}
+              File: {row?.uploads ?? 0} · Thành công: {row ? `${row.matched_rows.toLocaleString('vi-VN')}/${row.parsed_rows.toLocaleString('vi-VN')}` : '0/0'}
             </CardContent>
           </Card>
         );

@@ -111,8 +111,10 @@ const LedgerPageMobile = () => {
                         <dd className="text-right text-foreground">Kỳ {batch.cycle}</dd>
                       </div>
                       <div className="flex items-baseline justify-between gap-3">
-                        <dt className="text-xs text-muted-foreground">Dòng khớp</dt>
-                        <dd className="console-value text-right text-foreground">{batch.matched_rows}</dd>
+                        <dt className="text-xs text-muted-foreground">Thành công</dt>
+                        <dd className="console-value text-right text-foreground">
+                          {batch.matched_rows}/{batch.parsed_rows}
+                        </dd>
                       </div>
                       <div className="flex items-baseline justify-between gap-3">
                         <dt className="text-xs text-muted-foreground">Tổng số tiền</dt>

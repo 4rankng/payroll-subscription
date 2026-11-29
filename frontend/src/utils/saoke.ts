@@ -23,6 +23,7 @@ export interface SaokeSummary {
   workMonth: string;
   batchCount: number;
   matchedRows: number;
+  parsedRows: number;
   totalAmountVnd: number;
 }
 
@@ -52,6 +53,7 @@ export function buildSaokeSummary(workMonth: string, batches: LedgerBatch[]): Sa
     workMonth,
     batchCount: batches.length,
     matchedRows: batches.reduce((sum, batch) => sum + batch.matched_rows, 0),
+    parsedRows: batches.reduce((sum, batch) => sum + batch.parsed_rows, 0),
     totalAmountVnd: batches.reduce((sum, batch) => sum + batch.total_amount_vnd, 0),
   };
 }

@@ -78,7 +78,7 @@ const LedgerPage = () => {
                 <TableHead className="min-w-56">File</TableHead>
                 <TableHead>Ngày tải lên</TableHead>
                 <TableHead>Kỳ</TableHead>
-                <TableHead className="text-right">Dòng khớp</TableHead>
+                <TableHead className="text-right">Thành công</TableHead>
                 <TableHead className="text-right">Tổng số tiền</TableHead>
               </TableRow>
             </TableHeader>
@@ -118,7 +118,7 @@ const LedgerPage = () => {
                       </TableCell>
                       <TableCell>{formatDateTime(batch.created_at)}</TableCell>
                       <TableCell>Kỳ {batch.cycle}</TableCell>
-                      <TableCell className="num">{batch.matched_rows}</TableCell>
+                      <TableCell className="num">{`${batch.matched_rows}/${batch.parsed_rows}`}</TableCell>
                       <TableCell className="num">{formatFullCurrency(batch.total_amount_vnd)}</TableCell>
                     </TableRow>
                   );

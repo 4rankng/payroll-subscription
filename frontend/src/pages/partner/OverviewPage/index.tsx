@@ -85,7 +85,7 @@ function ReconStatusCards({ workMonth }: { workMonth: string }) {
                 File tải lên: <span className="font-semibold text-foreground">{row?.uploads ?? 0}</span>
               </p>
               <p className="tabular-nums">
-                Dòng khớp: <span className="font-semibold text-foreground">
+                Thành công: <span className="font-semibold text-foreground">
                   {row ? `${row.matched_rows.toLocaleString('vi-VN')}/${row.parsed_rows.toLocaleString('vi-VN')}` : '0/0'}
                 </span>
               </p>

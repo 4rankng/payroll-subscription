@@ -8,7 +8,7 @@ interface SaokePreviewPanelProps {
 
 /**
  * The "Xem trước" block shared by the export and email dialogs: the report
- * date plus what the Sổ cái currently holds (batches, matched rows, money).
+ * date plus what the Sổ cái currently holds (batches, successful rows, money).
  */
 export function SaokePreviewPanel({ summary, reportDate }: SaokePreviewPanelProps) {
   return (
@@ -24,8 +24,10 @@ export function SaokePreviewPanel({ summary, reportDate }: SaokePreviewPanelProp
           <dd className="console-value font-semibold text-foreground">{summary.batchCount}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-2 sm:block">
-          <dt className="text-xs text-muted-foreground">Dòng khớp</dt>
-          <dd className="console-value font-semibold text-foreground">{summary.matchedRows}</dd>
+          <dt className="text-xs text-muted-foreground">Thành công</dt>
+          <dd className="console-value font-semibold text-foreground">
+            {summary.matchedRows}/{summary.parsedRows}
+          </dd>
         </div>
         <div className="flex items-baseline justify-between gap-2 sm:block">
           <dt className="text-xs text-muted-foreground">Tổng số tiền</dt>
