@@ -60,8 +60,9 @@ type saoKeStyles struct {
 // renderSaoKeWorkbook renders the sao kê workbook per the approved template
 // (PRD §6.2):
 //
-//   - the "Summary" sheet holds one row per project (STT | from | to |
-//     Dự án | Số tiền) with the Kỳ payment-window dates as separate cells;
+//   - the "Summary" sheet holds the CHI TIẾT GIAO DỊCH table: one row per
+//     paid timesheet (STT | Kỳ lương tháng | Dự án | Số tiền) with the
+//     platform Kỳ work-window label on every row, closed by TỔNG CỘNG;
 //   - one sheet per project: a heading block (tên dự án, tổng nhân viên,
 //     kỳ lương tháng, tổng tiền ứng), the CHI TIẾT GIAO DỊCH payment table
 //     (one row per employee per payment date) and the CHI TIẾT CHẤM CÔNG
@@ -317,19 +318,15 @@ func saoKeTabColor(f *excelize.File, sheet, rgb string) error {
 	return nil
 }
 
-// saoKyWindowLabel renders the Kỳ payment window the way the template does:
-// "21/10 -> 20/11/26".
-func saoKyWindowLabel(cycle SaoKeCycle) string {
-	return cycle.From.Format("02/01") + " -> " + cycle.To.Format("02/01/06")
-}
-
-// renderSaoKeSummarySheet writes the per-project transaction overview — and
-// nothing else — on the summary sheet.
+// renderSaoKeSummarySheet writes the CHI TIẾT GIAO DỊCH transaction table —
+// and nothing else — on the summary sheet: one row per paid timesheet with the
+// platform Kỳ work-window label on every row, closed by a TỔNG CỘNG row
+// (PRD §6.2).
 func renderSaoKeSummarySheet(f *excelize.File, sheet string, data *SaoKeData, styles saoKeStyles) error {
-	if err := f.SetCellValue(sheet, "A1", "T\u1ed4NG QUAN GIAO D\u1ecaCH"); err != nil {
+	if err := f.SetCellValue(sheet, "A1", "CHI TIẾT GIAO DỊCH"); err != nil {
 		return err
 	}
-	if err := f.MergeCell(sheet, "A1", "E1"); err != nil {
+	if err := f.MergeCell(sheet, "A1", "D1"); err != nil {
 		return fmt.Errorf("sao ke: merge summary title: %w", err)
 	}
 	if err := f.SetCellStyle(sheet, "A1", "A1", styles.title); err != nil {
@@ -338,42 +335,32 @@ func renderSaoKeSummarySheet(f *excelize.File, sheet string, data *SaoKeData, st
 	if err := f.SetRowHeight(sheet, 1, 28); err != nil {
 		return fmt.Errorf("sao ke: summary title height: %w", err)
 	}
-	if err := f.SetCellValue(sheet, "A3", "STT"); err != nil {
-		return err
+	headers := []string{"STT", "Kỳ lương tháng", "Dự án", "Số tiền"}
+	for col, header := range headers {
+		cell, _ := excelize.CoordinatesToCellName(col+1, 3)
+		if err := f.SetCellValue(sheet, cell, header); err != nil {
+			return err
+		}
 	}
-	if err := f.SetCellValue(sheet, "B3", "K\u1ef3 l\u01b0\u01a1ng th\u00e1ng"); err != nil {
-		return err
-	}
-	if err := f.MergeCell(sheet, "B3", "C3"); err != nil {
-		return fmt.Errorf("sao ke: merge ky header: %w", err)
-	}
-	if err := f.SetCellValue(sheet, "D3", "D\u1ef1 \u00e1n"); err != nil {
-		return err
-	}
-	if err := f.SetCellValue(sheet, "E3", "S\u1ed1 ti\u1ec1n"); err != nil {
-		return err
-	}
-	if err := f.SetCellStyle(sheet, "A3", "E3", styles.header); err != nil {
+	if err := f.SetCellStyle(sheet, "A3", "D3", styles.header); err != nil {
 		return err
 	}
 	if err := f.SetRowHeight(sheet, 3, 24); err != nil {
 		return fmt.Errorf("sao ke: summary header height: %w", err)
 	}
 
-	widths := newSaoKeWidths(5)
-	widths.add(1, "STT", false)
-	widths.add(2, "K\u1ef3 l\u01b0\u01a1ng th\u00e1ng", false) // merged B3:C3 counts on B only
-	widths.add(4, "D\u1ef1 \u00e1n", false)
-	widths.add(5, "S\u1ed1 ti\u1ec1n", false)
-	dataStyles := []int{styles.center, styles.center, styles.center, styles.data, styles.moneyVnd}
-	for i, group := range data.Groups {
+	widths := newSaoKeWidths(4)
+	for col, header := range headers {
+		widths.add(col+1, header, false)
+	}
+	kyLabel := data.Cycle.KyLabel()
+	dataStyles := []int{styles.center, styles.data, styles.data, styles.moneyVnd}
+	for i, row := range data.Rows {
 		rowNum := i + 4
-		fromDate := data.Cycle.From.Format("02/01/2006")
-		toDate := data.Cycle.To.Format("02/01/2006")
 		cells := []struct {
 			col   int
 			value any
-		}{{1, i + 1}, {2, fromDate}, {3, toDate}, {4, group.ProjectName}, {5, group.Total}}
+		}{{1, i + 1}, {2, kyLabel}, {3, row.ProjectName}, {4, row.Amount}}
 		for _, v := range cells {
 			cell, _ := excelize.CoordinatesToCellName(v.col, rowNum)
 			if err := f.SetCellValue(sheet, cell, v.value); err != nil {
@@ -382,11 +369,30 @@ func renderSaoKeSummarySheet(f *excelize.File, sheet string, data *SaoKeData, st
 			if err := f.SetCellStyle(sheet, cell, cell, dataStyles[v.col-1]); err != nil {
 				return err
 			}
-			widths.add(v.col, v.value, v.col == 5)
+			widths.add(v.col, v.value, v.col == 4)
 		}
 	}
-	lastRow := len(data.Groups) + 3
-	filterEnd, _ := excelize.CoordinatesToCellName(5, lastRow)
+	totalRow := len(data.Rows) + 4
+	totalLabelCell, _ := excelize.CoordinatesToCellName(3, totalRow)
+	totalCell, _ := excelize.CoordinatesToCellName(4, totalRow)
+	if err := f.SetCellValue(sheet, totalLabelCell, "TỔNG CỘNG"); err != nil {
+		return err
+	}
+	if err := f.SetCellValue(sheet, totalCell, data.Total); err != nil {
+		return err
+	}
+	if err := f.SetCellStyle(sheet, "A"+strconv.Itoa(totalRow), "B"+strconv.Itoa(totalRow), styles.totalLabel); err != nil {
+		return err
+	}
+	if err := f.SetCellStyle(sheet, totalLabelCell, totalLabelCell, styles.totalLabel); err != nil {
+		return err
+	}
+	if err := f.SetCellStyle(sheet, totalCell, totalCell, styles.totalMoney); err != nil {
+		return err
+	}
+	widths.add(3, "TỔNG CỘNG", false)
+	widths.add(4, data.Total, true)
+	filterEnd, _ := excelize.CoordinatesToCellName(4, len(data.Rows)+3)
 	if err := f.AutoFilter(sheet, "A3:"+filterEnd, []excelize.AutoFilterOptions{}); err != nil {
 		return fmt.Errorf("sao ke: summary filter: %w", err)
 	}
@@ -416,7 +422,7 @@ func renderSaoKeProjectSheet(f *excelize.File, sheet string, cycle SaoKeCycle, g
 	}{
 		{1, "T\u00ean d\u1ef1 \u00e1n", group.ProjectName, false},
 		{2, "T\u1ed5ng nh\u00e2n vi\u00ean", len(group.Payments), false},
-		{3, "K\u1ef3 l\u01b0\u01a1ng th\u00e1ng", saoKyWindowLabel(cycle), false},
+		{3, "Kỳ lương tháng", cycle.KyLabel(), false},
 		{4, "T\u1ed5ng ti\u1ec1n \u1ee9ng", group.Total, true},
 	}
 	for _, h := range heading {
@@ -582,9 +588,10 @@ func renderSaoKeEmailBody(data *SaoKeData) string {
 	b.WriteString("<tr><th>STT</th><th>Kỳ lương tháng</th><th>Dự án</th><th>Số tiền</th></tr>")
 	kyLabel := data.Cycle.KyLabel()
 	// PRD §6.3: the body carries ONLY the CHI TIẾT GIAO DỊCH table — one
-	// aggregated row per project (the Summary-sheet table), never the
-	// per-timesheet detail. Detail rows live in the attached workbook, and
-	// the aggregate keeps the body far under the 100KB email cap.
+	// aggregated row per project, never the per-timesheet detail. Detail
+	// rows live in the attached workbook (whose Summary sheet lists them per
+	// transaction), and the aggregate keeps the body far under the 100KB
+	// email cap.
 	projects := make([]SaoKeProjectGroup, 0, len(data.Groups))
 	projects = append(projects, data.Groups...)
 	sort.Slice(projects, func(i, j int) bool { return projects[i].ProjectID < projects[j].ProjectID })
