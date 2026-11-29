@@ -98,6 +98,10 @@ p, nhanvien, /api/v1/notifications, GET, allow
 p, nhanvien, /api/v1/notifications/*, GET, allow
 p, nhanvien, /api/v1/notifications/unread, GET, allow
 p, nhanvien, /api/v1/notifications/unread/count, GET, allow
+# Self-service read-mark: the service layer 404s foreign notifications and
+# MarkAllAsReadForUser is user-scoped, so the middleware must not 403 it.
+p, nhanvien, /api/v1/notifications/*/read, PUT, allow
+p, nhanvien, /api/v1/notifications/read-all, PUT, allow
 p, nhanvien, /api/v1/me, GET, allow
 p, nhanvien, /api/v1/me, PUT, allow
 p, nhanvien, /api/v1/me/*, GET, allow
@@ -114,6 +118,9 @@ p, giamdoc, /api/v1/notifications, GET, allow
 p, giamdoc, /api/v1/notifications/*, GET, allow
 p, giamdoc, /api/v1/notifications/unread, GET, allow
 p, giamdoc, /api/v1/notifications/unread/count, GET, allow
+# Self-service read-mark (ownership enforced in the service layer).
+p, giamdoc, /api/v1/notifications/*/read, PUT, allow
+p, giamdoc, /api/v1/notifications/read-all, PUT, allow
 p, giamdoc, /api/v1/employees/*, GET, allow
 p, giamdoc, /api/v1/push/vapid-key, GET, allow
 
@@ -175,12 +182,18 @@ p, ketoan, /api/v1/notifications, GET, allow
 p, ketoan, /api/v1/notifications/*, GET, allow
 p, ketoan, /api/v1/notifications/unread, GET, allow
 p, ketoan, /api/v1/notifications/unread/count, GET, allow
+# Self-service read-mark (ownership enforced in the service layer).
+p, ketoan, /api/v1/notifications/*/read, PUT, allow
+p, ketoan, /api/v1/notifications/read-all, PUT, allow
 p, ketoan, /api/v1/employees/*, GET, allow
 p, ketoan, /api/v1/push/vapid-key, GET, allow
 p, quanly, /api/v1/notifications, GET, allow
 p, quanly, /api/v1/notifications/*, GET, allow
 p, quanly, /api/v1/notifications/unread, GET, allow
 p, quanly, /api/v1/notifications/unread/count, GET, allow
+# Self-service read-mark (ownership enforced in the service layer).
+p, quanly, /api/v1/notifications/*/read, PUT, allow
+p, quanly, /api/v1/notifications/read-all, PUT, allow
 p, quanly, /api/v1/push/vapid-key, GET, allow
 
 # Payment history (Lịch sử trả lương): bank-entry ledger + per-project Excel

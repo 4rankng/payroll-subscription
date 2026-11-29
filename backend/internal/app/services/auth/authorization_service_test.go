@@ -417,3 +417,42 @@ func TestKetoanRole_BankTransferUpload(t *testing.T) {
 	assert.False(t, svc.CanAccess("nhanvien", "/api/v1/billing/uploads", "GET"),
 		"nhanvien should be DENIED GET /billing/uploads")
 }
+
+// TestStaffRoles_NotificationMarkRead asserts every role that can read its
+// notifications can also clear them. PUT /notifications/:id/read and
+// /read-all are self-service — the service layer 404s foreign notifications
+// and MarkAllAsReadForUser is user-scoped — so the casbin policy must not
+// 403 them at the middleware. Creating notifications stays admin-only.
+func TestStaffRoles_NotificationMarkRead(t *testing.T) {
+	svc := newTestAuthorizationService(t)
+
+	markReadAllow := []struct {
+		path   string
+		method string
+	}{
+		{"/api/v1/notifications/8081/read", "PUT"},
+		{"/api/v1/notifications/read-all", "PUT"},
+	}
+	for _, role := range []string{"nhanvien", "quanly", "ketoan", "giamdoc"} {
+		for _, tc := range markReadAllow {
+			assert.True(t, svc.CanAccess(role, tc.path, tc.method),
+				"%s should be allowed %s %s (self-service read-mark)", role, tc.method, tc.path)
+		}
+
+		// Reads keep working (no regression on the GET rules).
+		assert.True(t, svc.CanAccess(role, "/api/v1/notifications", "GET"),
+			"%s should be allowed GET /notifications", role)
+		assert.True(t, svc.CanAccess(role, "/api/v1/notifications/unread/count", "GET"),
+			"%s should be allowed GET /notifications/unread/count", role)
+
+		// Creating notifications stays admin-only.
+		assert.False(t, svc.CanAccess(role, "/api/v1/notification", "POST"),
+			"%s should be DENIED POST /notification (admin-only)", role)
+		assert.False(t, svc.CanAccess(role, "/api/v1/notifications/no-default-password", "POST"),
+			"%s should be DENIED POST /notifications/no-default-password (admin-only)", role)
+	}
+
+	// Admin wildcard covers the same routes (no regression).
+	assert.True(t, svc.CanAccess("admin", "/api/v1/notifications/8081/read", "PUT"))
+	assert.True(t, svc.CanAccess("admin", "/api/v1/notifications/read-all", "PUT"))
+}
