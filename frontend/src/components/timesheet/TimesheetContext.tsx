@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { hasCapability } from '@/lib/rbac';
 import type { Timesheet } from '@/types/api/timesheet.types';
 import type { TimesheetStatusFilter } from '@/utils/timesheetFilterHelpers';
 import type { SortingState, OnChangeFn } from '@tanstack/react-table';
@@ -95,7 +96,7 @@ export function TimesheetProvider({
   const value = useMemo<TimesheetContextValue>(() => {
     // PRD §4: duyệt/loại công belongs to admin + giamdoc; quanly/ketoan
     // get no-op handlers so the buttons cannot fire a doomed request.
-    const canApprove = userRole === 'admin' || userRole === 'giamdoc';
+    const canApprove = hasCapability(userRole, 'timesheet:approve');
     const handleApprove = canApprove ? (onApprove || management.handleApprove) : () => {};
     const handleReject = canApprove ? management.handleReject : () => {};
     const handleDelete = onDelete || management.handleDelete;
