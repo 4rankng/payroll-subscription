@@ -57,8 +57,8 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed z-[60] flex flex-col gap-4 overflow-hidden border border-utility-gray-200 bg-white dark:bg-card shadow-lg",
-          contentPadding === 'default' && "p-4 sm:p-6",
+          "fixed z-[60] flex flex-col gap-3 overflow-hidden border border-utility-gray-200 bg-white dark:bg-card shadow-lg",
+          contentPadding === 'default' && "p-4",
           isMobile
             ? /* Mobile: bottom sheet */
               "inset-x-0 bottom-0 w-full max-h-[90dvh] rounded-t-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=open]:duration-300 data-[state=closed]:duration-200"
@@ -100,7 +100,7 @@ const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "-mx-4 -mt-4 flex flex-col space-y-1.5 rounded-t-2xl border-b border-utility-gray-200 px-4 pb-4 pr-16 pt-5 text-center sm:-mx-6 sm:-mt-6 sm:px-6 sm:pr-20 sm:text-left",
+      "flex flex-col space-y-1 pr-10 text-left",
       className
     )}
     style={style}

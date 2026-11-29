@@ -2,15 +2,15 @@ import { formatFullCurrency } from '@/utils/formatters';
 import type { SaokeStatementSummary } from '@/services/api/billing.service';
 
 interface SaokePreviewPanelProps {
-  /** Statement summary for the picked report date; undefined while loading/errored. */
+  /** Statement summary for the picked month; undefined while loading/errored. */
   summary: SaokeStatementSummary | undefined;
   isLoading: boolean;
 }
 
 /**
  * The "Xem trước" block shared by the export and email dialogs: the
- * statement's platform Kỳ window and per-project amounts — the CHI TIẾT GIAO
- * DỊCH layout of the exported workbook, one row per project (PRD §6.2).
+ * statement's per-project kỳ lương windows and amounts — the CHI TIẾT GIAO
+ * DỊCH layout of the exported workbook, one row per project.
  */
 export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps) {
   return (
@@ -27,7 +27,8 @@ export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps
             <thead>
               <tr className="border-b border-border text-muted-foreground">
                 <th className="py-1.5 pr-2 text-left font-medium">STT</th>
-                <th className="py-1.5 pr-2 text-left font-medium">Kỳ lương tháng</th>
+                <th className="py-1.5 pr-2 text-left font-medium">Kỳ lương từ</th>
+                <th className="py-1.5 pr-2 text-left font-medium">Đến</th>
                 <th className="py-1.5 pr-2 text-left font-medium">Dự án</th>
                 <th className="py-1.5 text-right font-medium">Số tiền</th>
               </tr>
@@ -36,7 +37,8 @@ export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps
               {summary.groups.map((group, index) => (
                 <tr key={group.project_id} className="border-b border-border/60 last:border-b-0">
                   <td className="py-1.5 pr-2 text-muted-foreground">{index + 1}</td>
-                  <td className="py-1.5 pr-2 text-foreground">{summary.ky_label}</td>
+                  <td className="py-1.5 pr-2 text-foreground">{group.window_from}</td>
+                  <td className="py-1.5 pr-2 text-foreground">{group.window_to}</td>
                   <td className="break-words py-1.5 pr-2 text-foreground">{group.project_name}</td>
                   <td className="py-1.5 text-right text-foreground">
                     {formatFullCurrency(group.amount)}
@@ -45,7 +47,7 @@ export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps
               ))}
               {summary.groups.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-2 text-muted-foreground">
+                  <td colSpan={5} className="py-2 text-muted-foreground">
                     Chưa có giao dịch nào trong kỳ này.
                   </td>
                 </tr>
@@ -53,7 +55,7 @@ export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps
             </tbody>
             <tfoot>
               <tr className="border-t border-border">
-                <td colSpan={3} className="py-1.5 text-right font-semibold text-foreground">
+                <td colSpan={4} className="py-1.5 text-right font-semibold text-foreground">
                   Tổng cộng
                 </td>
                 <td className="py-1.5 text-right font-semibold text-foreground">
