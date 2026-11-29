@@ -61,8 +61,8 @@ type saoKeStyles struct {
 // (PRD §6.2):
 //
 //   - the "Summary" sheet holds the CHI TIẾT GIAO DỊCH table: one row per
-//     paid timesheet (STT | Kỳ lương từ | Đến | Dự án | Số tiền) with the
-//     row's project kỳ lương window on every row, closed by TỔNG CỘNG;
+//     paid timesheet (STT | Kỳ lương tháng | Dự án | Số tiền) with the
+//     platform Kỳ work-window label on every row, closed by TỔNG CỘNG;
 //   - one sheet per project: a heading block (tên dự án, tổng nhân viên,
 //     kỳ lương tháng, tổng tiền ứng), the CHI TIẾT GIAO DỊCH payment table
 //     (one row per employee per payment date) and the CHI TIẾT CHẤM CÔNG
@@ -73,7 +73,7 @@ type saoKeStyles struct {
 // the styling layer (fonts, fills, borders, widths, panes, filters, tab
 // colors) never moves or rewrites a cell.
 //
-// Returns the xlsx bytes and the download filename sao_ke_tt_<MM-YYYY>.xlsx.
+// Returns the xlsx bytes and the download filename sao_ke_tt_<DD-MM-YYYY>.xlsx.
 func renderSaoKeWorkbook(data *SaoKeData) ([]byte, string, error) {
 	f := excelize.NewFile()
 	defer f.Close()
@@ -94,7 +94,7 @@ func renderSaoKeWorkbook(data *SaoKeData) ([]byte, string, error) {
 		if _, err := f.NewSheet(safeSheetName(group.ProjectName)); err != nil {
 			return nil, "", fmt.Errorf("sao ke: project sheet %q: %w", group.ProjectName, err)
 		}
-		if err := renderSaoKeProjectSheet(f, safeSheetName(group.ProjectName), group, styles); err != nil {
+		if err := renderSaoKeProjectSheet(f, safeSheetName(group.ProjectName), data.Cycle, group, styles); err != nil {
 			return nil, "", err
 		}
 	}
@@ -126,7 +126,7 @@ func renderSaoKeWorkbook(data *SaoKeData) ([]byte, string, error) {
 	if err := f.Write(&buf); err != nil {
 		return nil, "", fmt.Errorf("sao ke: write workbook: %w", err)
 	}
-	return buf.Bytes(), saoKeFilename(data.WorkMonth), nil
+	return buf.Bytes(), saoKeFilename(data.ReportDate), nil
 }
 
 // newSaoKeStyles creates every cell style used by the workbooks.
@@ -319,14 +319,14 @@ func saoKeTabColor(f *excelize.File, sheet, rgb string) error {
 }
 
 // renderSaoKeSummarySheet writes the CHI TIẾT GIAO DỊCH transaction table —
-// and nothing else — on the summary sheet: one row per paid timesheet with
-// the row's project kỳ lương window on every row, closed by a TỔNG CỘNG row
+// and nothing else — on the summary sheet: one row per paid timesheet with the
+// platform Kỳ work-window label on every row, closed by a TỔNG CỘNG row
 // (PRD §6.2).
 func renderSaoKeSummarySheet(f *excelize.File, sheet string, data *SaoKeData, styles saoKeStyles) error {
 	if err := f.SetCellValue(sheet, "A1", "CHI TIẾT GIAO DỊCH"); err != nil {
 		return err
 	}
-	if err := f.MergeCell(sheet, "A1", "E1"); err != nil {
+	if err := f.MergeCell(sheet, "A1", "D1"); err != nil {
 		return fmt.Errorf("sao ke: merge summary title: %w", err)
 	}
 	if err := f.SetCellStyle(sheet, "A1", "A1", styles.title); err != nil {
@@ -335,37 +335,32 @@ func renderSaoKeSummarySheet(f *excelize.File, sheet string, data *SaoKeData, st
 	if err := f.SetRowHeight(sheet, 1, 28); err != nil {
 		return fmt.Errorf("sao ke: summary title height: %w", err)
 	}
-	headers := []string{"STT", "Kỳ lương từ", "Đến", "Dự án", "Số tiền"}
+	headers := []string{"STT", "Kỳ lương tháng", "Dự án", "Số tiền"}
 	for col, header := range headers {
 		cell, _ := excelize.CoordinatesToCellName(col+1, 3)
 		if err := f.SetCellValue(sheet, cell, header); err != nil {
 			return err
 		}
 	}
-	if err := f.SetCellStyle(sheet, "A3", "E3", styles.header); err != nil {
+	if err := f.SetCellStyle(sheet, "A3", "D3", styles.header); err != nil {
 		return err
 	}
 	if err := f.SetRowHeight(sheet, 3, 24); err != nil {
 		return fmt.Errorf("sao ke: summary header height: %w", err)
 	}
 
-	widths := newSaoKeWidths(5)
+	widths := newSaoKeWidths(4)
 	for col, header := range headers {
 		widths.add(col+1, header, false)
 	}
-	// The Kỳ lương từ/Đến columns repeat each row's project's own window.
-	projectWindows := make(map[uint][2]string, len(data.Groups))
-	for _, group := range data.Groups {
-		projectWindows[group.ProjectID] = [2]string{group.WindowFrom, group.WindowTo}
-	}
-	dataStyles := []int{styles.center, styles.center, styles.center, styles.data, styles.moneyVnd}
+	kyLabel := data.Cycle.KyLabel()
+	dataStyles := []int{styles.center, styles.data, styles.data, styles.moneyVnd}
 	for i, row := range data.Rows {
 		rowNum := i + 4
-		window := projectWindows[row.ProjectID]
 		cells := []struct {
 			col   int
 			value any
-		}{{1, i + 1}, {2, window[0]}, {3, window[1]}, {4, row.ProjectName}, {5, row.Amount}}
+		}{{1, i + 1}, {2, kyLabel}, {3, row.ProjectName}, {4, row.Amount}}
 		for _, v := range cells {
 			cell, _ := excelize.CoordinatesToCellName(v.col, rowNum)
 			if err := f.SetCellValue(sheet, cell, v.value); err != nil {
@@ -374,19 +369,19 @@ func renderSaoKeSummarySheet(f *excelize.File, sheet string, data *SaoKeData, st
 			if err := f.SetCellStyle(sheet, cell, cell, dataStyles[v.col-1]); err != nil {
 				return err
 			}
-			widths.add(v.col, v.value, v.col == 5)
+			widths.add(v.col, v.value, v.col == 4)
 		}
 	}
 	totalRow := len(data.Rows) + 4
-	totalLabelCell, _ := excelize.CoordinatesToCellName(4, totalRow)
-	totalCell, _ := excelize.CoordinatesToCellName(5, totalRow)
+	totalLabelCell, _ := excelize.CoordinatesToCellName(3, totalRow)
+	totalCell, _ := excelize.CoordinatesToCellName(4, totalRow)
 	if err := f.SetCellValue(sheet, totalLabelCell, "TỔNG CỘNG"); err != nil {
 		return err
 	}
 	if err := f.SetCellValue(sheet, totalCell, data.Total); err != nil {
 		return err
 	}
-	if err := f.SetCellStyle(sheet, "A"+strconv.Itoa(totalRow), "C"+strconv.Itoa(totalRow), styles.totalLabel); err != nil {
+	if err := f.SetCellStyle(sheet, "A"+strconv.Itoa(totalRow), "B"+strconv.Itoa(totalRow), styles.totalLabel); err != nil {
 		return err
 	}
 	if err := f.SetCellStyle(sheet, totalLabelCell, totalLabelCell, styles.totalLabel); err != nil {
@@ -395,9 +390,9 @@ func renderSaoKeSummarySheet(f *excelize.File, sheet string, data *SaoKeData, st
 	if err := f.SetCellStyle(sheet, totalCell, totalCell, styles.totalMoney); err != nil {
 		return err
 	}
-	widths.add(4, "TỔNG CỘNG", false)
-	widths.add(5, data.Total, true)
-	filterEnd, _ := excelize.CoordinatesToCellName(5, len(data.Rows)+3)
+	widths.add(3, "TỔNG CỘNG", false)
+	widths.add(4, data.Total, true)
+	filterEnd, _ := excelize.CoordinatesToCellName(4, len(data.Rows)+3)
 	if err := f.AutoFilter(sheet, "A3:"+filterEnd, []excelize.AutoFilterOptions{}); err != nil {
 		return fmt.Errorf("sao ke: summary filter: %w", err)
 	}
@@ -416,7 +411,7 @@ func renderSaoKeSummarySheet(f *excelize.File, sheet string, data *SaoKeData, st
 // renderSaoKeProjectSheet writes one project's statement sheet per the
 // template: the heading block, the aggregated payment table and the
 // per-timesheet detail section.
-func renderSaoKeProjectSheet(f *excelize.File, sheet string, group SaoKeProjectGroup, styles saoKeStyles) error {
+func renderSaoKeProjectSheet(f *excelize.File, sheet string, cycle SaoKeCycle, group SaoKeProjectGroup, styles saoKeStyles) error {
 	widths := newSaoKeWidths(8)
 
 	heading := []struct {
@@ -427,7 +422,7 @@ func renderSaoKeProjectSheet(f *excelize.File, sheet string, group SaoKeProjectG
 	}{
 		{1, "T\u00ean d\u1ef1 \u00e1n", group.ProjectName, false},
 		{2, "T\u1ed5ng nh\u00e2n vi\u00ean", len(group.Payments), false},
-		{3, "Kỳ lương tháng", group.KyLabel(), false},
+		{3, "Kỳ lương tháng", cycle.KyLabel(), false},
 		{4, "T\u1ed5ng ti\u1ec1n \u1ee9ng", group.Total, true},
 	}
 	for _, h := range heading {
@@ -576,14 +571,10 @@ func renderSaoKeProjectSheet(f *excelize.File, sheet string, group SaoKeProjectG
 	return widths.apply(f, sheet)
 }
 
-// saoKeFilename is the download/attachment filename for a work month:
-// sao_ke_tt_<MM-YYYY>.xlsx.
-func saoKeFilename(workMonth string) string {
-	parts := strings.Split(workMonth, "-")
-	if len(parts) == 2 {
-		return "sao_ke_tt_" + parts[1] + "-" + parts[0] + ".xlsx"
-	}
-	return "sao_ke_tt_" + workMonth + ".xlsx"
+// saoKeFilename is the download/attachment filename for a report date:
+// sao_ke_tt_<DD-MM-YYYY>.xlsx.
+func saoKeFilename(reportDate interface{ Format(string) string }) string {
+	return "sao_ke_tt_" + reportDate.Format("02-01-2006") + ".xlsx"
 }
 
 // renderSaoKeEmailBody is the statement email body: one line pointing at the
@@ -591,10 +582,11 @@ func saoKeFilename(workMonth string) string {
 func renderSaoKeEmailBody(data *SaoKeData) string {
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf(
-		"<p>File Excel sao kê thanh toán lương kỳ lương tháng %s được đính kèm theo email này để Quý Công ty tiện theo dõi và đối chiếu.</p>",
-		saoKeMonthLabel(data.WorkMonth)))
+		"<p>File Excel sao kê thanh toán lương ngày %s được đính kèm theo email này để Quý Công ty tiện theo dõi và đối chiếu.</p>",
+		data.ReportDate.Format("02/01/2006")))
 	b.WriteString(`<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;">`)
-	b.WriteString("<tr><th>STT</th><th>Kỳ lương từ</th><th>Đến</th><th>Dự án</th><th>Số tiền</th></tr>")
+	b.WriteString("<tr><th>STT</th><th>Kỳ lương tháng</th><th>Dự án</th><th>Số tiền</th></tr>")
+	kyLabel := data.Cycle.KyLabel()
 	// PRD §6.3: the body carries ONLY the CHI TIẾT GIAO DỊCH table — one
 	// aggregated row per project, never the per-timesheet detail. Detail
 	// rows live in the attached workbook (whose Summary sheet lists them per
@@ -605,10 +597,10 @@ func renderSaoKeEmailBody(data *SaoKeData) string {
 	sort.Slice(projects, func(i, j int) bool { return projects[i].ProjectID < projects[j].ProjectID })
 	for i, g := range projects {
 		fmt.Fprintf(&b,
-			"<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td style=\"text-align:right;\">%d</td></tr>",
-			i+1, g.WindowFrom, g.WindowTo, escapeHTMLText(g.ProjectName), g.Total)
+			"<tr><td>%d</td><td>%s</td><td>%s</td><td style=\"text-align:right;\">%d</td></tr>",
+			i+1, kyLabel, escapeHTMLText(g.ProjectName), g.Total)
 	}
-	fmt.Fprintf(&b, "<tr><td colspan=\"4\"><strong>TỔNG CỘNG</strong></td><td style=\"text-align:right;\"><strong>%d</strong></td></tr>", data.Total)
+	fmt.Fprintf(&b, "<tr><td colspan=\"3\"><strong>TỔNG CỘNG</strong></td><td style=\"text-align:right;\"><strong>%d</strong></td></tr>", data.Total)
 	b.WriteString("</table>")
 	return b.String()
 }

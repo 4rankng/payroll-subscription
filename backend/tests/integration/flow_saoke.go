@@ -43,34 +43,34 @@ type saoKeUploadsPayload struct {
 }
 
 type saoKeEmailPayload struct {
-	WorkMonth  string   `json:"work_month"`
+	ReportDate string   `json:"report_date"`
 	Recipients []string `json:"recipients"`
 	CC         []string `json:"cc"`
 }
 
-// saoKeSummaryData is the GET /billing/saoke/summary `data` payload: one row
-// per project with its kỳ lương window for the requested work month.
+// saoKeSummaryData is the GET /billing/saoke/summary `data` payload: the
+// platform Kỳ window the report date resolves to plus one row per project.
 type saoKeSummaryData struct {
-	WorkMonth string              `json:"work_month"`
-	Groups    []saoKeSummaryGroup `json:"groups"`
-	Total     int64               `json:"total"`
-	RowCount  int                 `json:"row_count"`
+	ReportDate string              `json:"report_date"`
+	KyLabel    string              `json:"ky_label"`
+	WindowFrom string              `json:"window_from"`
+	WindowTo   string              `json:"window_to"`
+	Groups     []saoKeSummaryGroup `json:"groups"`
+	Total      int64               `json:"total"`
+	RowCount   int                 `json:"row_count"`
 }
 
 type saoKeSummaryGroup struct {
 	ProjectID     uint   `json:"project_id"`
 	ProjectName   string `json:"project_name"`
-	WindowFrom    string `json:"window_from"`
-	WindowTo      string `json:"window_to"`
 	EmployeeCount int    `json:"employee_count"`
 	Amount        int64  `json:"amount"`
 }
 
 // runSaoKeTests covers the sao kê surface: recipient persistence, the
-// month-scoped Excel export and statement email, the per-project statement
-// summary (each project's kỳ lương window — 21→20 configured and calendar
-// default), plus the uploads-list matched_amount enrichment the Sổ cái page
-// renders.
+// report-date-scoped Excel export and statement email, the per-project
+// statement summary with the platform Kỳ window (PRD §6.2), plus the
+// uploads-list matched_amount enrichment the Sổ cái page renders.
 func runSaoKeTests(client *APIClient, data *TestData, reporter *Reporter) {
 	reporter.PrintSection("FLOW: Sao kê (Sổ cái)")
 
@@ -218,8 +218,11 @@ func runSaoKeTests(client *APIClient, data *TestData, reporter *Reporter) {
 	})
 
 	// ── Excel export ───────────────────────────────────────────────────────
+	// The report date settles on the Kỳ 1 pay date (day 10) — the planted
+	// timesheet's payment window. PRD §6.2: sao_ke_tt_<DD-MM-YYYY>.xlsx.
+	reportDate := payDate
 	reporter.RunTest(flowSaoKe, "Export returns the sao kê workbook", func() error {
-		body, header, status, err := ketoan.DownloadGet(fmt.Sprintf("/api/v1/billing/saoke/export?work_month=%s", thisMonth))
+		body, header, status, err := ketoan.DownloadGet(fmt.Sprintf("/api/v1/billing/saoke/export?report_date=%s", reportDate))
 		if err != nil {
 			return fmt.Errorf("GET export: %w", err)
 		}
@@ -233,10 +236,9 @@ func runSaoKeTests(client *APIClient, data *TestData, reporter *Reporter) {
 		if !strings.Contains(contentType, "spreadsheetml") {
 			return fmt.Errorf("content type want spreadsheetml, got %q", contentType)
 		}
-		// The filename carries the REQUESTED work month (PRD §6.2:
-		// sao_ke_tt_<MM-YYYY>.xlsx).
-		parts := strings.Split(thisMonth, "-")
-		wantFilename := "sao_ke_tt_" + parts[1] + "-" + parts[0] + ".xlsx"
+		// The filename carries the REQUESTED report date (PRD §6.2).
+		parts := strings.Split(reportDate, "-")
+		wantFilename := "sao_ke_tt_" + parts[2] + "-" + parts[1] + "-" + parts[0] + ".xlsx"
 		disposition := header.Get("Content-Disposition")
 		if !strings.Contains(disposition, wantFilename) {
 			return fmt.Errorf("disposition want %s, got %q", wantFilename, disposition)
@@ -247,7 +249,7 @@ func runSaoKeTests(client *APIClient, data *TestData, reporter *Reporter) {
 	// ── Statement email (dev sandbox provider captures in-process) ─────────
 	reporter.RunTest(flowSaoKe, "Email send succeeds with at least one recipient", func() error {
 		resp, status, err := ketoan.Post("/api/v1/billing/saoke/email", saoKeEmailPayload{
-			WorkMonth:  thisMonth,
+			ReportDate: reportDate,
 			Recipients: []string{saoKeTestEmail},
 			CC:         []string{saoKeTestCC},
 		})
@@ -262,7 +264,7 @@ func runSaoKeTests(client *APIClient, data *TestData, reporter *Reporter) {
 
 	reporter.RunTest(flowSaoKe, "Email send without recipients is rejected", func() error {
 		_, status, err := ketoan.PostExpectError("/api/v1/billing/saoke/email", saoKeEmailPayload{
-			WorkMonth:  thisMonth,
+			ReportDate: reportDate,
 			Recipients: []string{},
 		})
 		if err != nil {
@@ -294,26 +296,27 @@ func runSaoKeTests(client *APIClient, data *TestData, reporter *Reporter) {
 		return fmt.Errorf("planted upload %s missing from %s uploads list", uploadID, thisMonth)
 	})
 
-	// ── Summary: per-project kỳ lương windows ──────────────────────────────
-	reporter.RunTest(flowSaoKe, "Summary gives the unconfigured project the calendar window", func() error {
+	// ── Summary: the platform Kỳ window of the report date ─────────────────
+	reporter.RunTest(flowSaoKe, "Summary shows the platform Kỳ window of the report date", func() error {
 		var resp saoKeSummaryData
-		if _, err := ketoan.GetInto(fmt.Sprintf("/api/v1/billing/saoke/summary?work_month=%s", thisMonth), &resp); err != nil {
+		if _, err := ketoan.GetInto(fmt.Sprintf("/api/v1/billing/saoke/summary?report_date=%s", reportDate), &resp); err != nil {
 			return fmt.Errorf("GET summary: %w", err)
 		}
-		if resp.WorkMonth != thisMonth {
-			return fmt.Errorf("work_month want %s, got %s", thisMonth, resp.WorkMonth)
+		if resp.ReportDate != reportDate {
+			return fmt.Errorf("report_date want %s, got %s", reportDate, resp.ReportDate)
 		}
+		// reportDate is the Kỳ 1 pay date: work window day 1–7 of the month.
 		now := time.Now()
-		monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
-		monthEnd := monthStart.AddDate(0, 1, -1)
+		wantFrom := fmt.Sprintf("01/%02d/%d", int(now.Month()), now.Year())
+		wantTo := fmt.Sprintf("07/%02d/%d", int(now.Month()), now.Year())
+		if resp.WindowFrom != wantFrom || resp.WindowTo != wantTo {
+			return fmt.Errorf("window want %s–%s, got %s–%s", wantFrom, wantTo, resp.WindowFrom, resp.WindowTo)
+		}
+		if want := fmt.Sprintf("Kỳ 1 (%s – %s)", wantFrom, wantTo); resp.KyLabel != want {
+			return fmt.Errorf("ky_label want %q, got %q", want, resp.KyLabel)
+		}
 		for _, g := range resp.Groups {
 			if g.ProjectID == projectID {
-				if want := monthStart.Format("02/01/2006"); g.WindowFrom != want {
-					return fmt.Errorf("window_from want %s, got %s", want, g.WindowFrom)
-				}
-				if want := monthEnd.Format("02/01/2006"); g.WindowTo != want {
-					return fmt.Errorf("window_to want %s, got %s", want, g.WindowTo)
-				}
 				if g.Amount != saoKePaidAmount {
 					return fmt.Errorf("amount want %d, got %d", saoKePaidAmount, g.Amount)
 				}
@@ -323,50 +326,47 @@ func runSaoKeTests(client *APIClient, data *TestData, reporter *Reporter) {
 				return nil
 			}
 		}
-		return fmt.Errorf("project %d missing from %s summary", projectID, thisMonth)
+		return fmt.Errorf("project %d missing from summary", projectID)
 	})
 
-	// A project configured 21→20 owns the 21st-of-last-month → 20th window:
-	// the paid-on-the-20th timesheet lands in this month's statement, the
-	// paid-on-the-21st one belongs to next month's.
-	reporter.RunTest(flowSaoKe, "Configured 21→20 window splits paid day 20 and day 21", func() error {
+	// PRD §6.2: the statement window is the platform Kỳ window, never the
+	// project's payroll salary_period cycle (21→20). A 21→20-configured
+	// project still shows the Kỳ 1 window for the day-10 report date.
+	reporter.RunTest(flowSaoKe, "Summary ignores the project payroll cycle for the Kỳ window", func() error {
 		fixtureID, err := createSaoKeWindowProject(stamp)
 		if err != nil {
 			return fmt.Errorf("create fixture project: %w", err)
 		}
 		defer deleteSaoKeWindowProject(fixtureID)
 
-		for _, day := range []string{"20", "21"} {
-			if err := plantPaidTimesheet(fixtureID, employeeID, thisMonth+"-"+day); err != nil {
-				return fmt.Errorf("plant paid day %s: %w", day, err)
-			}
-			if err := execPayrollSQL(fmt.Sprintf(
-				"UPDATE timesheets SET payment_date = '%s-%s', paid_at = NOW() WHERE project_id = %d AND employee_id = %d AND date = '%s-%s'",
-				thisMonth, day, fixtureID, employeeID, thisMonth, day)); err != nil {
-				return fmt.Errorf("stamp day-%s payment: %w", day, err)
-			}
+		if err := plantPaidTimesheet(fixtureID, employeeID, workDate); err != nil {
+			return fmt.Errorf("plant paid timesheet: %w", err)
+		}
+		if err := execPayrollSQL(fmt.Sprintf(
+			"UPDATE timesheets SET payment_date = '%s', paid_at = NOW() WHERE project_id = %d AND employee_id = %d AND date = '%s'",
+			payDate, fixtureID, employeeID, workDate)); err != nil {
+			return fmt.Errorf("stamp payment: %w", err)
 		}
 
 		var resp saoKeSummaryData
-		if _, err := ketoan.GetInto(fmt.Sprintf("/api/v1/billing/saoke/summary?work_month=%s", thisMonth), &resp); err != nil {
+		if _, err := ketoan.GetInto(fmt.Sprintf("/api/v1/billing/saoke/summary?report_date=%s", reportDate), &resp); err != nil {
 			return fmt.Errorf("GET summary: %w", err)
 		}
-		monthStart := time.Date(time.Now().Year(), time.Now().Month(), 1, 0, 0, 0, 0, time.Local)
-		prevMonth := monthStart.AddDate(0, -1, 0)
-		wantFrom := "21/" + prevMonth.Format("01/2006")
-		wantTo := "20/" + thisMonth[5:7] + "/" + thisMonth[:4]
+		now := time.Now()
+		wantFrom := fmt.Sprintf("01/%02d/%d", int(now.Month()), now.Year())
+		wantTo := fmt.Sprintf("07/%02d/%d", int(now.Month()), now.Year())
+		if resp.WindowFrom != wantFrom || resp.WindowTo != wantTo {
+			return fmt.Errorf("window want %s–%s (platform Kỳ), got %s–%s", wantFrom, wantTo, resp.WindowFrom, resp.WindowTo)
+		}
 		for _, g := range resp.Groups {
 			if g.ProjectID == fixtureID {
-				if g.WindowFrom != wantFrom || g.WindowTo != wantTo {
-					return fmt.Errorf("window want %s–%s, got %s–%s", wantFrom, wantTo, g.WindowFrom, g.WindowTo)
-				}
 				if g.Amount != saoKePaidAmount {
-					return fmt.Errorf("amount want %d (day-20 row only), got %d", saoKePaidAmount, g.Amount)
+					return fmt.Errorf("amount want %d, got %d", saoKePaidAmount, g.Amount)
 				}
 				return nil
 			}
 		}
-		return fmt.Errorf("fixture project %d missing from %s summary", fixtureID, thisMonth)
+		return fmt.Errorf("fixture project %d missing from summary", fixtureID)
 	})
 
 	// Leave the saved lists empty so later runs start clean.

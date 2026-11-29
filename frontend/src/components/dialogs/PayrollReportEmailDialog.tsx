@@ -7,13 +7,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   useSaokeRecipients,
   useSaokeSummary,
   useSendSaokeEmail,
 } from '@/hooks/api/useSaoke';
-import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import { SaokePreviewPanel } from '@/components/dialogs/SaokePreviewPanel';
 import { SaokeRecipientsDialog } from '@/components/dialogs/SaokeRecipientsDialog';
 
@@ -22,9 +22,9 @@ interface PayrollReportEmailDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const currentWorkMonth = (): string => {
+const currentReportDate = (): string => {
   const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
 /** Read-only chip row of the persisted recipient list. */
@@ -47,27 +47,28 @@ function RecipientChips({ emails, empty }: { emails: string[]; empty: string }) 
 }
 
 /**
- * Gửi sao kê qua email: pick the kỳ lương month, review the always-visible
- * statement preview, then send to the persisted recipient list. The list is
- * configured once via "Thiết lập" (SaokeRecipientsDialog) and saved in the
- * backend DB — this dialog renders the saved values and never mutates them.
+ * Gửi sao kê qua email: pick the report date (Ngày báo cáo), review the
+ * always-visible statement preview, then send to the persisted recipient
+ * list. The list is configured once via "Thiết lập" (SaokeRecipientsDialog)
+ * and saved in the backend DB — this dialog renders the saved values and
+ * never mutates them.
  */
 export function PayrollReportEmailDialog({ open, onOpenChange }: PayrollReportEmailDialogProps) {
-  const [workMonth, setWorkMonth] = useState(currentWorkMonth);
+  const [reportDate, setReportDate] = useState(currentReportDate);
   const [configOpen, setConfigOpen] = useState(false);
 
   const recipientsQuery = useSaokeRecipients();
   const sendEmail = useSendSaokeEmail();
-  const summaryQuery = useSaokeSummary(workMonth, open);
+  const summaryQuery = useSaokeSummary(reportDate, open);
 
   const to = recipientsQuery.data?.to ?? [];
   const cc = recipientsQuery.data?.cc ?? [];
-  const canSend = to.length > 0 && !sendEmail.isPending;
+  const canSend = to.length > 0 && reportDate.length > 0 && !sendEmail.isPending;
 
   const handleSend = async () => {
     try {
       await sendEmail.mutateAsync({
-        work_month: workMonth,
+        report_date: reportDate,
         to,
         cc,
       });
@@ -85,20 +86,21 @@ export function PayrollReportEmailDialog({ open, onOpenChange }: PayrollReportEm
             Gửi sao kê qua email
           </DialogTitle>
           <DialogDescription className="mt-1 text-xs text-muted-foreground">
-            Chọn kỳ lương, xem số tiền theo từng dự án rồi gửi cho người nhận đã lưu.
+            Chọn ngày báo cáo, xem số tiền theo từng dự án rồi gửi cho người nhận đã lưu.
           </DialogDescription>
         </div>
 
         <div className="space-y-5 px-6 pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Label htmlFor="saoke-email-work-month" className="text-xs font-medium text-muted-foreground">
-              Kỳ lương
+            <Label htmlFor="saoke-email-report-date" className="text-xs font-medium text-muted-foreground">
+              Ngày báo cáo
             </Label>
-            <TimesheetMonthSelector
-              value={workMonth}
-              onChange={setWorkMonth}
-              allowAll={false}
-              className="sm:w-auto"
+            <Input
+              id="saoke-email-report-date"
+              type="date"
+              value={reportDate}
+              onChange={(event) => setReportDate(event.target.value)}
+              className="h-9 w-44 tabular-nums sm:w-auto"
             />
           </div>
 

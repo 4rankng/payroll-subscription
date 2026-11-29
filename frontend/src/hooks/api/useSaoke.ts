@@ -20,7 +20,7 @@ export const saokeKeys = {
   recipients: ['saoke', 'recipients'] as const,
 };
 
-const isWorkMonth = (value: string): boolean => /^\d{4}-\d{2}$/.test(value);
+const isReportDate = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 export const useSaokeRecipients = () =>
   useQuery({
@@ -42,7 +42,7 @@ export const useUpdateSaokeRecipients = () => {
 
 export const useExportSaoke = () =>
   useMutation({
-    mutationFn: (workMonth: string) => billingService.exportSaoke(workMonth),
+    mutationFn: (reportDate: string) => billingService.exportSaoke(reportDate),
     onSuccess: () => showSuccessNotification('Đã tải file sao kê'),
     onError: (error: Error) => showErrorNotification(error),
   });
@@ -55,15 +55,15 @@ export const useSendSaokeEmail = () =>
   });
 
 /**
- * The per-project statement summary behind "Xem trước": each project's kỳ
- * lương window and amount for one work month. Pass `enabled=false` to hold
- * the fetch until the preview is requested.
+ * The per-project statement summary behind "Xem trước": the platform Kỳ
+ * window of the report date and each project's amount. Pass `enabled=false`
+ * to hold the fetch until the preview is requested.
  */
-export const useSaokeSummary = (workMonth: string, enabled = true): UseQueryResult<SaokeStatementSummary> =>
+export const useSaokeSummary = (reportDate: string, enabled = true): UseQueryResult<SaokeStatementSummary> =>
   useQuery({
-    queryKey: [...saokeKeys.all, 'summary', workMonth],
-    queryFn: () => billingService.getSaokeSummary(workMonth),
-    enabled: enabled && isWorkMonth(workMonth),
+    queryKey: [...saokeKeys.all, 'summary', reportDate],
+    queryFn: () => billingService.getSaokeSummary(reportDate),
+    enabled: enabled && isReportDate(reportDate),
   });
 
 export interface LedgerBatchesResult {
