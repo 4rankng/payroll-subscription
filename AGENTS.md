@@ -28,7 +28,7 @@ Payroll **subscription** platform for Vietnamese companies. Monorepo with a Go b
 - Run `make api-test` after every feature change to catch regressions
 - All business time uses `clock.Now()` (Asia/Ho_Chi_Minh) — never `time.Now()` for domain logic
 - Production server is **x86_64/amd64** — never build arm64 Docker images
-- `backend/migrations/schema.sql` (TechnicalDesign §3) is the only schema authority — applied once on first deploy; AutoMigrate stays OFF
+- `backend/migrations/schema.sql` (TechnicalDesign §3) is a stale design-time snapshot (22 tables) — NOT the live schema authority. The real schema (57 tables, incl. soft-delete columns) came from 146 historical migrations + manual ALTERs; the live authority is the staging DB. Schema changes ship as manual scripts in `backend/migrations/`; there is no migration runner — the `DB_AUTO_MIGRATE` config flag is declared but unconsumed
 - Work on main branch directly, no worktrees
 - Treat desktop and mobile as one frontend delivery scope for **both Admin and Partner**: every frontend feature or fix must be implemented for both views of every affected role unless the user explicitly requests a narrower exception
 - When routes or responsive wrappers render separate desktop and mobile components, trace and update both paths; never assume a desktop change automatically reaches mobile
@@ -73,7 +73,7 @@ Payroll **subscription** platform for Vietnamese companies. Monorepo with a Go b
 - MySQL 8 — primary database
 - Redis — caching, event bus, background jobs (asynq)
 - Docker / Docker Compose — local development and deployment
-- MySQL 8 schema: `backend/migrations/schema.sql` (TechnicalDesign §3, 23 tables)
+- MySQL 8 schema: live schema authority is the staging DB (57 tables; converts to prod) — `backend/migrations/schema.sql` (TechnicalDesign §3, 22 tables) is a stale design-time snapshot
 
 <!-- MANUAL: Custom project notes can be added below -->
 
