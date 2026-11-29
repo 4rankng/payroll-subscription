@@ -67,4 +67,16 @@ func setupDBExportRoutes(protected *gin.RouterGroup, container *Container) {
 		dbExport.GET("/:jobId/status", container.Handlers.DBExport.GetExportStatus)
 		dbExport.GET("/:jobId/download", container.Handlers.DBExport.DownloadExport)
 	}
+
+	// Frontend /exports contract (config/api.config.ts → exports). Same jobs
+	// as /db-export, shaped per types/api/import-export.types.ts; :typeOrID is
+	// an export type on POST (create) and on GET when it is not a job id.
+	exports := protected.Group("/exports")
+	{
+		exports.POST("", container.Handlers.Exports.CreateExport)
+		exports.POST("/:typeOrID", container.Handlers.Exports.CreateExport)
+		exports.GET("", container.Handlers.Exports.ListExports)
+		exports.GET("/:typeOrID", container.Handlers.Exports.GetExport)
+		exports.GET("/:typeOrID/download", container.Handlers.Exports.DownloadExport)
+	}
 }

@@ -70,6 +70,7 @@ type Handlers struct {
 	Audit           *handlers.AuditHandler
 	EmployeeImport  *employeeHandlers.ImportHandler
 	DBExport        *handlers.DBExportHandler
+	Exports         *handlers.ExportsHandler
 	Push            *pushHandlers.Handler
 	BCCImport       *timesheetHandlers.BCCImportHandler
 }
@@ -196,6 +197,10 @@ func initHandlers(services *bootstrapServices.Services, repos *bootstrapRepos.Re
 		services.Audit,
 	)
 
+	// One DB export service backs both wire surfaces: the legacy /db-export
+	// endpoints and the frontend's /exports contract.
+	dbExportService := dbExportSvc.NewDBExportService(db, services.CacheService, cfg.Asset.StoragePath)
+
 	return &Handlers{
 		User:            handlers.NewUserHandler(services.User, services.PasswordResetJobManager, services.Audit),
 		Auth:            handlers.NewAuthHandler(services.Auth, services.User, services.EmailPasswordReset, cfg.Auth.AccessTTL, cfg.App.Env == "production"),
@@ -218,7 +223,8 @@ func initHandlers(services *bootstrapServices.Services, repos *bootstrapRepos.Re
 		Cache:           handlers.NewCacheHandler(services.Cache, logger),
 		Email:           handlers.NewEmailHandler(services.Email),
 		Audit:           handlers.NewAuditHandler(repos.AuditLog),
-		DBExport:        handlers.NewDBExportHandler(dbExportSvc.NewDBExportService(db, services.CacheService, cfg.Asset.StoragePath), services.Audit),
+		DBExport:        handlers.NewDBExportHandler(dbExportService, services.Audit),
+		Exports:         handlers.NewExportsHandler(dbExportService, services.Audit, repos.User),
 		Push:            pushHandlers.NewHandler(services.Push),
 		AdminClock:      adminHandlers.NewClockHandler(clk, cfg.App.Env),
 		BCCImport:       timesheetHandlers.NewBCCImportHandler(services.BCCImport, repos.Asset, fileStorage, services.ProjectPermission, services.Audit),
