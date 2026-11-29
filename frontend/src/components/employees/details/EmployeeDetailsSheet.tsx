@@ -8,6 +8,7 @@ import { useEmployeeForm } from "@/hooks/employees/useEmployeeForm";
 import { useEmployeeDetails } from "@/hooks/employees/useEmployeeDetails";
 import { useUpdateEmployee, useDeleteEmployee, useRequestEmployeeAccess } from "@/hooks/api/useEmployees";
 import { useIsMobile } from '@/hooks/useBreakpoint';
+import { useCan } from "@/lib/rbac";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -168,6 +169,11 @@ export function EmployeeDetailsSheet({
   // partner doesn't manage; hide all mutating actions and offer the one
   // action that makes sense: request management.
   const isPreviewOnly = !isAdmin && employee?.is_accessible === false;
+  // PRD §4: chỉ admin/quanly sửa thông tin nhân viên và gán dự án —
+  // giamdoc/ketoan là vai trò giám sát (employees:view). Casbin trả 403 cho
+  // PUT /employees/:id của giamdoc, nên ẩn các nút thay vì để bấm hụt
+  // (PAYSUB-105).
+  const canManageEmployees = useCan('employees:claim');
   const requestAccess = useRequestEmployeeAccess();
   const handleClaimAccess = useCallback(() => {
     if (!employee) return;
@@ -358,7 +364,7 @@ export function EmployeeDetailsSheet({
             <>
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Thông tin cá nhân</p>
-                {!isPreviewOnly && (
+                {!isPreviewOnly && canManageEmployees && (
                   <Button
                     variant="outline"
                     size="sm"
@@ -398,13 +404,13 @@ export function EmployeeDetailsSheet({
               <div className="border-t border-border/65 pt-3">
                 <EmployeeProjectSection
                   employee={employee}
-                  onRemove={isPreviewOnly ? undefined : handleProjectRemove}
+                  onRemove={canManageEmployees && !isPreviewOnly ? handleProjectRemove : undefined}
                   isRemoving={removeEmployee.isPending}
                   isEditing={false}
                   projectChanges={projectChanges}
                   onProjectChange={handleProjectChange}
                   onProjectApply={applyProjectChanges}
-                  allowProjectLinking={!isPreviewOnly}
+                  allowProjectLinking={!isPreviewOnly && canManageEmployees}
                 />
               </div>
 

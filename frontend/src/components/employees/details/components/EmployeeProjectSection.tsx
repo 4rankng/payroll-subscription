@@ -690,7 +690,7 @@ export function EmployeeProjectSection({
               changes={projectChanges[project.project_id]}
               allowProjectLinking={allowProjectLinking}
               assignmentId={project.project_employee_id}
-              onEditStateChange={setProjectEditingState}
+              onEditStateChange={allowProjectLinking ? setProjectEditingState : undefined}
               onApplyChanges={onProjectApply}
             />
           ))}
