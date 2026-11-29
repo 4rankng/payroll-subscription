@@ -22,23 +22,22 @@ const row = (over: Partial<PaymentHistory> = {}): PaymentHistory => ({
 
 const pagination = { page: 1, pageSize: 50, totalPages: 1, totalRecords: 1 };
 
-/** Label → its intrinsic-width clamp in px. The clamp keeps the sort arrow
-    inside its own fixed-layout column instead of bleeding over the next
-    header's first letters at 1280px (PAYSUB-54). */
-const HEADER_CLAMPS: [string, number][] = [
-  ['STT', 20],
-  ['Nhân viên', 94],
-  ['Kỳ thanh toán', 78],
-  ['Ngày thanh toán', 94],
-  ['Ghi chú CK', 60],
-  ['Mã GD ngân hàng', 94],
-  ['Thời gian xử lý', 94],
-  ['Số tiền (₫)', 68],
-  ['Thực nhận (kỳ)', 86],
+/** Every ledger header, in column order. Headers render their label in full
+    (wrapping, never truncated) and the Thực nhận (kỳ) column was removed by
+    owner request. */
+const HEADERS = [
+  'STT',
+  'Nhân viên',
+  'Kỳ thanh toán',
+  'Ngày thanh toán',
+  'Ghi chú CK',
+  'Mã GD ngân hàng',
+  'Thời gian xử lý',
+  'Số tiền (₫)',
 ];
 
-describe('PaymentHistoryTable header layout (PAYSUB-54)', () => {
-  it('renders every sortable header label inside a width clamp', () => {
+describe('PaymentHistoryTable header layout', () => {
+  it('renders every header label in full with wrapping instead of truncation', () => {
     render(
       <PaymentHistoryTable
         data={[row()]}
@@ -47,21 +46,22 @@ describe('PaymentHistoryTable header layout (PAYSUB-54)', () => {
       />,
     );
 
-    for (const [label, maxWidth] of HEADER_CLAMPS) {
-      const el = screen.getByTitle(label);
+    for (const label of HEADERS) {
+      const el = screen.getByText(label);
       expect(el.textContent).toBe(label);
-      expect(el.style.maxWidth).toBe(`${maxWidth}px`);
+      expect(el.className).toContain('whitespace-normal');
+      expect(el.className).not.toContain('truncate');
+      expect(el.getAttribute('title')).toBeNull();
     }
+    expect(screen.queryByText('Thực nhận (kỳ)')).toBeNull();
   });
 
   it('keeps the requested column sizes for the fixed table layout', () => {
-    render(
-      <PaymentHistoryTable data={[row()]} pagination={pagination} />,
-    );
+    render(<PaymentHistoryTable data={[row()]} pagination={pagination} />);
 
-    const sttHeader = screen.getByTitle('STT').closest('th') as HTMLElement;
+    const sttHeader = screen.getByText('STT').closest('th') as HTMLElement;
     expect(sttHeader.style.width).toBe('56px');
-    const dateHeader = screen.getByTitle('Ngày thanh toán').closest('th') as HTMLElement;
+    const dateHeader = screen.getByText('Ngày thanh toán').closest('th') as HTMLElement;
     expect(dateHeader.style.width).toBe('130px');
     // minWidth keeps fixed layout from squeezing a column below its size.
     expect(dateHeader.style.minWidth).toBe('130px');

@@ -163,12 +163,6 @@ export function PaymentHistoryMobileList({
                 {payment.bank_transaction_code}
               </span>
             )}
-            <span className="ml-auto shrink-0 whitespace-nowrap tabular-nums text-fg-secondary">
-              Thực nhận:{' '}
-              {payment.actual_received_vnd !== undefined && payment.actual_received_vnd !== null
-                ? formatFullCurrency(payment.actual_received_vnd)
-                : '—'}
-            </span>
           </p>
         </div>
       ))}
