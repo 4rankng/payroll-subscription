@@ -21,15 +21,29 @@ describe('self-account modal permissions', () => {
     expect(validateModalPermissionSync('user_profile')).toBe(true);
   });
 
-  it('grants giamdoc its read surfaces and PRD §5.3 user management', () => {
+  it('grants giamdoc directory management but never user creation (PAYSUB-124)', () => {
     vi.mocked(authManager.getUserRole).mockReturnValue('giamdoc');
     expect(canAccess('read', 'User')).toBe(true);
-    expect(canAccess('create', 'User')).toBe(true);
-    for (const modal of ['user_details', 'add_user', 'edit_user', 'reset_password']) {
+    expect(canAccess('update', 'User')).toBe(true);
+    // PAYSUB-124 (retest 1.19.34): creation is admin-only — no "Thêm người
+    // dùng" and no ?modal=add_user for giamdoc.
+    expect(canAccess('create', 'User')).toBe(false);
+    expect(validateModalPermissionSync('add_user')).toBe(false);
+    for (const modal of ['user_details', 'edit_user', 'reset_password']) {
       expect(validateModalPermissionSync(modal)).toBe(true);
     }
     expect(validateModalPermissionSync('user_profile')).toBe(false);
     expect(canAccess('update', 'Project')).toBe(false);
+  });
+
+  it('keeps add_user working for admin (PAYSUB-124 verify: admin van dung)', () => {
+    vi.mocked(authManager.getUserRole).mockReturnValue('admin');
+    expect(canAccess('create', 'User')).toBe(true);
+    expect(validateModalPermissionSync('add_user')).toBe(true);
+    // Both registries must agree on the admin-only gate.
+    const metadata = getModalMetadata('add_user');
+    expect(metadata.roles).toEqual(getRouterMetadata('add_user')?.roles);
+    expect(metadata.roles).toEqual(['admin']);
   });
 
   it.each(['nhanvien', 'ketoan'] as const)(

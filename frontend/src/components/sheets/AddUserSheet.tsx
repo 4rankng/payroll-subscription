@@ -382,7 +382,8 @@ export const modalConfig: ModalConfig = {
   permissions: {
     action: 'create',
     subject: 'User',
-    roles: ['admin', 'giamdoc'],
+    // PAYSUB-124 (retest 1.19.34): creation is admin-only.
+    roles: ['admin'],
   },
   deeplink: {
     enabled: false,

@@ -28,13 +28,17 @@ import { useAllProjects } from "@/hooks/api/useProjects";
 import { useUsersSummary } from "@/hooks/api/useUsers";
 import { useLocation } from "react-router-dom";
 import { getConsoleKicker } from "@/lib/console";
-import { canManageUsers } from "@/lib/permissions";
+import { useAuth } from "@/contexts";
 import { Download01, FilterLines, Plus, Users01, XClose } from "@untitledui/icons";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 
 const UsersPageMobile = () => {
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const { pathname } = useLocation();
+  // PAYSUB-124 (retest 1.19.34): "Thêm người dùng" is admin-only — giamdoc
+  // keeps directory edit/reset but never creates users.
+  const { user } = useAuth();
+  const canAddUser = user?.role === "admin";
 
   const filterState = useUserFiltersWithBackend();
   const { exportUsers, isExporting } = useUserExport();
@@ -152,7 +156,7 @@ const UsersPageMobile = () => {
             >
               <Download01 className="h-4 w-4" aria-hidden="true" />
             </Button>
-            {canManageUsers() && (
+            {canAddUser && (
               <Button
                 size="sm"
                 className="h-11 px-4 btn-admin-primary shrink-0"

@@ -23,9 +23,13 @@ import { useCallback, useMemo } from "react";
 import { useTableSorting } from "@/utils/sorting";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import { useMediaQuery } from "@/hooks/useBreakpoint";
-import { canManageUsers } from "@/lib/permissions";
+import { useAuth } from "@/contexts";
 
 const UsersPage = () => {
+  // PAYSUB-124 (retest 1.19.34): "Thêm người dùng" is admin-only — giamdoc
+  // keeps directory edit/reset but never creates users.
+  const { user } = useAuth();
+  const canAddUser = user?.role === "admin";
   const filterState = useUserFiltersWithBackend();
   const { exportUsers, isExporting } = useUserExport();
   const userData = useUserDataInfinite({
@@ -121,7 +125,7 @@ const UsersPage = () => {
     <AdminPageCanvas>
       <AdminPageHeaderCard>
         <UserPageHeader
-          onAddUser={canManageUsers() ? () => openAddUser() : undefined}
+          onAddUser={canAddUser ? () => openAddUser() : undefined}
           onExportUsers={() => exportUsers(filterState.filters)}
           isExporting={isExporting}
           totalUsers={summaryData?.total_users}
