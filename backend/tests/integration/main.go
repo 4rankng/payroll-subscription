@@ -344,6 +344,26 @@ func cleanupEmployeeTimesheets(client *APIClient, projectID, employeeID uint) {
 	}
 }
 
+// assignmentStartDateFor returns the project-assignment start date of the
+// employee-project pair, or nil when the detail payload does not carry it.
+// Timesheet creation rejects dates before this start, so callers feed it to
+// findAvailableDateWithMin as the minimum date.
+func assignmentStartDateFor(client *APIClient, employeeID, projectID uint) *time.Time {
+	var detail EmployeeDetailedResponse
+	if _, err := client.GetInto(fmt.Sprintf("/api/v1/employees/%d", employeeID), &detail); err != nil {
+		return nil
+	}
+	for _, proj := range detail.CurrentProjects {
+		if proj.ProjectID != projectID || proj.StartDate == "" {
+			continue
+		}
+		if t, err := time.ParseInLocation("2006-01-02", proj.StartDate, time.Local); err == nil {
+			return &t
+		}
+	}
+	return nil
+}
+
 func findAvailableDateWithMin(client *APIClient, projectID, employeeID uint, start time.Time, minDate *time.Time) string {
 	// Get ALL timesheets for this employee in the project (no date filter due to timezone issues)
 	path := fmt.Sprintf("/api/v1/timesheets?project_ids=%d&employee_id=%d&pageSize=200",

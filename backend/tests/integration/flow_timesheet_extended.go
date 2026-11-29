@@ -132,19 +132,33 @@ func runTimesheetExtendedTests(client *APIClient, data *TestData, reporter *Repo
 			if _, err := admin.GetInto("/api/v1/timesheets?pageSize=5", &existing); err != nil || len(existing) == 0 {
 				return fmt.Errorf("no existing timesheets to clone from: err=%v count=%d", err, len(existing))
 			}
-			projID := existing[0].ProjectID
-			empID := existing[0].EmployeeID
-			seedDate := findAvailableDateWithMin(admin, projID, empID, time.Now().AddDate(0, 0, -1), nil)
+			var (
+				projID   uint
+				empID    uint
+				seedDate string
+				dayType  string
+				hourType string
+			)
+			for _, row := range existing {
+				projID = row.ProjectID
+				empID = row.EmployeeID
+				candidate := findAvailableDateWithMin(admin, projID, empID, time.Now().AddDate(0, 0, -1), assignmentStartDateFor(admin, empID, projID))
+				if candidate != "" {
+					seedDate = candidate
+					dayType = row.DayType
+					hourType = row.HourType
+					break
+				}
+			}
 			if seedDate == "" {
 				return fmt.Errorf("no available seed date")
 			}
-			dayType := existing[0].DayType
 			seed := []BulkCreateTimesheetEntry{{
 				ProjectID:   projID,
 				EmployeeID:  empID,
 				Date:        seedDate,
 				HoursWorked: 8,
-				HourType:    existing[0].HourType,
+				HourType:    hourType,
 				DayType:     &dayType,
 			}}
 			// Partner submissions require approval; admin submissions are
