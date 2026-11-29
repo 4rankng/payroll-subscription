@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { CalendarCheck01 } from '@untitledui/icons';
 import { useTimesheetSummary } from '@/hooks/api/useTimesheets';
+import { formatInt } from '@/utils/formatters';
 import { cn } from '@/lib/utils';
 
 /**
@@ -46,7 +47,7 @@ export function ApprovalRequestsCard({ className }: { className?: string }) {
               hasPending ? 'text-foreground' : 'text-muted-foreground',
             )}
           >
-            {pending}
+            {formatInt(pending)}
           </span>{' '}
           bảng công chờ duyệt
         </p>

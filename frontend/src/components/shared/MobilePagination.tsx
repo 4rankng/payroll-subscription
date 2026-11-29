@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { ChevronLeft, ChevronRight } from '@untitledui/icons';
+import { formatInt } from '@/utils/formatters';
 import { cn } from '@/lib/utils';
 
 export interface PaginationInfo {
@@ -37,7 +38,7 @@ export const MobilePagination = memo(function MobilePagination({
       )}
     >
       <span className="text-xs text-muted-foreground tabular-nums">
-        {start}–{end} / {pagination.totalRecords}
+        {formatInt(start)}–{formatInt(end)} / {formatInt(pagination.totalRecords)}
       </span>
       <div className="flex items-center gap-1.5">
         <button
