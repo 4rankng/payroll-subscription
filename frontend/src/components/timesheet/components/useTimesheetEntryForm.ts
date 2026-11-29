@@ -13,7 +13,7 @@ import { useCurrentPayRate, isForbiddenError } from "@/hooks/api/usePayRates";
 import { useActiveProjectEmployees } from "@/hooks/api/useProjectEmployees";
 import { useProject } from "@/hooks/api/useProjects";
 import { useAuth } from "@/contexts/AuthContext";
-import { canEditTimesheet } from "@/lib/permissions";
+import { canApproveTimesheet, canEditTimesheet } from "@/lib/permissions";
 import { vietnameseEquals } from "@/utils/vietnameseNormalization";
 import {
   calculateTimesheetPreviewAmount,
@@ -197,8 +197,9 @@ export function useTimesheetEntryForm({
     } catch (error) { console.error("Timesheet operation failed:", error); }
   }, [performSave, onSuccess, onClose]);
 
+  // PRD §4: "Duyệt & Lưu" is duyệt/loại công — admin + giamdoc only.
   const canSaveAndApprove =
-    (user?.role === "admin" || user?.role === "quanly" || user?.role === "ketoan") &&
+    canApproveTimesheet(user?.role) &&
     existingEntry?.status === "pending_approval";
 
   const handleSaveAndApprove = useCallback(async () => {

@@ -64,16 +64,17 @@ export const canPartnerManageProject = (userRole?: UserRole | null): boolean => 
 
 /**
  * Check if user can approve/reject timesheets — single entries, the entry
- * modal's "Duyệt & Lưu", and the pending-selection bulk actions. Admin,
- * quanly and ketoan hold this right; the global/destructive ops
+ * modal's "Duyệt & Lưu", and the pending-selection bulk actions. PRD §4:
+ * "Bảng công ... giamdoc được duyệt" — duyệt/loại công belongs to admin and
+ * giamdoc only; quanly manages entries (create/edit/import) and ketoan is
+ * read-only ("KHÔNG duyệt bảng công"). The global/destructive ops
  * (approve-all, reset-all, bulk-reset, reject-unpaid, add-to-payroll) stay
  * admin-only via canAdminTimesheetOps and are re-enforced by casbin.
  */
 export const canApproveTimesheet = (userRole?: UserRole | null): boolean => {
   const role = userRole || authManager.getUserRole();
 
-  // PRD §4: giamdoc duyệt bảng công (bulk approve) — casbin grants it too.
-  return role === 'admin' || role === 'quanly' || role === 'ketoan' || role === 'giamdoc';
+  return role === 'admin' || role === 'giamdoc';
 };
 
 /**

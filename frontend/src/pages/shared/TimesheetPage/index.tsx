@@ -28,6 +28,7 @@ import { billingKeys } from "@/hooks/api/useBilling";
 import { billingService } from "@/services/api/billing.service";
 import { useAuth } from "@/contexts";
 import { cn } from "@/lib/utils";
+import { canApproveTimesheet } from "@/lib/permissions";
 import { formatFullCurrency } from "@/utils/formatters";
 import { formatTimesheetHours } from "@/components/timesheet/utils/timesheetGrouping";
 import { parseTimesheetStatusFilter } from "@/utils/timesheetFilterHelpers";
@@ -332,7 +333,10 @@ export default function TimesheetPage() {
     () => loadedTimesheets.filter((t) => t.status === "pending_approval"),
     [loadedTimesheets],
   );
-  const canBulkReview = isQuanly || isKetoan;
+  // PRD §4: duyệt/loại công is giamdoc's call on the partner side — the
+  // filter-scoped banner is theirs; admin runs the separate global flows
+  // (Duyệt hết / Loại công) rendered below.
+  const canBulkReview = canApproveTimesheet(user?.role) && !isAdmin;
 
   const handleBulkApprove = useCallback(async () => {
     await timesheetManagement.handleBulkApprove(pendingTimesheets.map((t) => t.id));
@@ -481,7 +485,7 @@ export default function TimesheetPage() {
           </div>
         </div>
 
-        {/* Contextual bulk bar — filter-scoped pending count (quanly/ketoan) */}
+        {/* Contextual bulk bar — filter-scoped pending count (giamdoc) */}
         {canBulkReview && pendingTimesheets.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 motion-safe:animate-fade-in-up [animation-delay:70ms] [animation-fill-mode:both]">
             <span className="text-xs font-medium text-amber-800 dark:text-amber-300">
