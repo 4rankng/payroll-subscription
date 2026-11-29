@@ -260,19 +260,32 @@
     box-shadow: var(--admin-card-shadow);
   }
 
-  /* Header shares the card surface exactly - no translucent tint, no seam
-     against the sticky first-column cell (also bg-card). */
-  [data-admin-ui] [data-slot="data-table-desktop"] thead {
-    background: hsl(var(--card));
-  }
-
-  [data-admin-ui] [data-slot="data-table-desktop"] th {
+  /* Sticky header cells — the shared table-header contract (PAYSUB-130 §4.1):
+     11px SemiBold / 0.03em / 1.35, solid slate-50 on EVERY th so the band
+     reads one surface while rows scroll under it, hairline below, lifted
+     above body cells. Values mirror the console-table reference. */
+  [data-admin-ui] [data-slot="data-table-desktop"] thead th {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     height: 3rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    background-color: #f8fafc; /* slate-50 — opaque, no band seam */
+    border-bottom: 1px solid hsl(var(--border));
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
+  }
+
+  /* Frozen first-column corner stacks over the horizontal rail (z-30). */
+  [data-admin-ui] [data-slot="data-table-desktop"] thead th:first-child {
+    z-index: 30;
+  }
+
+  .dark [data-admin-ui] [data-slot="data-table-desktop"] thead th {
+    background-color: hsl(var(--card));
   }
 
   [data-admin-ui] [data-slot="data-table-desktop"] td {
