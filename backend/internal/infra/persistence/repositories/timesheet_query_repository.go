@@ -632,6 +632,12 @@ func (r *TimesheetQueryRepository) buildGroupedQuery(filters domain.TimesheetFil
 		query = query.Where("timesheets.project_id IN ?", filters.ProjectIDs)
 	}
 
+	// Apply employee filter (selecting one employee must narrow the grouped
+	// list, not just the filter label)
+	if filters.EmployeeID != nil {
+		query = query.Where("timesheets.employee_id = ?", *filters.EmployeeID)
+	}
+
 	// Apply status filter
 	if len(filters.TimesheetStatus) > 0 {
 		statuses := make([]string, len(filters.TimesheetStatus))
@@ -694,6 +700,10 @@ func (r *TimesheetQueryRepository) applyGroupedAccessControl(query *gorm.DB, fil
 func (r *TimesheetQueryRepository) applyDataFilters(query *gorm.DB, filters domain.TimesheetFilters) *gorm.DB {
 	if len(filters.ProjectIDs) > 0 {
 		query = query.Where("timesheets.project_id IN ?", filters.ProjectIDs)
+	}
+
+	if filters.EmployeeID != nil {
+		query = query.Where("timesheets.employee_id = ?", *filters.EmployeeID)
 	}
 
 	if len(filters.TimesheetStatus) > 0 {

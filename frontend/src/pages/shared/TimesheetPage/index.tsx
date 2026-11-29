@@ -276,6 +276,9 @@ export default function TimesheetPage() {
 
   const statsFilters = useMemo(() => ({
     project_id: timesheetManagement.selectedProject !== "all" ? parseInt(timesheetManagement.selectedProject) : undefined,
+    employee_id: timesheetManagement.selectedEmployee !== "all" && timesheetManagement.selectedEmployee !== ""
+      ? (parseInt(timesheetManagement.selectedEmployee) || undefined)
+      : undefined,
     fromDate: displayMonth ? `${displayMonth}-01` : undefined,
     toDate: displayMonth ? (() => {
       const lastDay = new Date(
@@ -285,7 +288,7 @@ export default function TimesheetPage() {
       ).getDate();
       return `${displayMonth}-${lastDay.toString().padStart(2, "0")}`;
     })() : undefined,
-  }), [timesheetManagement.selectedProject, displayMonth]);
+  }), [timesheetManagement.selectedProject, timesheetManagement.selectedEmployee, displayMonth]);
 
   const timesheetStats = useTimesheetStatsConfig(statsFilters);
 
