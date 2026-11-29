@@ -28,7 +28,7 @@ import { billingKeys } from "@/hooks/api/useBilling";
 import { billingService } from "@/services/api/billing.service";
 import { useAuth } from "@/contexts";
 import { cn } from "@/lib/utils";
-import { canApproveTimesheet } from "@/lib/permissions";
+import { hasCapability } from "@/lib/rbac";
 import { formatFullCurrency } from "@/utils/formatters";
 import { formatTimesheetHours } from "@/components/timesheet/utils/timesheetGrouping";
 import { parseTimesheetStatusFilter } from "@/utils/timesheetFilterHelpers";
@@ -343,7 +343,7 @@ export default function TimesheetPage() {
   // PRD §4: duyệt/loại công is giamdoc's call on the partner side — the
   // filter-scoped banner is theirs; admin runs the separate global flows
   // (Duyệt hết / Loại công) rendered below.
-  const canBulkReview = canApproveTimesheet(user?.role) && !isAdmin;
+  const canBulkReview = hasCapability(user?.role, "timesheet:approve") && !isAdmin;
 
   const handleBulkApprove = useCallback(async () => {
     await timesheetManagement.handleBulkApprove(pendingTimesheets.map((t) => t.id));

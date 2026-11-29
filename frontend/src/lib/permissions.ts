@@ -1,4 +1,5 @@
 import { authManager } from '@/lib/auth';
+import { hasCapability } from '@/lib/rbac';
 import { Timesheet } from '@/types/api/timesheet.types';
 
 /**
@@ -38,7 +39,7 @@ export const canEditTimesheet = (
 ): boolean => {
   const role = userRole || authManager.getUserRole();
 
-  if (role !== 'admin' && role !== 'quanly') return false;
+  if (!hasCapability(role, 'timesheet:edit')) return false;
 
   // Cannot edit if already paid
   const paymentStatus = 'payment_status' in timesheet ? timesheet.payment_status : undefined;
@@ -54,38 +55,27 @@ export const canEditTimesheet = (
  * Check if user can manage projects
  * Both Admin and Partner have full project management permissions
  */
-export const canPartnerManageProject = (userRole?: UserRole | null): boolean => {
-  const role = userRole || authManager.getUserRole();
-
-  if (!role) return false;
-
-  return role === 'admin' || role === 'quanly';
-};
+export const canPartnerManageProject = (userRole?: UserRole | null): boolean =>
+  hasCapability(userRole || authManager.getUserRole(), 'projects:manage');
 
 /**
  * Check if user can approve/reject timesheets — single entries, the entry
- * modal's "Duyệt & Lưu", and the pending-selection bulk actions. PRD §4:
- * "Bảng công ... giamdoc được duyệt" — duyệt/loại công belongs to admin and
- * giamdoc only; quanly manages entries (create/edit/import) and ketoan is
- * read-only ("KHÔNG duyệt bảng công"). The global/destructive ops
- * (approve-all, reset-all, bulk-reset, reject-unpaid, add-to-payroll) stay
- * admin-only via canAdminTimesheetOps and are re-enforced by casbin.
+ * modal's "Duyệt & Lưu", and the pending-selection bulk actions.
+ * PRD §4: duyệt bảng công belongs to giamdoc (ketoan is explicitly "KHÔNG
+ * duyệt", quanly manages entries only); the admin console keeps full
+ * control. Casbin re-enforces the same matrix server-side. The
+ * global/destructive ops (approve-all, reset-all, bulk-reset, reject-unpaid,
+ * add-to-payroll) stay admin-only via canAdminTimesheetOps.
  */
-export const canApproveTimesheet = (userRole?: UserRole | null): boolean => {
-  const role = userRole || authManager.getUserRole();
-
-  return role === 'admin' || role === 'giamdoc';
-};
+export const canApproveTimesheet = (userRole?: UserRole | null): boolean =>
+  hasCapability(userRole || authManager.getUserRole(), 'timesheet:approve');
 
 /**
  * Check if user can run global/destructive timesheet ops (approve-all,
  * reset-all, bulk-reset, reject-unpaid, add-to-payroll). Admin-only.
  */
-export const canAdminTimesheetOps = (userRole?: UserRole | null): boolean => {
-  const role = userRole || authManager.getUserRole();
-
-  return role === 'admin';
-};
+export const canAdminTimesheetOps = (userRole?: UserRole | null): boolean =>
+  hasCapability(userRole || authManager.getUserRole(), 'timesheet:admin-ops');
 
 /**
  * Check if user can delete timesheets
@@ -99,46 +89,31 @@ export const canDeleteTimesheet = (
 ): boolean => {
   const role = userRole || authManager.getUserRole();
 
-  if (!role) return false;
+  if (!hasCapability(role, 'timesheet:delete')) return false;
 
-  // Admin has full access
+  // Admin deletes anything; quanly cannot delete approved/rejected entries
   if (role === 'admin') return true;
 
-  // Partner cannot delete approved or rejected timesheets
-  if (role === 'quanly') {
-    return timesheet.status !== 'approved' && timesheet.status !== 'rejected';
-  }
-
-  return false;
+  return timesheet.status !== 'approved' && timesheet.status !== 'rejected';
 };
 
 /**
  * Check if user can view partner employees (list and detail).
  * ketoan/giamdoc hold read-only access; nhanvien has none.
  */
-export const canViewEmployees = (userRole?: UserRole | null): boolean => {
-  const role = userRole || authManager.getUserRole();
-
-  return role === 'admin' || role === 'quanly' || role === 'ketoan' || role === 'giamdoc';
-};
+export const canViewEmployees = (userRole?: UserRole | null): boolean =>
+  hasCapability(userRole || authManager.getUserRole(), 'employees:view');
 
 /**
  * Check if user can claim employee management (yêu cầu quản lý).
  * Backend grants request-access to admin and quanly only.
  */
-export const canClaimEmployee = (userRole?: UserRole | null): boolean => {
-  const role = userRole || authManager.getUserRole();
-
-  return role === 'admin' || role === 'quanly';
-};
+export const canClaimEmployee = (userRole?: UserRole | null): boolean =>
+  hasCapability(userRole || authManager.getUserRole(), 'employees:claim');
 
 /**
  * Check if user can manage other users (create, edit, reset password,
  * delete). PRD §5.3: admin AND giamdoc hold full user-management writes.
  */
-export const canManageUsers = (userRole?: UserRole | null): boolean => {
-  const role = userRole || authManager.getUserRole();
-
-  // PRD §5.3: admin AND giamdoc hold full control of the user directory.
-  return role === 'admin' || role === 'giamdoc';
-};
+export const canManageUsers = (userRole?: UserRole | null): boolean =>
+  hasCapability(userRole || authManager.getUserRole(), 'users:manage');

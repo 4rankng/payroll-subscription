@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useAuth } from "@/contexts";
 import { authManager, type AppRole } from "@/lib/auth";
 
@@ -90,3 +91,18 @@ export const useCan = (capability: Capability): boolean => {
   const { user } = useAuth();
   return hasCapability(user?.role ?? authManager.getUserRole(), capability);
 };
+
+/**
+ * Render gate: `<Can cap="timesheet:approve">{children}</Can>` renders its
+ * children only when the current role holds the capability, otherwise
+ * `fallback` (default nothing).
+ */
+export const Can = ({
+  cap,
+  children,
+  fallback = null,
+}: {
+  cap: Capability;
+  children?: ReactNode;
+  fallback?: ReactNode;
+}): ReactNode => (useCan(cap) ? children : fallback);

@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { NewTimesheetEntry, Timesheet } from "@/types/api/timesheet.types";
+import { hasCapability } from "@/lib/rbac";
 import {
   useCreateTimesheets,
   useUpdateTimesheet,
@@ -13,7 +14,7 @@ import { useCurrentPayRate, isForbiddenError } from "@/hooks/api/usePayRates";
 import { useActiveProjectEmployees } from "@/hooks/api/useProjectEmployees";
 import { useProject } from "@/hooks/api/useProjects";
 import { useAuth } from "@/contexts/AuthContext";
-import { canApproveTimesheet, canEditTimesheet } from "@/lib/permissions";
+import { canEditTimesheet } from "@/lib/permissions";
 import { vietnameseEquals } from "@/utils/vietnameseNormalization";
 import {
   calculateTimesheetPreviewAmount,
@@ -197,9 +198,8 @@ export function useTimesheetEntryForm({
     } catch (error) { console.error("Timesheet operation failed:", error); }
   }, [performSave, onSuccess, onClose]);
 
-  // PRD §4: "Duyệt & Lưu" is duyệt/loại công — admin + giamdoc only.
   const canSaveAndApprove =
-    canApproveTimesheet(user?.role) &&
+    hasCapability(user?.role, "timesheet:approve") &&
     existingEntry?.status === "pending_approval";
 
   const handleSaveAndApprove = useCallback(async () => {
