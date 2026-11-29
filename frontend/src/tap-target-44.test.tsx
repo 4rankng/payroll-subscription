@@ -37,7 +37,7 @@ describe("Tap targets ≥44px trên mobile", () => {
       "utf8",
     );
     expect(monthSelector).toContain("h-11 w-11 shrink-0");
-    expect(monthSelector).toContain("md:h-9 md:w-9");
-    expect(monthSelector).toContain("md:h-9");
+    expect(monthSelector).toContain("sm:h-8 sm:w-8");
+    expect(monthSelector).toContain("sm:h-8");
   });
 });

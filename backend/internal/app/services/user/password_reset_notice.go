@@ -42,8 +42,9 @@ func buildResetNoticeMessage(toEmail, toName, username, fromEmail string) (*doma
 }
 
 // sendResetNotice delivers one notice and records it in the email history like
-// every other app mail. Returns false when the notice could not be delivered.
-func (s *UserService) sendResetNotice(user *domain.User) bool {
+// every other app mail. Returns false when the notice could not be delivered
+// or recorded — a missing history row is a broken pipeline, not a silent skip.
+func (s *UserService) sendResetNotice(runCtx context.Context, user *domain.User) bool {
 	if s.emailSender == nil || user.Email == nil {
 		return false
 	}
@@ -53,7 +54,7 @@ func (s *UserService) sendResetNotice(user *domain.User) bool {
 		return false
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), resetNoticeSendTimeout)
+	ctx, cancel := context.WithTimeout(runCtx, resetNoticeSendTimeout)
 	defer cancel()
 
 	result, err := s.emailSender.Send(ctx, msg)
@@ -64,6 +65,7 @@ func (s *UserService) sendResetNotice(user *domain.User) bool {
 	if s.emailPublisher != nil {
 		if err := s.emailPublisher.PublishEmailSent(ctx, domain.NewEmailSentEvent(result, msg, nil)); err != nil {
 			s.logger.Error("reset notice: record email failed", "error", err, "user_id", user.ID)
+			return false
 		}
 	}
 	return true

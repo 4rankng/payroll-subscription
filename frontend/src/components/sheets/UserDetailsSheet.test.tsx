@@ -31,6 +31,12 @@ vi.mock("@/hooks/api/useUsers", () => ({
   useUserActivities: () => ({ data: undefined, isLoading: false }),
 }));
 
+// The sheet gates its edit affordance behind the RBAC capability check; the
+// suite pins the Admin-account contract, so the capability is granted.
+vi.mock("@/lib/permissions", () => ({
+  canManageUsers: () => true,
+}));
+
 vi.mock("@/components/modals/ResetPasswordModal", () => ({ ResetPasswordModal: () => null }));
 vi.mock("@/components/ui/confirm-dialog", () => ({ ConfirmDialog: () => null }));
 

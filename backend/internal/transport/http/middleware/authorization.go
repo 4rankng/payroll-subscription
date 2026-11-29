@@ -209,7 +209,13 @@ func (m *AuthorizationMiddleware) isProjectSpecificRoute(path string) bool {
 		// adv_partner is the FlexPay pipeline operator with project-agnostic
 		// write access, and advance projects are routinely admin-created with
 		// no project_users rows — the per-project modify gate would 403 them.
-		!strings.Contains(path, "/advance-request-enabled")
+		!strings.Contains(path, "/advance-request-enabled") &&
+		// PAYSUB-90: claim/release IS the mechanism for gaining scoped access
+		// to a project's employees — the per-project access gate would make it
+		// impossible to compose "Nhân viên của tôi" from projects the quanly
+		// does not yet have rows for. Role-gated by casbin (quanly only) and
+		// the handler service (quanly-only self-grant).
+		!strings.HasSuffix(path, "/claim")
 }
 
 // extractEmployeeID extracts employee ID from URL path

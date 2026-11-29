@@ -5,6 +5,7 @@ import {
   useInfiniteQuery,
 } from "@tanstack/react-query";
 import { employeeService } from "@/services/api/employee.service";
+import { projectEmployeeService } from "@/services/api/project-employee.service";
 import { useDebounce } from "@/hooks/useDebounce";
 import { QueryKeys } from "@/lib/queryKeys";
 import type {
@@ -439,6 +440,42 @@ export const useRequestEmployeeAccess = () => {
       if (response.message) {
         showSuccessNotification(response.message);
       }
+    },
+    // Error handling is done globally in React Query
+  });
+};
+
+/**
+ * PAYSUB-90: claim every actively assigned employee of a project into
+ * "Nhân viên của tôi" — instant self-grant, no approval step.
+ */
+export const useClaimProjectEmployees = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (projectId: number) =>
+      projectEmployeeService.claimProject(projectId),
+    onSuccess: () => {
+      // Scoped list and global pool both change on claim
+      queryClient.invalidateQueries({ queryKey: QueryKeys.employees.lists() });
+    },
+    // Error handling is done globally in React Query
+  });
+};
+
+/**
+ * PAYSUB-90: release every claimed employee of a project from
+ * "Nhân viên của tôi" in one action.
+ */
+export const useReleaseProjectEmployees = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (projectId: number) =>
+      projectEmployeeService.releaseProject(projectId),
+    onSuccess: () => {
+      // Scoped list and global pool both change on release
+      queryClient.invalidateQueries({ queryKey: QueryKeys.employees.lists() });
     },
     // Error handling is done globally in React Query
   });

@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { memo } from "react";
 import { cn } from "@/lib/utils";
 import { Pencil, Check, X, Trash2, KeyRound } from "lucide-react";
@@ -52,39 +51,29 @@ export const UserActions = memo(({
 
   return (
     <>
-      {/* Destructive actions — icon only, pushed left */}
-      <div className="flex gap-1.5">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onResetPassword}
-              disabled={loading}
-              className="h-11 w-11 text-muted-foreground hover:text-foreground hover:bg-muted"
-              aria-label="Đổi mật khẩu"
-            >
-              <KeyRound className="w-4 h-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top">Đổi mật khẩu</TooltipContent>
-        </Tooltip>
+      {/* Account actions — icon + text so they are discoverable at a glance */}
+      <div className="flex flex-wrap gap-1.5">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onResetPassword}
+          disabled={loading}
+          className="min-h-11 px-3 text-muted-foreground hover:text-foreground hover:bg-muted"
+        >
+          <KeyRound className="w-3.5 h-3.5 mr-1.5" />
+          Đặt lại mật khẩu
+        </Button>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onDelete}
-              disabled={loading}
-              className="h-11 w-11 text-muted-foreground hover:text-destructive hover:bg-destructive/8"
-              aria-label="Xóa người dùng"
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top">Xóa người dùng</TooltipContent>
-        </Tooltip>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onDelete}
+          disabled={loading}
+          className="min-h-11 px-3 text-muted-foreground hover:text-destructive hover:bg-destructive/8"
+        >
+          <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+          Xóa người dùng
+        </Button>
       </div>
 
       {/* Spacer */}

@@ -45,6 +45,8 @@ vi.mock("@/hooks/api/useEmployees", () => ({
   useEmployeesSummary: () => ({ data: undefined, isLoading: false }),
   useRequestEmployeeAccess: () => ({ mutate: mocks.mutate, isPending: false }),
   useRevokeEmployeeAccess: () => ({ mutate: vi.fn(), isPending: false }),
+  useClaimProjectEmployees: () => ({ mutate: vi.fn(), isPending: false }),
+  useReleaseProjectEmployees: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/contexts", () => ({
   useAuth: () => ({ user: { id: 1, role: "quanly" } }),

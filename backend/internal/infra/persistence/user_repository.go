@@ -12,6 +12,7 @@ import (
 	"api-server/internal/domain"
 	"api-server/internal/infra/observability"
 	"api-server/internal/infra/persistence/common"
+	auditctx "api-server/internal/pkg/context"
 	"api-server/internal/pkg/timeutil"
 
 	"gorm.io/gorm"
@@ -268,14 +269,104 @@ func (r *UserRepository) UpdatePasswordAndInvalidateSessions(ctx context.Context
 	return nil
 }
 
+// userReferenceColumns lists the NOT NULL provenance pointers at the user
+// row. They are repointed, never cleared: the columns cannot hold NULL and
+// the rows they mark (projects, timesheets, uploads, grants) outlive
+// accounts. The original actor stays recorded in audit_logs, which has no
+// user foreign key.
+var userReferenceColumns = []struct{ table, column string }{
+	{"employees", "created_by"},
+	{"projects", "created_by"},
+	{"project_employees", "created_by"},
+	{"payrates", "created_by"},
+	{"assets", "uploaded_by"},
+	{"timesheets", "created_by"},
+	{"timesheet_import_jobs", "uploaded_by"},
+	{"transfer_uploads", "uploaded_by"},
+	{"billing_reports", "generated_by"},
+	{"project_users", "granted_by"},
+	{"employee_users", "granted_by"},
+}
+
+// Delete hard-deletes the user (PRD D16) after resolving every reference to
+// the account, so removal succeeds regardless of the account's history:
+//   - NOT NULL provenance pointers are repointed to the acting user (or to
+//     another admin when the actor is the account being deleted);
+//   - nullable identity pointers (timesheets.approved_by, employees.user_id)
+//     are set NULL;
+//   - user-scoped rows (blacklisted_tokens, push_subscriptions, project_users
+//     memberships) are removed;
+//   - employee_users memberships and notifications cascade on the user row.
+//
+// When no surviving admin can take over the references, the delete is
+// refused with a conflict error instead of a database failure.
 func (r *UserRepository) Delete(ctx context.Context, id uint) error {
+	run := func(tx *gorm.DB) error {
+		return r.deleteUserWithReferences(tx, id, auditctx.GetUserIDOrZero(ctx))
+	}
 	// Join the surrounding transaction when present (e.g. DeleteEmployee holds
 	// related locks): a root-DB delete here would self-deadlock on them.
-	result := r.dbForContext(ctx).Delete(&domain.User{}, id)
+	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
+		return run(txCtx.TX.WithContext(ctx))
+	}
+	if err := r.DB.WithContext(ctx).Transaction(run); err != nil {
+		var domainErr *domain.DomainError
+		if errors.As(err, &domainErr) {
+			return domainErr
+		}
+		return domain.NewInternalError("failed to delete user", err)
+	}
+	return nil
+}
+
+func (r *UserRepository) deleteUserWithReferences(tx *gorm.DB, id, actorID uint) error {
+	repointID := actorID
+	if repointID == 0 || repointID == id {
+		repointID = 0
+		if err := tx.Raw("SELECT id FROM users WHERE id <> ? AND role = 'admin' ORDER BY id LIMIT 1", id).Scan(&repointID).Error; err != nil {
+			return domain.NewInternalError("failed to delete user", err)
+		}
+	}
+
+	if repointID == 0 {
+		for _, ref := range userReferenceColumns {
+			var count int64
+			if err := tx.Table(ref.table).Where(ref.column+" = ?", id).Count(&count).Error; err != nil {
+				return domain.NewInternalError("failed to delete user", err)
+			}
+			if count > 0 {
+				return domain.NewConflictError(constants.MsgUserDeleteBlockedByRecordsVN)
+			}
+		}
+	} else {
+		for _, ref := range userReferenceColumns {
+			if err := tx.Exec("UPDATE "+ref.table+" SET "+ref.column+" = ? WHERE "+ref.column+" = ?", repointID, id).Error; err != nil {
+				return domain.NewInternalError("failed to delete user", err)
+			}
+		}
+	}
+
+	// Nullable identity pointers: keep the rows, forget the account.
+	for _, ref := range []struct{ table, column string }{
+		{"timesheets", "approved_by"},
+		{"employees", "user_id"},
+	} {
+		if err := tx.Exec("UPDATE "+ref.table+" SET "+ref.column+" = NULL WHERE "+ref.column+" = ?", id).Error; err != nil {
+			return domain.NewInternalError("failed to delete user", err)
+		}
+	}
+
+	// User-scoped rows die with the account.
+	for _, table := range []string{"blacklisted_tokens", "push_subscriptions", "project_users"} {
+		if err := tx.Exec("DELETE FROM "+table+" WHERE user_id = ?", id).Error; err != nil {
+			return domain.NewInternalError("failed to delete user", err)
+		}
+	}
+
+	result := tx.Delete(&domain.User{}, id)
 	if result.Error != nil {
 		return domain.NewInternalError("failed to delete user", result.Error)
 	}
-
 	if result.RowsAffected == 0 {
 		return domain.NewNotFoundError("user not found")
 	}

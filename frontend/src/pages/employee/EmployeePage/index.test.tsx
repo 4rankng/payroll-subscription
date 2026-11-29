@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useEmployeeTimesheetsInfinite } from "@/hooks/api/useEmployeePortal";
@@ -43,7 +44,7 @@ describe("EmployeePage data recovery", () => {
 
   it("shows the recovery state when the timesheet query fails", () => {
     vi.mocked(useEmployeeTimesheetsInfinite).mockReturnValue({ ...timesheetQuery, data: undefined, isError: true } as unknown as ReturnType<typeof useEmployeeTimesheetsInfinite>);
-    render(<MemoryRouter><EmployeePage /></MemoryRouter>);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><EmployeePage /></MemoryRouter></QueryClientProvider>);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Chưa tải được bảng công");
     expect(screen.queryByText("Chưa có bảng công")).not.toBeInTheDocument();
@@ -56,7 +57,7 @@ describe("EmployeePage data recovery", () => {
 
   it("keeps the timesheet panel normal when only the payment setting fails", () => {
     vi.mocked(useSettingByKey).mockReturnValue({ ...settingQuery, data: undefined, isError: true } as unknown as ReturnType<typeof useSettingByKey>);
-    render(<MemoryRouter><EmployeePage /></MemoryRouter>);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><EmployeePage /></MemoryRouter></QueryClientProvider>);
 
     // A missing/failed bulk_transfer_payment_percentage defaults the wallet
     // percentage to 0 — it must not surface as a timesheet fetch failure.
@@ -71,7 +72,7 @@ describe("EmployeePage data recovery", () => {
   });
 
   it("shows an empty month only after both dependencies succeed", () => {
-    render(<MemoryRouter><EmployeePage /></MemoryRouter>);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><EmployeePage /></MemoryRouter></QueryClientProvider>);
     expect(screen.getByText("Chưa có bảng công")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ẩn số tiền" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

@@ -42,10 +42,13 @@ export function TimesheetPageHeaderMobile({
         icon={TableIcon}
         sticky={false}
         bordered={false}
+        dense
         className="bg-transparent"
-        actionsLayout="stacked"
+        actionsLayout="inline"
         actions={
-          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+          /* PAYSUB-61: inline beside the title — the stacked row cost 44px
+             before the first data row. Wraps back under the title at 320px. */
+          <div className="flex min-w-0 items-center gap-2">
             <Button
               onClick={onAddTimesheet}
               className="h-11 min-w-0 flex-1 rounded-xl px-4 shadow-sm touch-manipulation sm:flex-none"
@@ -142,7 +145,7 @@ export function TimesheetPageHeaderMobile({
         }
       />
 
-      <div className="flex items-center gap-3 border-t border-border/70 bg-muted/25 px-3 py-2.5 sm:px-4">
+      <div className="flex items-center gap-3 border-t border-border/70 bg-muted/25 px-3 py-0.5 sm:px-4 sm:py-2.5">
         <span className="console-kicker hidden shrink-0 sm:inline">
           Kỳ công
         </span>

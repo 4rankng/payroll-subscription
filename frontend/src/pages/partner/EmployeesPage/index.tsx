@@ -7,7 +7,7 @@ import { SearchBar } from "@/components/shared/SearchBar";
 import { FilterPill } from "@/components/shared/FilterPill";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { usePartnerEmployeesData } from "@/hooks/partner-employees/usePartnerEmployeesData";
-import { useRequestEmployeeAccess, useRevokeEmployeeAccess } from "@/hooks/api/useEmployees";
+import { useClaimProjectEmployees, useReleaseProjectEmployees, useRequestEmployeeAccess, useRevokeEmployeeAccess } from "@/hooks/api/useEmployees";
 import { useAuth } from "@/contexts";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
@@ -98,6 +98,22 @@ const EmployeesPage = () => {
   const canClaim = canClaimEmployee();
   const { user } = useAuth();
   const revokeAccess = useRevokeEmployeeAccess();
+
+  // PAYSUB-90: compose "Nhân viên của tôi" per project — claim a whole
+  // project's team or release it, instantly, no approval step.
+  const claimProject = useClaimProjectEmployees();
+  const releaseProject = useReleaseProjectEmployees();
+  const [releaseProjectTarget, setReleaseProjectTarget] = useState<{ id: number; name: string } | null>(null);
+  // Chips = distinct projects among the claimed employees.
+  const claimedProjects = useMemo(() => {
+    const byId = new Map<number, string>();
+    for (const employee of employees ?? []) {
+      for (const project of getEmployeeProjects(employee)) {
+        if (!byId.has(project.project_id)) byId.set(project.project_id, project.name);
+      }
+    }
+    return Array.from(byId, ([id, name]) => ({ id, name }));
+  }, [employees]);
   const [removeTarget, setRemoveTarget] = useState<Employee | null>(null);
   const canCreateEmployee = canPartnerManageProject();
 
@@ -144,6 +160,11 @@ const EmployeesPage = () => {
         code: p.code,
       })) ?? [],
     [projectsData],
+  );
+  // PAYSUB-90: pool projects whose team is not (fully) in view yet.
+  const claimableProjects = useMemo(
+    () => projects.filter((p) => !claimedProjects.some((c) => c.id === p.id)),
+    [projects, claimedProjects],
   );
 
   const columns: ColumnDef<Employee>[] = useMemo(
@@ -634,6 +655,42 @@ const EmployeesPage = () => {
           </div>
         </div>
 
+        {/* PAYSUB-90: compose "Nhân viên của tôi" per project — chips of the
+            projects already in view (× releases the whole team) plus a
+            picker that claims another project's team instantly. */}
+        {poolView === "mine" && canClaim && (
+          <div className="flex flex-wrap items-center gap-1.5 motion-safe:animate-fade-in-up [animation-delay:180ms] [animation-fill-mode:both]">
+            {claimedProjects.map((project) => (
+              <span
+                key={project.id}
+                className="inline-flex max-w-full items-center gap-1 rounded-full border border-border/70 bg-muted/40 py-0.5 pl-2.5 pr-1 text-xs font-medium text-foreground"
+              >
+                <span className="truncate">{project.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setReleaseProjectTarget(project)}
+                  disabled={releaseProject.isPending}
+                  className="inline-flex h-6 min-h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+                  aria-label={`Gỡ dự án ${project.name} khỏi danh sách`}
+                >
+                  <XClose className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+            {claimableProjects.length > 0 && (
+              <FilterPill
+                value=""
+                onChange={(v) => {
+                  const id = parseInt(v);
+                  if (!Number.isNaN(id)) claimProject.mutate(id);
+                }}
+                placeholder="+ Thêm dự án"
+                options={claimableProjects.map((p) => ({ value: p.id.toString(), label: p.name }))}
+              />
+            )}
+          </div>
+        )}
+
         {poolView === "global" && (
           <div className="flex items-center gap-2.5 rounded-lg border border-info/25 bg-info/5 px-4 py-3">
             <Globe01 className="h-4 w-4 shrink-0 text-info" aria-hidden="true" />
@@ -738,6 +795,30 @@ const EmployeesPage = () => {
       />
 
       <ConfirmDialog
+        open={releaseProjectTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setReleaseProjectTarget(null);
+        }}
+        title="Gỡ dự án khỏi danh sách?"
+        description={
+          releaseProjectTarget
+            ? `Toàn bộ nhân viên của dự án "${releaseProjectTarget.name}" sẽ rời khỏi "Nhân viên của tôi". Bạn có thể thêm lại từ "+ Thêm dự án" bất kỳ lúc nào.`
+            : ""
+        }
+        confirmText="Gỡ dự án"
+        cancelText="Giữ lại"
+        confirmVariant="destructive"
+        loading={releaseProject.isPending}
+        onConfirm={() => {
+          if (!releaseProjectTarget) return Promise.resolve();
+          const target = releaseProjectTarget;
+          const { promise, resolve } = Promise.withResolvers<void>();
+          releaseProject.mutate(target.id, { onSettled: () => resolve() });
+          return promise;
+        }}
+      />
+
+      <ConfirmDialog
         open={removeTarget !== null}
         onOpenChange={(open) => {
           if (!open) setRemoveTarget(null);
@@ -755,13 +836,12 @@ const EmployeesPage = () => {
         onConfirm={() => {
           if (!removeTarget || !user?.id) return Promise.resolve();
           const target = removeTarget;
-          // Project TS lib predates Promise.withResolvers — executor form required.
-          return new Promise<void>((resolve) => {
-            revokeAccess.mutate(
-              { employeeId: target.id, userId: Number(user.id) },
-              { onSettled: () => resolve() },
-            );
-          });
+          const { promise, resolve } = Promise.withResolvers<void>();
+          revokeAccess.mutate(
+            { employeeId: target.id, userId: Number(user.id) },
+            { onSettled: () => resolve() },
+          );
+          return promise;
         }}
       />
     </div>

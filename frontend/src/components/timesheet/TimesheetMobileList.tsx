@@ -129,7 +129,9 @@ export function TimesheetMobileList() {
               >
                 <div className="flex items-start justify-between gap-2 mb-2.5">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground leading-tight truncate">{group.employeeName}</p>
+                    {/* PAYSUB-61: names wrap instead of ellipsizing — a
+                        clipped employee name hides data (§5.7). */}
+                    <p className="text-sm font-semibold text-foreground leading-tight break-words">{group.employeeName}</p>
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">{projectDisplay}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0 mt-0.5">

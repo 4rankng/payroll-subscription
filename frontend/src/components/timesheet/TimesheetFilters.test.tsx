@@ -58,7 +58,7 @@ describe('TimesheetFilters', () => {
 
     for (const trigger of triggers) {
       expect(trigger).toHaveClass('min-h-11');
-      expect(trigger).toHaveClass('sm:min-h-9');
+      expect(trigger).toHaveClass('sm:min-h-8');
       expect(trigger).toHaveClass('bg-card');
     }
   });

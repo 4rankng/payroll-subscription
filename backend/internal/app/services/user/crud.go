@@ -506,9 +506,15 @@ func (s *UserService) ResetFirstTimeLoginPasswords(ctx context.Context, defaultP
 	s.logger.Info("Admin resetting passwords for first-time users (last_login IS NULL)")
 
 	// Extended-timeout context: the HTTP context may expire, but the bulk job
-	// needs enough time to page through every qualifying user.
+	// needs enough time to page through every qualifying user. The initiating
+	// admin's audit identity is copied over so notice emails are recorded in
+	// the email history under their name (the history sender FK needs a real
+	// user id).
 	bulkCtx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
+	if uid := auditctx.GetUserID(ctx); uid != nil && *uid > 0 {
+		bulkCtx = auditctx.WithUserID(bulkCtx, *uid)
+	}
 
 	const pageSize = 500
 	totalFound, err := s.UserRepo.CountUsersWithNullLastLogin(bulkCtx)
@@ -568,7 +574,7 @@ func (s *UserService) ResetFirstTimeLoginPasswords(ctx context.Context, defaultP
 			switch {
 			case user.Email == nil || strings.TrimSpace(*user.Email) == "" || s.emailSender == nil:
 				skippedNoEmailCount++
-			case s.sendResetNotice(user):
+			case s.sendResetNotice(bulkCtx, user):
 				emailedCount++
 			default:
 				noticeFailedCount++

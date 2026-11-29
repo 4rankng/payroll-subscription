@@ -11,6 +11,7 @@ import (
 	"api-server/internal/app/dto"
 	infraServices "api-server/internal/app/services/infrastructure"
 	"api-server/internal/infra/observability"
+	auditctx "api-server/internal/pkg/context"
 )
 
 var (
@@ -73,8 +74,14 @@ func (m *PasswordResetJobManager) StartJob(ctx context.Context) error {
 		observability.GetLogger().Error("Failed to store job status in Redis", "error", err)
 	}
 
-	// Start job in background
-	go m.runJob(context.Background())
+	// Start job in background. The initiating admin rides along in the context:
+	// notice emails are recorded in the email history under their name, and
+	// the history writer needs a real user id for its sender foreign key.
+	runCtx := context.Background()
+	if uid := auditctx.GetUserID(ctx); uid != nil && *uid > 0 {
+		runCtx = auditctx.WithUserID(runCtx, *uid)
+	}
+	go m.runJob(runCtx)
 
 	return nil
 }

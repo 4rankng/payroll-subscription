@@ -7,9 +7,8 @@ import { UploadHistorySheet } from "@/components/timesheet/UploadHistorySheet";
 import { RejectUnpaidTimesheetsDialog } from "@/components/timesheet/RejectUnpaidTimesheetsDialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { GroupedStatCard } from "@/components/shared/GroupedStatCard";
 import { MobilePageShell, MobileSurface } from "@/components/shared/MobilePageShell";
-import { Calendar, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts";
 import { toast } from "@/components/ui/sonner";
 import { useTimesheetManagement } from "@/hooks/timesheet/useTimesheetManagement";
@@ -25,6 +24,60 @@ import { MobileTimesheetEntry } from "@/components/sheets/timesheet-entry/mobile
 import { createProjectBulkApprovalContent } from "@/utils/timesheetBulkHelpers";
 import { parseTimesheetStatusFilter } from "@/utils/timesheetFilterHelpers";
 import type { Timesheet } from "@/types/api/timesheet.types";
+
+interface StatCell {
+  label: string;
+  value: number;
+  accent?: boolean;
+  isPressed?: boolean;
+  onClick?: () => void;
+}
+
+/** PAYSUB-61: one dense row of stat cells (small type) replaces the stacked
+ *  stat cards — same figures, same filter taps, one line of vertical space. */
+function StatsStrip({ cells }: { cells: StatCell[] }) {
+  return (
+    <div className="flex items-stretch divide-x divide-border/60 overflow-hidden rounded-2xl border border-border/40 bg-card">
+      {cells.map((cell) => {
+        const content = (
+          <>
+            <span
+              className={cn(
+                "w-full break-words text-center font-display text-[13px] font-extrabold tabular-nums leading-tight tracking-tight",
+                cell.accent ? "text-primary" : "text-foreground",
+              )}
+            >
+              {cell.value.toLocaleString("vi-VN")}
+            </span>
+            <span className="mt-0.5 w-full break-words px-0.5 text-center text-[11px] font-medium leading-tight text-muted-foreground">
+              {cell.label}
+            </span>
+          </>
+        );
+        const cellClassName = cn(
+          "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors",
+          cell.accent ? "bg-primary/5" : "bg-card",
+          cell.onClick && "cursor-pointer hover:bg-muted/50 active:bg-muted/80",
+        );
+        return cell.onClick ? (
+          <button
+            key={cell.label}
+            type="button"
+            aria-pressed={cell.isPressed}
+            onClick={cell.onClick}
+            className={cellClassName}
+          >
+            {content}
+          </button>
+        ) : (
+          <div key={cell.label} className={cellClassName}>
+            {content}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function TimesheetPageMobile() {
   const { user } = useAuth();
@@ -278,8 +331,60 @@ export default function TimesheetPageMobile() {
     );
   }
 
+  // PAYSUB-61: the two stat cards collapse into one horizontal strip — same
+  // figures, same filter taps, one row of small type.
+  const summary = timesheetStats.summary;
+  const showPendingStats =
+    !!summary && (summary.pendingApproval > 0 || (summary.pendingEmployees ?? 0) > 0);
+  const statCells: StatCell[] =
+    !isAdmin && summary
+      ? [
+          { label: "Nhân viên", value: summary.totalEmployees ?? 0 },
+          { label: "Tổng công", value: summary.totalEntries },
+          {
+            label: "Đã duyệt",
+            value: summary.approvedEntries,
+            accent: timesheetManagement.statusFilter === "approved",
+            isPressed: timesheetManagement.statusFilter === "approved",
+            onClick:
+              summary.approvedEntries > 0
+                ? () =>
+                    timesheetManagement.setStatusFilter(
+                      timesheetManagement.statusFilter === "approved" ? "all" : "approved",
+                    )
+                : undefined,
+          },
+          ...(showPendingStats
+            ? [
+                {
+                  label: "Chờ duyệt",
+                  value: summary.pendingApproval,
+                  accent: true,
+                  onClick: () =>
+                    timesheetManagement.setStatusFilter(
+                      timesheetManagement.statusFilter === "pending_approval"
+                        ? "all"
+                        : "pending_approval",
+                    ),
+                },
+                {
+                  label: "NV chờ TT",
+                  value: summary.pendingEmployees ?? 0,
+                  accent: true,
+                  onClick: () =>
+                    timesheetManagement.setStatusFilter(
+                      timesheetManagement.statusFilter === "pending_payment"
+                        ? "all"
+                        : "pending_payment",
+                    ),
+                },
+              ]
+            : []),
+        ]
+      : [];
+
   return (
-    <MobilePageShell className="space-y-3">
+    <MobilePageShell className="space-y-2">
       <TimesheetPageHeaderMobile
         onAddTimesheet={handleAddTimesheet}
         onBccUpload={() => setBccUploadOpen(true)}
@@ -292,58 +397,9 @@ export default function TimesheetPageMobile() {
         onMonthChange={timesheetManagement.setSelectedMonth}
       />
 
-      {/* Summary stats — partner-role view (admin uses its own dialogs instead) */}
-      {!isAdmin && timesheetStats.summary && (
-        <div className="space-y-3">
-          <GroupedStatCard
-            title="Tổng quan"
-            icon={Calendar}
-            stats={[
-              { label: "Nhân viên", value: timesheetStats.summary.totalEmployees ?? 0 },
-              { label: "Tổng công", value: timesheetStats.summary.totalEntries },
-              {
-                label: "Đã duyệt",
-                value: timesheetStats.summary.approvedEntries,
-                variant: timesheetManagement.statusFilter === "approved"
-                  ? "accent" as const
-                  : "default" as const,
-                isPressed: timesheetManagement.statusFilter === "approved",
-                onClick: timesheetStats.summary.approvedEntries > 0
-                  ? () => timesheetManagement.setStatusFilter(
-                      timesheetManagement.statusFilter === "approved"
-                        ? "all"
-                        : "approved",
-                    )
-                  : undefined,
-              },
-            ]}
-          />
-          {(timesheetStats.summary.pendingApproval > 0 || (timesheetStats.summary.pendingEmployees ?? 0) > 0) && (
-            <GroupedStatCard
-              title="Cần xử lý"
-              icon={AlertCircle}
-              stats={[
-                {
-                  label: "Chờ duyệt",
-                  value: timesheetStats.summary.pendingApproval,
-                  variant: "accent" as const,
-                  onClick: () => timesheetManagement.setStatusFilter(
-                    timesheetManagement.statusFilter === "pending_approval" ? "all" : "pending_approval"
-                  ),
-                },
-                {
-                  label: "NV chờ TT",
-                  value: timesheetStats.summary.pendingEmployees ?? 0,
-                  variant: "accent" as const,
-                  onClick: () => timesheetManagement.setStatusFilter(
-                    timesheetManagement.statusFilter === "pending_payment" ? "all" : "pending_payment"
-                  ),
-                },
-              ]}
-            />
-          )}
-        </div>
-      )}
+      {/* Summary stats — one dense strip (PAYSUB-61); partner-role view
+          (admin uses its own dialogs instead). Cells keep their filter taps. */}
+      {!isAdmin && statCells.length > 0 && <StatsStrip cells={statCells} />}
 
       <MobileSurface className="overflow-hidden p-3">
         <TimesheetDisplaySection

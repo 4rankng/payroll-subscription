@@ -105,6 +105,7 @@ const (
 	MsgProjectNotFoundVN               = "Không tìm thấy dự án"
 	MsgEmployeeNotFoundVN              = "Không tìm thấy nhân viên"
 	MsgUserNotFoundVN                  = "Không tìm thấy người dùng"
+	MsgUserDeleteBlockedByRecordsVN    = "Không thể xóa tài khoản: còn dữ liệu liên quan và không có quản trị viên khác để chuyển giao"
 	MsgPayrateNotFoundVN               = "Không tìm thấy mức lương"
 	MsgTimesheetNotFoundVN             = "Không tìm thấy bảng chấm công"
 

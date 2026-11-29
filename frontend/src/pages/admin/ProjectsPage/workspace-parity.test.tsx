@@ -95,10 +95,13 @@ describe.each([["desktop", AdminProjectsPage], ["mobile", AdminProjectsPageMobil
     expect(mocks.useProjects).toHaveBeenLastCalledWith(expect.not.objectContaining({ status: expect.anything() }));
   });
 });
-describe.each([["desktop", PartnerProjectsPage], ["mobile", PartnerProjectsPageMobile]] as const)("Partner %s project actions", (_label, Component) => {
+describe.each([
+  ["desktop", PartnerProjectsPage, "Bảng công"],
+  ["mobile", PartnerProjectsPageMobile, "Mở bảng công dự án Dự án 101"],
+] as const)("Partner %s project actions", (_label, Component, timesheetButtonName) => {
   it("keeps the timesheet keyboard action separate from project details", () => {
     renderPage(Component);
-    const timesheet = screen.getByRole("button", { name: "Bảng công" });
+    const timesheet = screen.getByRole("button", { name: timesheetButtonName });
     fireEvent.keyDown(timesheet, { key: "Enter" });
     fireEvent.click(timesheet);
     expect(mocks.openPartnerProjectDetails).not.toHaveBeenCalled();

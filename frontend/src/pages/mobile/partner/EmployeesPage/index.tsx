@@ -24,7 +24,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmployeeMobileCard } from "@/components/employees/EmployeeMobileCard";
 import { EmployeeEmptyStates } from "@/components/employees/EmployeeEmptyStates";
 import { usePartnerEmployeesData } from "@/hooks/partner-employees/usePartnerEmployeesData";
-import { useRequestEmployeeAccess, useRevokeEmployeeAccess } from "@/hooks/api/useEmployees";
+import { useClaimProjectEmployees, useReleaseProjectEmployees, useRequestEmployeeAccess, useRevokeEmployeeAccess } from "@/hooks/api/useEmployees";
+import { getEmployeeProjects } from "@/types/api/employee.types";
 import { useAuth } from "@/contexts";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
@@ -85,6 +86,22 @@ const EmployeesPageMobile = () => {
   const { openModal } = useModalNavigation();
   const requestAccess = useRequestEmployeeAccess();
   const revokeAccess = useRevokeEmployeeAccess();
+  // PAYSUB-90: compose "Nhân viên của tôi" per project — claim a whole
+  // project's team or release it, instantly, no approval step.
+  const claimProject = useClaimProjectEmployees();
+  const releaseProject = useReleaseProjectEmployees();
+  const [releaseProjectTarget, setReleaseProjectTarget] = useState<{ id: number; name: string } | null>(null);
+  const [projectPickerOpen, setProjectPickerOpen] = useState(false);
+  // Chips = distinct projects among the claimed employees.
+  const claimedProjects = useMemo(() => {
+    const byId = new Map<number, string>();
+    for (const employee of employees ?? []) {
+      for (const project of getEmployeeProjects(employee)) {
+        if (!byId.has(project.project_id)) byId.set(project.project_id, project.name);
+      }
+    }
+    return Array.from(byId, ([id, name]) => ({ id, name }));
+  }, [employees]);
   const { user } = useAuth();
   const [removeTarget, setRemoveTarget] = useState<Employee | null>(null);
   const canClaim = canClaimEmployee();
@@ -123,6 +140,11 @@ const EmployeesPageMobile = () => {
         code: p.code,
       })) ?? [],
     [projectsData],
+  );
+  // PAYSUB-90: pool projects whose team is not (fully) in view yet.
+  const claimableProjects = useMemo(
+    () => projects.filter((p) => !claimedProjects.some((c) => c.id === p.id)),
+    [projects, claimedProjects],
   );
 
   if (isLoading) {
@@ -225,6 +247,58 @@ const EmployeesPageMobile = () => {
           )}
         </Button>
       </MobileSurface>
+
+      {/* ── PAYSUB-90: "Dự án của tôi" strip — claim a whole project's team
+             into the view or release it, instantly, no approval. ── */}
+      {canClaim && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {claimedProjects.map((project) => (
+              <span
+                key={project.id}
+                className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-secondary py-1 pl-3 pr-1 text-xs font-medium text-secondary-foreground"
+              >
+                <span className="truncate">{project.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setReleaseProjectTarget(project)}
+                  disabled={releaseProject.isPending}
+                  className="inline-flex h-9 min-h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors active:bg-muted disabled:opacity-50"
+                  aria-label={`Gỡ dự án ${project.name} khỏi danh sách`}
+                >
+                  <XClose aria-hidden="true" className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            ))}
+            <button
+              type="button"
+              onClick={() => setProjectPickerOpen((open) => !open)}
+              disabled={claimableProjects.length === 0}
+              aria-expanded={projectPickerOpen}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-border bg-card px-3 text-xs font-semibold text-foreground disabled:opacity-50"
+            >
+              <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+              Thêm dự án
+            </button>
+          </div>
+          {projectPickerOpen && claimableProjects.length > 0 && (
+            <SearchableSelect
+              value="all"
+              onChange={(v) => {
+                const id = parseInt(v);
+                if (!Number.isNaN(id)) claimProject.mutate(id);
+                setProjectPickerOpen(false);
+              }}
+              searchPlaceholder="Tìm dự án..."
+              placeholder="Chọn dự án để thêm vào danh sách"
+              options={claimableProjects.map((p) => ({
+                value: p.id.toString(),
+                label: p.name,
+              }))}
+            />
+          )}
+        </div>
+      )}
 
       {/* ── Active filter chips — real buttons so they are keyboard reachable
              and meet the 44px touch target. ── */}
@@ -475,6 +549,30 @@ const EmployeesPageMobile = () => {
           </div>
         </SheetContent>
       </Sheet>
+
+      <ConfirmDialog
+        open={releaseProjectTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setReleaseProjectTarget(null);
+        }}
+        title="Gỡ dự án khỏi danh sách?"
+        description={
+          releaseProjectTarget
+            ? `Toàn bộ nhân viên của dự án "${releaseProjectTarget.name}" sẽ rời khỏi "Nhân viên của tôi". Bạn có thể thêm lại từ "+ Thêm dự án" bất kỳ lúc nào.`
+            : ""
+        }
+        confirmText="Gỡ dự án"
+        cancelText="Giữ lại"
+        confirmVariant="destructive"
+        loading={releaseProject.isPending}
+        onConfirm={() => {
+          if (!releaseProjectTarget) return Promise.resolve();
+          const target = releaseProjectTarget;
+          const { promise, resolve } = Promise.withResolvers<void>();
+          releaseProject.mutate(target.id, { onSettled: () => resolve() });
+          return promise;
+        }}
+      />
 
       <ConfirmDialog
         open={removeTarget !== null}

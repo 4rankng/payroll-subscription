@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 )
 
@@ -583,4 +584,119 @@ func runEmployeeCRUDTests(client *APIClient, data *TestData, reporter *Reporter,
 		}
 		return nil
 	})
+
+	// PAYSUB-90: quanly composes "Nhân viên của tôi" per project — claim a
+	// whole project's team (instant self-grant, no approval), idempotent
+	// re-claim, release. Ketoan/giamdoc are denied at the route policy.
+	quanly, errQuanly := loginSaoKeRole(client, "quanly")
+	ketoan, errKetoan := loginSaoKeRole(client, "ketoan")
+	if errQuanly != nil || errKetoan != nil {
+		reporter.Skip(flowEmployee, "Project claim role matrix", "partner role logins unavailable")
+	} else {
+		// Find a project with at least one assigned employee.
+		var projects []ProjectResponse
+		if _, err := admin.GetInto("/api/v1/projects?pageSize=20", &projects); err != nil || len(projects) == 0 {
+			reporter.Skip(flowEmployee, "Project claim role matrix", "no projects discovered")
+		} else {
+			claimed := false
+			for _, p := range projects {
+				var assigned []struct {
+					EmployeeID uint `json:"employee_id"`
+				}
+				if _, err := admin.GetInto(fmt.Sprintf("/api/v1/projects/%d/employees", p.ID), &assigned); err != nil || len(assigned) == 0 {
+					continue
+				}
+				projID := p.ID
+				var firstClaimed int
+
+				reporter.RunTest(flowEmployee, "Project claim: quanly claims project team instantly", func() error {
+					var first struct {
+						Claimed         int `json:"claimed"`
+						AlreadyManaged  int `json:"already_managed"`
+					}
+					if _, err := quanly.PostInto(fmt.Sprintf("/api/v1/projects/%d/claim", projID), nil, &first); err != nil {
+						return fmt.Errorf("claim: %w", err)
+					}
+					if first.Claimed+first.AlreadyManaged == 0 {
+						return fmt.Errorf("claim touched no employees")
+					}
+					firstClaimed = first.Claimed
+
+					// The claimed employees are visible in the scoped view.
+					var mine []struct {
+						ID uint `json:"id"`
+					}
+					if _, err := quanly.GetInto("/api/v1/employees?pageSize=50", &mine); err != nil {
+						return fmt.Errorf("read mine view: %w", err)
+					}
+					seen := 0
+					for _, emp := range mine {
+						for _, a := range assigned {
+							if emp.ID == a.EmployeeID {
+								seen++
+							}
+						}
+					}
+					if seen != len(assigned) {
+						return fmt.Errorf("scoped view holds %d/%d project employees", seen, len(assigned))
+					}
+
+					// Re-claim is idempotent: no duplicate grants, counted as managed.
+					var second struct {
+						Claimed        int `json:"claimed"`
+						AlreadyManaged int `json:"already_managed"`
+					}
+					if _, err := quanly.PostInto(fmt.Sprintf("/api/v1/projects/%d/claim", projID), nil, &second); err != nil {
+						return fmt.Errorf("re-claim: %w", err)
+					}
+					if second.Claimed != 0 || second.AlreadyManaged != first.Claimed+first.AlreadyManaged {
+						return fmt.Errorf("re-claim not idempotent: claimed=%d already=%d", second.Claimed, second.AlreadyManaged)
+					}
+					return nil
+				})
+
+				reporter.RunTest(flowEmployee, "Project release: quanly releases project team", func() error {
+					resp, statusCode, err := quanly.Delete(fmt.Sprintf("/api/v1/projects/%d/claim", projID))
+					if err != nil {
+						return fmt.Errorf("release: %w", err)
+					}
+					if statusCode != 200 {
+						return fmt.Errorf("release: want 200, got HTTP %d", statusCode)
+					}
+					// Grants only exist for employees this quanly actually
+					// claimed — self-created employees are managed without a
+					// row, so a team of own creations releases zero rows.
+					var result struct {
+						Released int `json:"released"`
+					}
+					if len(resp.Data) > 0 {
+						if err := json.Unmarshal(resp.Data, &result); err != nil {
+							return fmt.Errorf("decode release result: %w", err)
+						}
+					}
+					if result.Released != firstClaimed {
+						return fmt.Errorf("released %d, want %d (the rows claim created)", result.Released, firstClaimed)
+					}
+					return nil
+				})
+
+				reporter.RunTest(flowEmployee, "Project claim denied for ketoan", func() error {
+					_, statusCode, err := ketoan.Post(fmt.Sprintf("/api/v1/projects/%d/claim", projID), nil)
+					if err != nil {
+						return err
+					}
+					if statusCode != 403 {
+						return fmt.Errorf("ketoan claim: want 403, got HTTP %d", statusCode)
+					}
+					return nil
+				})
+
+				claimed = true
+				break
+			}
+			if !claimed {
+				reporter.Skip(flowEmployee, "Project claim role matrix", "no project with assigned employees")
+			}
+		}
+	}
 }

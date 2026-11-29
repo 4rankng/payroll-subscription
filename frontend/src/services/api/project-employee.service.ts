@@ -378,6 +378,29 @@ export class ProjectEmployeeService {
   }
 
   /**
+   * PAYSUB-90: claim every actively assigned employee of a project into
+   * "Nhân viên của tôi" — instant self-grant, no approval. Idempotent.
+   */
+  async claimProject(projectId: number): Promise<{ claimed: number; already_managed: number }> {
+    const response = await apiClient.post<{ claimed: number; already_managed: number }>(
+      `/projects/${projectId}/claim`,
+      {},
+    );
+    return response.data;
+  }
+
+  /**
+   * PAYSUB-90: release every claimed employee of a project from
+   * "Nhân viên của tôi". Claims on other projects are untouched.
+   */
+  async releaseProject(projectId: number): Promise<{ released: number }> {
+    const response = await apiClient.delete<{ released: number }>(
+      `/projects/${projectId}/claim`,
+    );
+    return response.data;
+  }
+
+  /**
    * Download the self check-in roster (full name, CCCD, mobile, start date)
    * for the same filters the configuration screen is showing.
    */
