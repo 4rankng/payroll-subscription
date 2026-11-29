@@ -1,18 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { projectService } from '@/services/api/project.service';
-import { authManager } from '@/lib/auth';
+import { canViewProjects } from '@/lib/permissions';
 
 const QUERY_KEYS = {
   partnerSummary: ['projects', 'partner-summary'] as const,
 };
 
 export const usePartnerProjectSummary = () => {
-  const userRole = authManager.getUserRole();
-  // Mirror the useProjects gate: admin, quanly, giamdoc. ketoan's project
-  // list is deliberately scoped out, so its summary stays off too — no new
-  // data exposure beyond the visible list.
-  const hasPermission =
-    (userRole === 'admin' || userRole === 'quanly' || userRole === 'giamdoc') && userRole !== null;
+  // Mirror the useProjects gate (projects:view). Owner ruling 29/11
+  // (PAYSUB-133): ketoan is whole-company read scope — the summary counts
+  // the same rows its project list shows.
+  const hasPermission = canViewProjects();
 
   return useQuery({
     queryKey: QUERY_KEYS.partnerSummary,

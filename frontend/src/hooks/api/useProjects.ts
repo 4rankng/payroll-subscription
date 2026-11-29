@@ -7,6 +7,7 @@ import { showErrorNotification, showSuccessNotification } from '@/utils/error-ha
 import { invalidateCache } from '@/lib/cache/invalidationService';
 import { REFERENCE_DATA_STALE_TIME_MS } from '@/lib/cache/queryCacheTimes';
 import { authManager } from '@/lib/auth';
+import { canViewProjects } from '@/lib/permissions';
 import type {
   CreateProjectData,
   UpdateProjectData,
@@ -25,8 +26,7 @@ import type { Employee, EmployeesResponse, CurrentProject, EmployeeProjectsRespo
 // Get projects summary
 export const useProjectsSummary = () => {
   const userRole = authManager.getUserRole();
-  const hasPermission =
-    (userRole === 'admin' || userRole === 'quanly' || userRole === 'giamdoc') && userRole !== null;
+  const hasPermission = canViewProjects(userRole);
 
   return useQuery({
     queryKey: QueryKeys.projects.summary(),
@@ -40,11 +40,11 @@ export const useProjectsSummary = () => {
 // Get paginated projects list
 export const useProjects = (filters?: ProjectFilters, options?: { enabled?: boolean }) => {
   const userRole = authManager.getUserRole();
-  // Only allow if explicitly admin, partner, or accountant (casbin grants the
-  // accountant GET /api/v1/projects for the bulk-transfer export dialogs) -
-  // deny if null, employee, or any other role
-  const hasPermission =
-    (userRole === 'admin' || userRole === 'quanly' || userRole === 'giamdoc') && userRole !== null;
+  // Matrix gate (projects:view): admin, quanly, ketoan, giamdoc — the same
+  // set casbin grants GET /api/v1/projects (ketoan needs the list for the
+  // bulk-transfer export dialogs and its whole-company read scope, owner
+  // ruling 29/11). nhanvien and unknown roles stay denied.
+  const hasPermission = canViewProjects(userRole);
 
   return useQuery({
     queryKey: QueryKeys.projects.list(filters),
@@ -64,8 +64,7 @@ export const useProjects = (filters?: ProjectFilters, options?: { enabled?: bool
 // omit projects beyond the backend's 100-row page limit.
 export const useAllProjects = (options?: { enabled?: boolean }) => {
   const userRole = authManager.getUserRole();
-  const hasPermission =
-    (userRole === 'admin' || userRole === 'quanly' || userRole === 'giamdoc') && userRole !== null;
+  const hasPermission = canViewProjects(userRole);
 
   return useQuery({
     queryKey: [...QueryKeys.projects.all, 'all-pages'],

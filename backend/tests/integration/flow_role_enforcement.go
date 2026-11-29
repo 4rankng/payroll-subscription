@@ -162,6 +162,37 @@ func runRoleEnforcementTests(client *APIClient, data *TestData, reporter *Report
 		_ = execPayrollSQL("DELETE FROM billing_reports WHERE work_month = '2020-01'")
 	}
 
+	// --- Data scope pin: ketoan is whole-company read (owner ruling 29/11,
+	// PAYSUB-133) — ALL projects + ALL employees, identical totals to admin ---
+	scopeClient := NewAPIClient(client.BaseURL)
+	if _, err := scopeClient.Login("ketoan", cfg.CommonPassword); err != nil {
+		reporter.Skip(flowRoleEnforcement, "RBAC: ketoan whole-company data scope", fmt.Sprintf("login ketoan: %v", err))
+	} else {
+		reporter.RunTest(flowRoleEnforcement, "RBAC: ketoan reads ALL projects + ALL employees (same totals as admin)", func() error {
+			type listEnvelope struct {
+				Data       []any      `json:"data"`
+				Pagination Pagination `json:"pagination"`
+			}
+			for _, path := range []string{
+				"/api/v1/projects?page=1&pageSize=100",
+				"/api/v1/employees?page=1&pageSize=100",
+			} {
+				var adm, ktn listEnvelope
+				if _, err := admin.GetInto(path, &adm); err != nil {
+					return fmt.Errorf("admin GET %s: %w", path, err)
+				}
+				if _, err := scopeClient.GetInto(path, &ktn); err != nil {
+					return fmt.Errorf("ketoan GET %s: %w", path, err)
+				}
+				if ktn.Pagination.TotalRecords != adm.Pagination.TotalRecords {
+					return fmt.Errorf("ketoan %s totalRecords=%d but admin=%d (want identical whole-company scope)",
+						path, ktn.Pagination.TotalRecords, adm.Pagination.TotalRecords)
+				}
+			}
+			return nil
+		})
+	}
+
 	// --- Cookie channel: same RBAC verdicts, cookie-only ---
 
 	empCookie := NewAPIClient(client.BaseURL)

@@ -16,6 +16,7 @@ describe("ROLE_CAPABILITIES (PRD §4 matrix)", () => {
     expect(holds("admin", "timesheet:admin-ops")).toBe(true);
     expect(holds("admin", "timesheet:delete")).toBe(true);
     expect(holds("admin", "projects:manage")).toBe(true);
+    expect(holds("admin", "projects:view")).toBe(true);
     expect(holds("admin", "employees:view")).toBe(true);
     expect(holds("admin", "employees:claim")).toBe(true);
     expect(holds("admin", "employees:manage")).toBe(true);
@@ -26,6 +27,7 @@ describe("ROLE_CAPABILITIES (PRD §4 matrix)", () => {
     expect(holds("quanly", "timesheet:edit")).toBe(true);
     expect(holds("quanly", "timesheet:delete")).toBe(true);
     expect(holds("quanly", "projects:manage")).toBe(true);
+    expect(holds("quanly", "projects:view")).toBe(true);
     expect(holds("quanly", "employees:view")).toBe(true);
     expect(holds("quanly", "employees:claim")).toBe(true);
     expect(holds("quanly", "employees:manage")).toBe(true);
@@ -36,6 +38,9 @@ describe("ROLE_CAPABILITIES (PRD §4 matrix)", () => {
   });
 
   it("ketoan reads widely and KHONG duyet bang cong", () => {
+    // Owner ruling 29/11 (PAYSUB-133): whole-company read scope — ALL
+    // projects + ALL employees, the same rows admin sees.
+    expect(holds("ketoan", "projects:view")).toBe(true);
     expect(holds("ketoan", "employees:view")).toBe(true);
     // PRD §4: ketoan explicitly "KHÔNG duyệt bảng công".
     expect(holds("ketoan", "timesheet:approve")).toBe(false);
@@ -48,6 +53,7 @@ describe("ROLE_CAPABILITIES (PRD §4 matrix)", () => {
   it("giamdoc duyệt bảng công, manages users and employee records", () => {
     expect(holds("giamdoc", "timesheet:approve")).toBe(true);
     expect(holds("giamdoc", "users:manage")).toBe(true);
+    expect(holds("giamdoc", "projects:view")).toBe(true);
     expect(holds("giamdoc", "employees:view")).toBe(true);
     // KB "Vai trò & phân quyền" (phán quyết 29/11): Nhân viên is not read-only
     // for giamdoc — employee records and project assignments are theirs to
@@ -62,6 +68,8 @@ describe("ROLE_CAPABILITIES (PRD §4 matrix)", () => {
 
   it("nhanvien holds no capabilities — self-service only", () => {
     expect(ROLE_CAPABILITIES.nhanvien).toHaveLength(0);
+    expect(holds("nhanvien", "projects:view")).toBe(false);
+    expect(holds("nhanvien", "employees:view")).toBe(false);
   });
 
   it("hasCapability rejects missing and unknown roles", () => {

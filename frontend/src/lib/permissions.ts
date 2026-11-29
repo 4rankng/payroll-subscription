@@ -98,6 +98,14 @@ export const canDeleteTimesheet = (
 };
 
 /**
+ * Check if user can view the project list, project detail and project picker
+ * surfaces. Owner ruling 29/11 (PAYSUB-133): ketoan holds whole-company read
+ * scope — all projects + all employees, the same rows admin sees.
+ */
+export const canViewProjects = (userRole?: UserRole | null): boolean =>
+  hasCapability(userRole || authManager.getUserRole(), 'projects:view');
+
+/**
  * Check if user can view partner employees (list and detail).
  * ketoan/giamdoc hold read-only access; nhanvien has none.
  */

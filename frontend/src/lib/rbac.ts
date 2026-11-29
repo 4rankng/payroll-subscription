@@ -28,6 +28,11 @@ export type Capability =
   | "timesheet:delete"
   // Create/edit projects.
   | "projects:manage"
+  // List/view projects — the /projects surfaces, project pickers and the
+  // partner summary counts. Owner ruling 29/11 (PAYSUB-133): ketoan is
+  // whole-company read scope (all projects + all employees, the same rows
+  // admin sees), so read is its own capability, separate from projects:manage.
+  | "projects:view"
   // List/view employees (read-only for oversight roles).
   | "employees:view"
   // Claim employee management (yêu cầu quản lý).
@@ -53,6 +58,7 @@ export const ROLE_CAPABILITIES: Record<AppRole, readonly Capability[]> = {
     "timesheet:admin-ops",
     "timesheet:delete",
     "projects:manage",
+    "projects:view",
     "employees:view",
     "employees:claim",
     "employees:manage",
@@ -64,15 +70,18 @@ export const ROLE_CAPABILITIES: Record<AppRole, readonly Capability[]> = {
     "timesheet:edit",
     "timesheet:delete",
     "projects:manage",
+    "projects:view",
     "employees:view",
     "employees:claim",
     "employees:manage",
   ],
   // PRD §4: ketoan — "Quyền đọc rộng như giamdoc ... KHÔNG duyệt bảng công".
-  ketoan: ["employees:view"],
+  // Owner ruling 29/11 (PAYSUB-133): read scope is whole-company — ALL
+  // projects + ALL employees, the same rows admin sees.
+  ketoan: ["projects:view", "employees:view"],
   // PRD §4: giamdoc — "Duyệt bảng công" + user directory full control
   // (PRD §5.3) + employee management per KB "Vai trò & phân quyền" (29/11).
-  giamdoc: ["timesheet:approve", "employees:view", "employees:manage", "users:manage"],
+  giamdoc: ["timesheet:approve", "projects:view", "employees:view", "employees:manage", "users:manage"],
   // PRD §4: nhanvien — "Chỉ xem lịch sử trả lương của chính mình".
   nhanvien: [],
 };
