@@ -151,9 +151,9 @@ func buildEmployeeListResponse(employees []*domain.EmployeeWithProjects, accessi
 		}
 
 		// Scoped-partner annotation: flag rows the partner manages via an
-		// employee_users claim — the only rows the self-service remove action
-		// applies to (created and project-visible rows cannot leave the list
-		// through a claim release).
+		// employee_users claim. The self-service remove action applies to every
+		// row of the view (PAYSUB-134 — removal drops the claim and excludes
+		// the row from the view), and this flag marks the claim-managed rows.
 		if claimedIDs != nil {
 			claimed := claimedIDs[emp.ID]
 			r.IsClaimed = &claimed

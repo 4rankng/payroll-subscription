@@ -33,7 +33,7 @@ func TestGetEmployeeUsersAuthorization(t *testing.T) {
 		userRepo := mocks.NewMockUserRepository(ctrl)
 		employeeRepo.EXPECT().GetByID(gomock.Any(), uint(31)).
 			Return(&domain.Employee{ID: 31, Fullname: "Nguyễn Văn A", CreatedBy: ownerID}, nil)
-		return &EmployeePermissionService{
+		return &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 			employeeRepo:     employeeRepo,
 			employeeUserRepo: employeeUserRepo,
 			userRepo:         userRepo,

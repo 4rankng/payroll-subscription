@@ -60,8 +60,9 @@ type EmployeeResponse struct {
 	IsAccessible *bool `json:"is_accessible,omitempty"`
 	// IsClaimed indicates whether the requesting partner manages this row via an
 	// employee_users claim (scoped listings only) — the self-service remove
-	// affordance keys off it, since created and project-visible rows cannot
-	// leave the list through a claim release.
+	// affordance applies to every row of the view (PAYSUB-134), and this flag
+	// distinguishes claim-managed rows from rows still reachable via creation
+	// or project visibility.
 	IsClaimed *bool `json:"is_claimed,omitempty"`
 	// CreatorName is the display name of the employee's creator. Exposed so the
 	// global pool can show "Được quản lý bởi" without exposing the creator user ID.

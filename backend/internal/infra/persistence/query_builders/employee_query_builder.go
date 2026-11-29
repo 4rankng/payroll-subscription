@@ -170,8 +170,8 @@ func (b *EmployeeQueryBuilder) ApplyAccessControl(query *gorm.DB, filters domain
 		// prequery) so the request still returns correctly scoped rows.
 		slog.Warn("employee_access_resolution_failed", "error", err, "user_id", userID)
 		return query.Where(
-			"employees.created_by = ? OR EXISTS (SELECT 1 FROM project_employees pe WHERE pe.employee_id = employees.id AND pe.created_by = ?) OR EXISTS (SELECT 1 FROM project_employees pe2 INNER JOIN project_users pu ON pe2.project_id = pu.project_id WHERE pe2.employee_id = employees.id AND pu.user_id = ? AND pe2.start_date <= NOW())",
-			userID, userID, userID,
+			"(employees.created_by = ? OR EXISTS (SELECT 1 FROM project_employees pe WHERE pe.employee_id = employees.id AND pe.created_by = ?) OR EXISTS (SELECT 1 FROM project_employees pe2 INNER JOIN project_users pu ON pe2.project_id = pu.project_id WHERE pe2.employee_id = employees.id AND pu.user_id = ? AND pe2.start_date <= NOW())) AND employees.id NOT IN (SELECT employee_id FROM employee_view_hidden WHERE user_id = ?)",
+			userID, userID, userID, userID,
 		)
 	}
 
@@ -188,23 +188,30 @@ func (b *EmployeeQueryBuilder) ApplyAccessControl(query *gorm.DB, filters domain
 // project the user holds a project_users grant on (the active-date window
 // applies only to this last branch — matching the historical EXISTS branches
 // exactly). One UNION of keyed lookups replaces the per-row OR-of-EXISTS
-// predicate MySQL previously evaluated for every employee row. Shared by
+// predicate MySQL previously evaluated for every employee row. Employees the
+// user removed from their own "Nhân viên của tôi" view (employee_view_hidden)
+// are excluded — a per-user view filter, never an access change. Shared by
 // EmployeeQueryBuilder and EmployeeProjectQueryBuilder.
 func resolveAccessibleEmployeeIDs(db *gorm.DB, userID uint) ([]uint, error) {
 	var ids []uint
 	err := db.Raw(`
-		SELECT id FROM employees WHERE created_by = ?
-		UNION
-		SELECT employee_id FROM employee_users WHERE user_id = ?
-		UNION
-		SELECT employee_id FROM project_employees WHERE created_by = ?
-		UNION
-		SELECT pe2.employee_id
-		FROM project_employees pe2
-		INNER JOIN project_users pu ON pe2.project_id = pu.project_id
-		WHERE pu.user_id = ?
-		  AND pe2.start_date <= NOW()
-	`, userID, userID, userID, userID).Scan(&ids).Error
+		SELECT id FROM (
+			SELECT id FROM employees WHERE created_by = ?
+			UNION
+			SELECT employee_id FROM employee_users WHERE user_id = ?
+			UNION
+			SELECT employee_id FROM project_employees WHERE created_by = ?
+			UNION
+			SELECT pe2.employee_id
+			FROM project_employees pe2
+			INNER JOIN project_users pu ON pe2.project_id = pu.project_id
+			WHERE pu.user_id = ?
+			  AND pe2.start_date <= NOW()
+		) avail
+		WHERE avail.id NOT IN (
+			SELECT employee_id FROM employee_view_hidden WHERE user_id = ?
+		)
+	`, userID, userID, userID, userID, userID).Scan(&ids).Error
 	return ids, err
 }
 

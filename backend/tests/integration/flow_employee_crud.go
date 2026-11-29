@@ -699,4 +699,188 @@ func runEmployeeCRUDTests(client *APIClient, data *TestData, reporter *Reporter,
 			}
 		}
 	}
+
+	// --- PAYSUB-134: view management — "Xóa khỏi danh sách của tôi" removes
+	// ANY row of the view (created and project-visible rows included), the
+	// exclusion is per-user only (access and other lists are untouched), and
+	// "Gỡ dự án"/"+ Thêm dự án" remove and re-add a whole team. ---
+	viewQuanly, errViewQuanly := loginSaoKeRole(client, "quanly")
+	if errViewQuanly != nil {
+		reporter.Skip(flowEmployee, "View management", fmt.Sprintf("login quanly: %v", errViewQuanly))
+	} else {
+		defer execPayrollSQL("DELETE FROM employee_view_hidden")
+
+		var me struct {
+			ID uint `json:"id"`
+		}
+		if _, err := viewQuanly.GetInto("/api/v1/auth/me", &me); err != nil || me.ID == 0 {
+			reporter.Skip(flowEmployee, "View management", fmt.Sprintf("auth/me: %v", err))
+		} else {
+			reporter.RunTest(flowEmployee, "View remove: quanly drops ANY row from own view; access intact", func() error {
+				var scoped []EmployeeResponse
+				if _, err := viewQuanly.GetInto("/api/v1/employees?pageSize=100", &scoped); err != nil {
+					return fmt.Errorf("scoped list: %w", err)
+				}
+				if len(scoped) == 0 {
+					return fmt.Errorf("view is empty — nothing to remove")
+				}
+				target := scoped[0]
+
+				if _, statusCode, err := viewQuanly.Delete(fmt.Sprintf("/api/v1/employees/%d/users/%d", target.ID, me.ID)); err != nil {
+					return fmt.Errorf("remove from view: %w", err)
+				} else if statusCode != 200 {
+					return fmt.Errorf("remove from view: want 200, got HTTP %d", statusCode)
+				}
+
+				var after []EmployeeResponse
+				if _, err := viewQuanly.GetInto("/api/v1/employees?pageSize=100", &after); err != nil {
+					return fmt.Errorf("scoped list after remove: %w", err)
+				}
+				for _, emp := range after {
+					if emp.ID == target.ID {
+						return fmt.Errorf("employee %d still in the view after remove", target.ID)
+					}
+				}
+
+				// The exclusion is a view filter, not an access change: the
+				// row survives in the global pool and remains readable.
+				var pool []EmployeeResponse
+				if _, err := viewQuanly.GetInto("/api/v1/employees?scope=global&pageSize=100", &pool); err != nil {
+					return fmt.Errorf("global pool: %w", err)
+				}
+				poolSeen := false
+				for _, emp := range pool {
+					if emp.ID == target.ID {
+						poolSeen = true
+						break
+					}
+				}
+				if !poolSeen {
+					return fmt.Errorf("removed row %d vanished from the global pool — access must stay intact", target.ID)
+				}
+
+				// Re-add ("yêu cầu quản lý lại từ 'Tất cả NV'") restores the row.
+				var resp APIResponse
+				if _, err := viewQuanly.PostInto(fmt.Sprintf("/api/v1/employees/%d/request-access", target.ID), map[string]string{}, &resp); err != nil {
+					return fmt.Errorf("re-add: %w", err)
+				}
+				var back []EmployeeResponse
+				if _, err := viewQuanly.GetInto("/api/v1/employees?pageSize=100", &back); err != nil {
+					return fmt.Errorf("scoped list after re-add: %w", err)
+				}
+				for _, emp := range back {
+					if emp.ID == target.ID {
+						return nil
+					}
+				}
+				return fmt.Errorf("employee %d did not return to the view after re-add", target.ID)
+			})
+
+			reporter.RunTest(flowEmployee, "View release: 'Gỡ dự án' drops the team; '+ Thêm dự án' re-adds it", func() error {
+				var projects []ProjectResponse
+				if _, err := admin.GetInto("/api/v1/projects?pageSize=20", &projects); err != nil {
+					return fmt.Errorf("projects: %w", err)
+				}
+				projID, team := uint(0), []uint{}
+				for _, p := range projects {
+					var assigned []struct {
+						EmployeeID uint `json:"employee_id"`
+					}
+					if _, err := admin.GetInto(fmt.Sprintf("/api/v1/projects/%d/employees", p.ID), &assigned); err != nil || len(assigned) == 0 {
+						continue
+					}
+					projID = p.ID
+					for _, a := range assigned {
+						team = append(team, a.EmployeeID)
+					}
+					break
+				}
+				if projID == 0 {
+					return fmt.Errorf("no project with assigned employees")
+				}
+
+				var claimResp APIResponse
+				if _, err := viewQuanly.PostInto(fmt.Sprintf("/api/v1/projects/%d/claim", projID), nil, &claimResp); err != nil {
+					return fmt.Errorf("claim: %w", err)
+				}
+				if _, statusCode, err := viewQuanly.Delete(fmt.Sprintf("/api/v1/projects/%d/claim", projID)); err != nil {
+					return fmt.Errorf("release: %w", err)
+				} else if statusCode != 200 {
+					return fmt.Errorf("release: want 200, got HTTP %d", statusCode)
+				}
+
+				// The whole team leaves the view — including rows membership
+				// would otherwise keep (creation, shares, other grants).
+				var after []EmployeeResponse
+				if _, err := viewQuanly.GetInto("/api/v1/employees?pageSize=100", &after); err != nil {
+					return fmt.Errorf("scoped list after release: %w", err)
+				}
+				inView := map[uint]bool{}
+				for _, emp := range after {
+					inView[emp.ID] = true
+				}
+				for _, id := range team {
+					if inView[id] {
+						return fmt.Errorf("project %d employee %d still in the view after 'Gỡ dự án'", projID, id)
+					}
+				}
+
+				// "+ Thêm dự án" brings the team back.
+				if _, err := viewQuanly.PostInto(fmt.Sprintf("/api/v1/projects/%d/claim", projID), nil, &claimResp); err != nil {
+					return fmt.Errorf("re-claim: %w", err)
+				}
+				var back []EmployeeResponse
+				if _, err := viewQuanly.GetInto("/api/v1/employees?pageSize=100", &back); err != nil {
+					return fmt.Errorf("scoped list after re-claim: %w", err)
+				}
+				backIn := map[uint]bool{}
+				for _, emp := range back {
+					backIn[emp.ID] = true
+				}
+				for _, id := range team {
+					if !backIn[id] {
+						return fmt.Errorf("project %d employee %d did not return to the view after '+ Thêm dự án'", projID, id)
+					}
+				}
+				return nil
+			})
+
+			reporter.RunTest(flowEmployee, "View exclusion is per-user: admin's list unaffected", func() error {
+				var scoped []EmployeeResponse
+				if _, err := viewQuanly.GetInto("/api/v1/employees?pageSize=100", &scoped); err != nil || len(scoped) == 0 {
+					return fmt.Errorf("scoped list: %v", err)
+				}
+				target := scoped[0]
+
+				// Count-based (not page membership): the admin list pages at
+				// 100 rows and old employees sort beyond page 1.
+				var before []EmployeeResponse
+				beforeResp, err := admin.GetInto("/api/v1/employees?pageSize=100", &before)
+				if err != nil || beforeResp.Pagination == nil {
+					return fmt.Errorf("admin list before: %v", err)
+				}
+				beforeTotal := beforeResp.Pagination.TotalRecords
+
+				if _, statusCode, err := viewQuanly.Delete(fmt.Sprintf("/api/v1/employees/%d/users/%d", target.ID, me.ID)); err != nil || statusCode != 200 {
+					return fmt.Errorf("remove from view: %v (HTTP %d)", err, statusCode)
+				}
+
+				var after []EmployeeResponse
+				afterResp, err := admin.GetInto("/api/v1/employees?pageSize=100", &after)
+				if err != nil || afterResp.Pagination == nil {
+					return fmt.Errorf("admin list after: %v", err)
+				}
+				if afterResp.Pagination.TotalRecords != beforeTotal {
+					return fmt.Errorf("admin totalRecords moved %d -> %d — view exclusions are per-user",
+						beforeTotal, afterResp.Pagination.TotalRecords)
+				}
+
+				// The hidden row itself must stay readable for admin.
+				if _, statusCode, err := admin.Get(fmt.Sprintf("/api/v1/employees/%d", target.ID)); err != nil || statusCode != 200 {
+					return fmt.Errorf("admin lost access to employee %d: %v (HTTP %d)", target.ID, err, statusCode)
+				}
+				return nil
+			})
+		}
+	}
 }

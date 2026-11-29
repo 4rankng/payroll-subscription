@@ -28,7 +28,7 @@ func TestRevokeSelfReleaseDeletesOwnClaimRow(t *testing.T) {
 	employeeUserRepo.rows[[2]uint{31, 44}] = &domain.EmployeeUser{EmployeeID: 31, UserID: 44}
 	events := &recordingEventBus{}
 
-	service := &EmployeePermissionService{
+	service := &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 		employeeRepo:     employeeRepo,
 		employeeUserRepo: employeeUserRepo,
 		userRepo:         userRepo,
@@ -59,7 +59,7 @@ func TestRevokeSelfReleaseWithoutClaimRowIsSilentNoOp(t *testing.T) {
 	employeeUserRepo := newFakeEmployeeUserRepo()
 	events := &recordingEventBus{}
 
-	service := &EmployeePermissionService{
+	service := &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 		employeeRepo:     employeeRepo,
 		employeeUserRepo: employeeUserRepo,
 		eventBus:         events,
@@ -82,7 +82,7 @@ func TestRevokeSelfReleaseRejectsNonPartnerRole(t *testing.T) {
 	employeeUserRepo := newFakeEmployeeUserRepo()
 	employeeUserRepo.rows[[2]uint{31, 44}] = &domain.EmployeeUser{EmployeeID: 31, UserID: 44}
 
-	service := &EmployeePermissionService{
+	service := &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 		employeeRepo:     employeeRepo,
 		employeeUserRepo: employeeUserRepo,
 		eventBus:         discardEventBus{},
@@ -105,7 +105,7 @@ func TestRevokeByQuanlyOfAnotherUsersAccessForbidden(t *testing.T) {
 	employeeUserRepo := newFakeEmployeeUserRepo()
 	employeeUserRepo.rows[[2]uint{31, 55}] = &domain.EmployeeUser{EmployeeID: 31, UserID: 55}
 
-	service := &EmployeePermissionService{
+	service := &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 		employeeRepo:     employeeRepo,
 		employeeUserRepo: employeeUserRepo,
 		eventBus:         discardEventBus{},
@@ -129,7 +129,7 @@ func TestRevokeByCreatorStillAllowed(t *testing.T) {
 	employeeUserRepo.rows[[2]uint{31, 44}] = &domain.EmployeeUser{EmployeeID: 31, UserID: 44}
 	events := &recordingEventBus{}
 
-	service := &EmployeePermissionService{
+	service := &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 		employeeRepo:     employeeRepo,
 		employeeUserRepo: employeeUserRepo,
 		userRepo:         userRepo,

@@ -61,6 +61,9 @@ vi.mock("@/components/employees/MissingMobileSection", () => ({
 vi.mock("@/hooks/api/useProjects", () => ({
   useAssignableProjects: () => ({ data: { data: [] } }),
 }));
+vi.mock("@/hooks/api/useProjectClaimPool", () => ({
+  useProjectClaimPool: () => ({ data: { data: [] } }),
+}));
 vi.mock("@/hooks/employees/useEmployeeExport", () => ({
   useEmployeeExport: () => ({ exportEmployees: vi.fn(), isExporting: false }),
 }));
@@ -126,5 +129,19 @@ describe("EmployeesPageMobile partner claim", () => {
     expect(mocks.openEmployeeDetails).toHaveBeenCalledWith("102");
     // Managed row must not claim again
     expect(mocks.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("mọi dòng trong view có 'Xóa khỏi danh sách của tôi' — kể cả dòng không is_claimed", () => {
+    // PAYSUB-134: the remove affordance used to render only on is_claimed
+    // rows, so quanly could not remove created/project-visible rows from
+    // their own view. Every row of the view carries the action now.
+    render(
+      <MemoryRouter>
+        <EmployeesPageMobile />
+      </MemoryRouter>,
+    );
+
+    const removeButtons = screen.getAllByRole("button", { name: /Xóa khỏi danh sách của tôi/ });
+    expect(removeButtons).toHaveLength(1);
   });
 });

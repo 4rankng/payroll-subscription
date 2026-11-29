@@ -16,6 +16,7 @@ type EmployeePermissionService struct {
 	employeeUserRepo    domain.EmployeeUserRepository
 	projectEmployeeRepo domain.ProjectEmployeeRepository
 	userRepo            domain.UserRepository
+	viewHiddenRepo      domain.EmployeeViewHiddenRepository
 	eventBus            domain.EventBus
 }
 
@@ -25,6 +26,7 @@ func NewEmployeePermissionService(
 	employeeUserRepo domain.EmployeeUserRepository,
 	projectEmployeeRepo domain.ProjectEmployeeRepository,
 	userRepo domain.UserRepository,
+	viewHiddenRepo domain.EmployeeViewHiddenRepository,
 	eventBus domain.EventBus,
 ) *EmployeePermissionService {
 	return &EmployeePermissionService{
@@ -32,6 +34,7 @@ func NewEmployeePermissionService(
 		employeeUserRepo:    employeeUserRepo,
 		projectEmployeeRepo: projectEmployeeRepo,
 		userRepo:            userRepo,
+		viewHiddenRepo:      viewHiddenRepo,
 		eventBus:            eventBus,
 	}
 }
@@ -85,6 +88,12 @@ func (s *EmployeePermissionService) GrantEmployeeAccess(ctx context.Context, emp
 		return err
 	}
 
+	// An explicit grant re-admits the employee to the grantee's view even if
+	// they had removed it earlier ("Xóa khỏi danh sách" is reversible).
+	if err := s.viewHiddenRepo.Unhide(ctx, employeeID, userID); err != nil {
+		return err
+	}
+
 	// Publish permission domain event for audit and notifications
 	employeeName := strings.TrimSpace(employee.Fullname)
 
@@ -112,6 +121,13 @@ func (s *EmployeePermissionService) RequestEmployeeAccess(ctx context.Context, e
 	// Self-service claim is a partner feature; admins already see everything.
 	if requesterRole != string(domain.RoleQuanly) {
 		return false, domain.NewValidationError(constants.MsgOnlyPartnerCanRequestEmployeeAccessVN)
+	}
+
+	// Re-add contract ("yêu cầu quản lý lại từ 'Tất cả NV'"): clear any
+	// view exclusion the requester placed on this employee, even when the
+	// grant below turns out to be a no-op (own creations stay managed).
+	if err := s.viewHiddenRepo.Unhide(ctx, employeeID, userID); err != nil {
+		return false, err
 	}
 
 	// The creator already manages their own employee.
@@ -164,6 +180,17 @@ func (s *EmployeePermissionService) ClaimProjectEmployees(ctx context.Context, p
 
 	assignments, err := s.projectEmployeeRepo.GetByProject(ctx, projectID)
 	if err != nil {
+		return 0, 0, err
+	}
+
+	// "+ Thêm dự án" re-add contract: the project's whole active team enters
+	// "Nhân viên của tôi" — clear any view exclusions first so rows previously
+	// removed from the view come back with their project.
+	teamIDs := make([]uint, 0, len(assignments))
+	for _, assignment := range assignments {
+		teamIDs = append(teamIDs, assignment.EmployeeID)
+	}
+	if err := s.viewHiddenRepo.UnhideMany(ctx, teamIDs, userID); err != nil {
 		return 0, 0, err
 	}
 
@@ -226,6 +253,19 @@ func (s *EmployeePermissionService) ReleaseProjectEmployees(ctx context.Context,
 		return 0, err
 	}
 
+	// "Gỡ dự án" contract ("Toàn bộ nhân viên của dự án X sẽ rời khỏi 'Nhân
+	// viên của tôi'"): the whole active team leaves the view — drop the
+	// requester's claims and exclude the rows from their scoped list, so the
+	// project's employees actually leave even when a row stays reachable via
+	// creation or another grant. Reversible via "+ Thêm dự án".
+	teamIDs := make([]uint, 0, len(assignments))
+	for _, assignment := range assignments {
+		teamIDs = append(teamIDs, assignment.EmployeeID)
+	}
+	if err := s.viewHiddenRepo.HideMany(ctx, teamIDs, userID); err != nil {
+		return 0, err
+	}
+
 	for _, assignment := range assignments {
 		existing, err := s.employeeUserRepo.GetByEmployeeAndUser(ctx, assignment.EmployeeID, userID)
 		if err != nil {
@@ -279,6 +319,18 @@ func (s *EmployeePermissionService) RevokeEmployeeAccess(ctx context.Context, em
 	if err != nil {
 		return err
 	}
+
+	// Self-release doubles as "Xóa khỏi danh sách của tôi" (PAYSUB-134): the
+	// row leaves the caller's own view even when no claim row backs it —
+	// created and project-visible rows cannot leave through a claim drop
+	// alone. Only the requester's own view is touched; other users' lists and
+	// the employee record itself are never affected.
+	if isSelfRelease {
+		if err := s.viewHiddenRepo.Hide(ctx, employeeID, userID); err != nil {
+			return err
+		}
+	}
+
 	if existing == nil {
 		return nil
 	}

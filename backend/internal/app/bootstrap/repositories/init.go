@@ -12,6 +12,7 @@ type Repositories struct {
 	Employee           domain.EmployeeRepository
 	Bank               domain.BankRepository
 	EmployeeUser       domain.EmployeeUserRepository
+	EmployeeViewHidden domain.EmployeeViewHiddenRepository
 	ProjectEmployee    domain.ProjectEmployeeRepository
 	Payrate            domain.PayrateRepository
 	Timesheet          domain.TimesheetRepository
@@ -35,6 +36,7 @@ func Initialize(db *persistence.Database, eventBus domain.EventBus) *Repositorie
 		Employee:           persistence.NewEmployeeRepository(db),
 		Bank:               persistence.NewBankRepository(db),
 		EmployeeUser:       persistence.NewEmployeeUserRepository(db),
+		EmployeeViewHidden: persistence.NewEmployeeViewHiddenRepository(db),
 		ProjectEmployee:    persistence.NewProjectEmployeeRepository(db),
 		Payrate:            persistence.NewPayrateRepository(db),
 		Notification:       persistence.NewNotificationRepository(db),

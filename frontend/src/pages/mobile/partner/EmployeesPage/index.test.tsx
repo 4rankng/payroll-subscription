@@ -106,6 +106,9 @@ vi.mock("@/contexts", () => ({
 vi.mock("@/hooks/api/useProjects", () => ({
   useAssignableProjects: () => ({ data: undefined }),
 }));
+vi.mock("@/hooks/api/useProjectClaimPool", () => ({
+  useProjectClaimPool: () => ({ data: undefined }),
+}));
 
 vi.mock("@/hooks/employees/useEmployeeExport", () => ({
   useEmployeeExport: () => ({

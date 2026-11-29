@@ -15,6 +15,7 @@ import { MODAL_IDS } from "@/constants/modalRegistry";
 import { MissingMobileSection } from "@/components/employees/MissingMobileSection";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
+import { useProjectClaimPool } from "@/hooks/api/useProjectClaimPool";
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
 import { useTableSorting } from "@/utils/sorting";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -139,6 +140,10 @@ const EmployeesPage = () => {
   );
 
   const { data: projectsData } = useAssignableProjects();
+  // PAYSUB-134: the "+ Thêm dự án" picker draws from the claim pool (the
+  // whole project list the claim API accepts), not the scoped project list —
+  // a quanly adds any project team into their own view.
+  const { data: claimPoolData } = useProjectClaimPool();
   const { exportEmployees, isExporting } = useEmployeeExport();
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const handleEmployeeClick = useCallback(
@@ -161,10 +166,16 @@ const EmployeesPage = () => {
       })) ?? [],
     [projectsData],
   );
-  // PAYSUB-90: pool projects whose team is not (fully) in view yet.
+  // PAYSUB-90: pool projects whose team is not (fully) in view yet. The pool
+  // is the claim-pool list (scope=global): the picker must offer the same
+  // projects the claim API accepts, and a project with rows already visible
+  // via shares is still addable — claiming composes its team into the view.
   const claimableProjects = useMemo(
-    () => projects.filter((p) => !claimedProjects.some((c) => c.id === p.id)),
-    [projects, claimedProjects],
+    () =>
+      (claimPoolData?.data ?? [])
+        .filter((p) => !claimedProjects.some((c) => c.id === p.id))
+        .map((p) => ({ id: p.id, name: p.name, code: p.code })),
+    [claimPoolData, claimedProjects],
   );
 
   const columns: ColumnDef<Employee>[] = useMemo(
@@ -399,9 +410,10 @@ const EmployeesPage = () => {
           </span>
         ),
       },
-      // Scoped view only: release a claimed employee back to the global pool.
-      // Rows the partner created (or merely sees via projects) cannot leave
-      // the list through a release, so only is_claimed rows render the action.
+      // Scoped view only: "Xóa khỏi danh sách của tôi" on every row of the
+      // view (PAYSUB-134) — the action drops the partner's claim and excludes
+      // the row from their own view, so created and project-visible rows leave
+      // too. Other users' views and the employee record are untouched.
       ...(poolView === "mine" && canClaim
         ? [{
             id: "list_actions",
@@ -411,7 +423,6 @@ const EmployeesPage = () => {
             enableSorting: false,
             cell: ({ row }: { row: { original: Employee } }) => {
               const employee = row.original;
-              if (!employee.is_claimed) return null;
               return (
                 <div className="flex justify-end">
                   <TooltipProvider delayDuration={200}>

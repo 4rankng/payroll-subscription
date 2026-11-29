@@ -498,16 +498,23 @@ func (h *Handler) ListProjects(c *gin.Context) {
 	// Apply partner role filtering - show both created and shared projects
 	userRole := c.GetString(constants.CtxUserRole)
 	if userRole == string(domain.RoleQuanly) {
-		userID, exists := c.Get(constants.CtxUserID)
-		if !exists {
-			response.Forbidden(c, constants.MsgUserIDNotFoundInContextVN)
-			return
-		}
-		if uid, ok := userID.(uint); ok {
-			filters.AccessibleBy = &uid // Use AccessibleBy instead of CreatedBy
-		} else {
-			response.Forbidden(c, constants.MsgInvalidUserIDVN)
-			return
+		// Partner-only scope=global mirrors GET /employees?scope=global
+		// (PAYSUB-134): the "Nhân viên của tôi" claim picker composes the view
+		// from any project team the claim API accepts, so the picker's pool is
+		// the whole project list. The scoped default (created + shared) stays
+		// the projects page's visibility rule.
+		if c.Query("scope") != "global" {
+			userID, exists := c.Get(constants.CtxUserID)
+			if !exists {
+				response.Forbidden(c, constants.MsgUserIDNotFoundInContextVN)
+				return
+			}
+			if uid, ok := userID.(uint); ok {
+				filters.AccessibleBy = &uid // Use AccessibleBy instead of CreatedBy
+			} else {
+				response.Forbidden(c, constants.MsgInvalidUserIDVN)
+				return
+			}
 		}
 	}
 

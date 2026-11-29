@@ -30,6 +30,51 @@ func (r *fakeEmployeeUserRepo) Create(_ context.Context, employeeUser *domain.Em
 	return nil
 }
 
+// fakeViewHiddenRepo is an in-memory EmployeeViewHiddenRepository: tracks the
+// per-user view exclusions the claim/release/remove paths must maintain.
+type fakeViewHiddenRepo struct {
+	domain.EmployeeViewHiddenRepository
+	hidden map[[2]uint]bool
+}
+
+func newFakeViewHiddenRepo() *fakeViewHiddenRepo {
+	return &fakeViewHiddenRepo{hidden: map[[2]uint]bool{}}
+}
+
+func (r *fakeViewHiddenRepo) Hide(_ context.Context, employeeID, userID uint) error {
+	r.hidden[[2]uint{employeeID, userID}] = true
+	return nil
+}
+
+func (r *fakeViewHiddenRepo) HideMany(_ context.Context, employeeIDs []uint, userID uint) error {
+	for _, id := range employeeIDs {
+		r.hidden[[2]uint{id, userID}] = true
+	}
+	return nil
+}
+
+func (r *fakeViewHiddenRepo) Unhide(_ context.Context, employeeID, userID uint) error {
+	delete(r.hidden, [2]uint{employeeID, userID})
+	return nil
+}
+
+func (r *fakeViewHiddenRepo) UnhideMany(_ context.Context, employeeIDs []uint, userID uint) error {
+	for _, id := range employeeIDs {
+		delete(r.hidden, [2]uint{id, userID})
+	}
+	return nil
+}
+
+func (r *fakeViewHiddenRepo) ListHiddenIDs(_ context.Context, userID uint) ([]uint, error) {
+	var ids []uint
+	for key := range r.hidden {
+		if key[1] == userID {
+			ids = append(ids, key[0])
+		}
+	}
+	return ids, nil
+}
+
 func TestRequestEmployeeAccessHappyPathCreatesRow(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -39,7 +84,7 @@ func TestRequestEmployeeAccessHappyPathCreatesRow(t *testing.T) {
 	employeeUserRepo := newFakeEmployeeUserRepo()
 	events := &recordingEventBus{}
 
-	service := &EmployeePermissionService{
+	service := &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 		employeeRepo:     employeeRepo,
 		employeeUserRepo: employeeUserRepo,
 		userRepo:         userRepo,
@@ -70,7 +115,7 @@ func TestRequestEmployeeAccessIdempotent(t *testing.T) {
 	employeeUserRepo := newFakeEmployeeUserRepo()
 	employeeUserRepo.rows[[2]uint{31, 44}] = &domain.EmployeeUser{EmployeeID: 31, UserID: 44}
 
-	service := &EmployeePermissionService{
+	service := &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 		employeeRepo:     employeeRepo,
 		employeeUserRepo: employeeUserRepo,
 		eventBus:         discardEventBus{},
@@ -91,7 +136,7 @@ func TestRequestEmployeeAccessByCreatorIsNoOp(t *testing.T) {
 	employeeRepo := mocks.NewMockEmployeeRepository(ctrl)
 	employeeUserRepo := newFakeEmployeeUserRepo()
 
-	service := &EmployeePermissionService{
+	service := &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 		employeeRepo:     employeeRepo,
 		employeeUserRepo: employeeUserRepo,
 		eventBus:         discardEventBus{},
@@ -111,7 +156,7 @@ func TestRequestEmployeeAccessRejectsNonPartner(t *testing.T) {
 
 	employeeRepo := mocks.NewMockEmployeeRepository(ctrl)
 
-	service := &EmployeePermissionService{
+	service := &EmployeePermissionService{viewHiddenRepo: newFakeViewHiddenRepo(), 
 		employeeRepo:     employeeRepo,
 		employeeUserRepo: newFakeEmployeeUserRepo(),
 		eventBus:         discardEventBus{},

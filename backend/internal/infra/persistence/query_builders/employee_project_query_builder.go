@@ -377,8 +377,8 @@ func (b *EmployeeProjectQueryBuilder) applyFilters(query *gorm.DB, filters domai
 				// scoped rows.
 				slog.Warn("employee_access_resolution_failed", "error", err, "user_id", userID)
 				query = query.Where(
-					"employees.created_by = ? OR EXISTS (SELECT 1 FROM project_employees pe WHERE pe.employee_id = employees.id AND pe.created_by = ?) OR EXISTS (SELECT 1 FROM project_employees pe2 INNER JOIN project_users pu ON pe2.project_id = pu.project_id WHERE pe2.employee_id = employees.id AND pu.user_id = ? AND pe2.start_date <= NOW())",
-					userID, userID, userID,
+					"(employees.created_by = ? OR EXISTS (SELECT 1 FROM project_employees pe WHERE pe.employee_id = employees.id AND pe.created_by = ?) OR EXISTS (SELECT 1 FROM project_employees pe2 INNER JOIN project_users pu ON pe2.project_id = pu.project_id WHERE pe2.employee_id = employees.id AND pu.user_id = ? AND pe2.start_date <= NOW())) AND employees.id NOT IN (SELECT employee_id FROM employee_view_hidden WHERE user_id = ?)",
+					userID, userID, userID, userID,
 				)
 			} else if len(ids) == 0 {
 				query = query.Where("1 = 0")
