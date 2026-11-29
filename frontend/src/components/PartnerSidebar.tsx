@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
+  Bell01,
   Briefcase01,
   Calendar,
   Grid01,
@@ -44,6 +45,7 @@ import { UserProfileSheet } from "@/components/sheets/UserProfileSheet";
 import { SidebarToggle } from "@/components/shared/SidebarToggle";
 import { useAuth } from "@/contexts";
 import { useLogout } from "@/hooks/api/useAuth";
+import { useUnreadNotifications } from "@/hooks/api/useNotifications";
 import { useModalNavigation } from "@/hooks/useModalNavigation";
 import { useAdminTheme } from "@/hooks/useAdminTheme";
 import { MODAL_IDS } from "@/constants/modalRegistry";
@@ -128,6 +130,8 @@ const PartnerSidebar = () => {
   const menuItems = partnerNavItems(user?.role);
   const { theme, toggle: toggleTheme } = useAdminTheme();
   const dark = theme === "dark";
+  const { data: unreadData } = useUnreadNotifications();
+  const unreadCount = unreadData?.count || 0;
   const { isMobile, setOpenMobile, open, openMobile } = useSidebar();
   const { openModal } = useModalNavigation();
   const isCollapsed = getSidebarCollapsedState({ isMobile, open, openMobile });
@@ -179,16 +183,46 @@ const PartnerSidebar = () => {
           </SidebarMenu>
         </SidebarContent>
 
-        {/* Quick actions: version + appearance — own row above the footer
-            separator: version flush left, theme toggle right when expanded,
-            centered on the collapsed rail (version hidden); reachable
-            directly outside the account menu. */}
-        <div className={cn("flex px-2 pb-1.5 items-center", isCollapsed && "justify-center")}>
+        {/* Quick actions: version + notifications + appearance — own row above
+            the footer separator: version flush left, buttons clustered right
+            when expanded; stacked and centered on the collapsed rail (version
+            hidden); reachable directly outside the account menu. */}
+        <div className={cn("flex px-2 pb-1.5", isCollapsed ? "flex-col items-center gap-1" : "items-center gap-1.5")}>
             {!isCollapsed && (
               <p className="mr-auto text-xs text-white/70 tracking-wide select-none whitespace-nowrap">
                 v{__APP_VERSION__}
               </p>
             )}
+            {/* PAYSUB-128: restore the notification bell for the partner
+                shell (giamdoc/quanly/ketoan) — same quick-action row and
+                drawer entry as the admin sidebar. */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : "Thông báo"}
+                  onClick={() => openModal(MODAL_IDS.NOTIFICATION_SHEET)}
+                  className={cn(
+                    "relative flex shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-card/[0.04]",
+                    "transition-all duration-200 hover:bg-card/[0.08] hover:border-white/[0.1] hover:text-white",
+                    "outline-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
+                    "h-9 w-9 text-white/80",
+                  )}
+                >
+                  <Bell01 className="h-4 w-4" aria-hidden="true" />
+                  {unreadCount > 0 && (
+                    <span className={cn(
+                      "absolute -top-1 -right-1 h-4 min-w-4 flex items-center justify-center px-1",
+                      "text-xs font-semibold rounded-full bg-utility-error-600 text-white",
+                      "animate-badge-pulse"
+                    )}>
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side={isCollapsed ? "right" : "left"}>Thông báo</TooltipContent>
+            </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
