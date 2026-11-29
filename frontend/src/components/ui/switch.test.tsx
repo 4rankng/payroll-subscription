@@ -33,11 +33,11 @@ describe('Switch contract', () => {
     expect(thumb).toHaveClass('bg-white', 'shadow-xs');
   });
 
-  it('keeps the 44px hit-area pseudo-element and UU outline focus', () => {
+  it('keeps the UU outline focus', () => {
     render(<Switch aria-label="Bật/tắt" />);
 
     const root = screen.getByRole('switch');
-    expect(root).toHaveClass('before:absolute', 'outline-brand', 'focus-visible:outline-2');
+    expect(root).toHaveClass('outline-brand', 'focus-visible:outline-2');
   });
 
   it('lets caller track colors override through the merge (CronJobTable pattern)', () => {

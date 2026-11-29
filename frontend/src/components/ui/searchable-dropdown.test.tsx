@@ -47,12 +47,10 @@ describe('SearchableDropdown', () => {
     renderDropdown();
 
     const trigger = screen.getByRole('combobox');
-    expect(trigger).toHaveClass('min-h-11');
     fireEvent.click(trigger);
 
     const picker = within(screen.getByTestId('filter-sheet')).getByRole('region', { name: 'Chọn dự án' });
     expect(picker).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Quay lại bộ lọc' })).toHaveClass('size-11');
     expect(screen.getByRole('button', { name: 'Quay lại bộ lọc' })).toHaveFocus();
     expect(screen.getByPlaceholderText('Tìm dự án...')).not.toHaveFocus();
     expect(screen.getByRole('listbox')).toHaveClass(

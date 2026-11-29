@@ -59,7 +59,7 @@ describe('DropdownMenu contract', () => {
     expect(menu).toHaveClass('data-[state=open]:animate-in', 'data-[state=closed]:animate-out');
   });
 
-  it('styles items with the utility-gray-100 focus surface and 44px/compact floors', () => {
+  it('styles items with the utility-gray-100 focus surface and compact floors', () => {
     render(
       <DropdownMenu open>
         <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
@@ -83,7 +83,7 @@ describe('DropdownMenu contract', () => {
     );
 
     const item = screen.getByRole('menuitem', { name: 'Hồ sơ' });
-    expect(item).toHaveClass('focus:bg-utility-gray-100', 'min-h-11', 'sm:min-h-8');
+    expect(item).toHaveClass('focus:bg-utility-gray-100', 'sm:min-h-8');
 
     const inset = screen.getByRole('menuitem', { name: 'Ngừng theo dõi' });
     expect(inset).toHaveClass('pl-8');

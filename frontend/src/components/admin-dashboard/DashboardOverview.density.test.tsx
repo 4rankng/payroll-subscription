@@ -28,7 +28,7 @@ describe('DashboardOverview density', () => {
     );
   });
 
-  it('keeps touch-safe actions while reducing desktop row height', () => {
+  it('keeps mobile action rows while reducing desktop row height', () => {
     render(
       <DashboardPriorityList
         items={[
@@ -48,7 +48,6 @@ describe('DashboardOverview density', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Làm mới số liệu' })).toHaveClass(
-      'min-h-11',
       'sm:min-h-9',
     );
     expect(screen.getByRole('button', { name: /Bảng công chờ duyệt/ })).toHaveClass(

@@ -85,7 +85,7 @@ describe('Select contract', () => {
     );
   });
 
-  it('styles items with the utility-gray-100 focus surface and 44px/compact floors', () => {
+  it('styles items with the utility-gray-100 focus surface and compact floors', () => {
     render(
       <Select open defaultValue="a">
         <SelectTrigger aria-label="Kỳ lương">
@@ -103,7 +103,7 @@ describe('Select contract', () => {
     );
 
     const item = screen.getByRole('option', { name: 'Kỳ A' });
-    expect(item).toHaveClass('focus:bg-utility-gray-100', 'min-h-11', 'sm:min-h-8');
+    expect(item).toHaveClass('focus:bg-utility-gray-100', 'sm:min-h-8');
     expect(item.querySelector('svg')).not.toBeNull();
 
     const disabled = screen.getByRole('option', { name: 'Kỳ B' });

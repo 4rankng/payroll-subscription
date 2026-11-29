@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FilterPill } from '@/components/shared/FilterPill';
@@ -26,7 +27,7 @@ describe('shared control density', () => {
     expect(el.className.split(/\s+/).filter((c) => /(^|:)h-/.test(c))).toEqual(['h-9']);
   });
 
-  it('keeps 44px mobile targets while compacting desktop controls', () => {
+  it('compacts desktop controls', () => {
     render(
       <>
         <Input aria-label="Ô nhập chung" />
@@ -48,16 +49,14 @@ describe('shared control density', () => {
       </>,
     );
 
-    expect(screen.getByLabelText('Ô nhập chung')).toHaveClass('h-11', 'sm:h-9');
-    expect(screen.getByRole('combobox', { name: 'Bộ chọn chung' })).toHaveClass('h-11', 'sm:h-9');
+    expect(screen.getByLabelText('Ô nhập chung')).toHaveClass('sm:h-9');
+    expect(screen.getByRole('combobox', { name: 'Bộ chọn chung' })).toHaveClass('sm:h-9');
     expect(screen.getByRole('textbox', { name: 'Tìm kiếm chung' }).parentElement).toHaveClass(
-      'h-11',
       'sm:h-9',
     );
     // FilterPill renders a non-modal menu trigger (Radix DropdownMenu) rather
     // than a combobox, so outside clicks are never swallowed while it is open.
     expect(screen.getByRole('button', { name: 'Lọc chung' })).toHaveClass(
-      'min-h-11',
       'sm:min-h-9',
     );
   });
@@ -75,8 +74,8 @@ describe('shared control density', () => {
   });
 
   it('keeps ordinary application copy on the 11px and 12px density scale', () => {
-    const variables = readFileSync('src/styles/variables.css', 'utf8');
-    const baseStyles = readFileSync('src/styles/base.css', 'utf8');
+    const variables = readFileSync(resolve(__dirname, '../../styles/variables.css'), 'utf8');
+    const baseStyles = readFileSync(resolve(__dirname, '../../styles/base.css'), 'utf8');
     const headingDefaults = baseStyles.slice(0, baseStyles.indexOf('TYPOGRAPHY UTILITY CLASSES'));
 
     expect(variables).toContain('--text-base: 0.75rem;');

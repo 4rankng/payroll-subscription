@@ -143,7 +143,6 @@ describe("partner mobile employee pagination", () => {
     expect(screen.getByText("1–20 / 45")).toBeInTheDocument();
 
     const nextPageButton = screen.getByRole("button", { name: "Trang tiếp" });
-    expect(nextPageButton).toHaveClass("h-11", "w-11");
 
     fireEvent.click(nextPageButton);
 

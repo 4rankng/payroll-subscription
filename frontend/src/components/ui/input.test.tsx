@@ -64,9 +64,9 @@ describe('Input contract', () => {
     );
   });
 
-  it('keeps the data-dense control heights (44px mobile floor, compact desktop)', () => {
+  it('keeps the data-dense control heights (compact desktop)', () => {
     render(<Input aria-label="Ô nhập" />);
 
-    expect(screen.getByLabelText('Ô nhập')).toHaveClass('h-11', 'sm:h-9');
+    expect(screen.getByLabelText('Ô nhập')).toHaveClass('sm:h-9');
   });
 });

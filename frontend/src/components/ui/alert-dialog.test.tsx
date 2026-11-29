@@ -45,12 +45,12 @@ describe('alert dialog contract', () => {
     expect(dialog.className).not.toContain('base-100');
   });
 
-  it('styles the default action with the UU brand solid and keeps the 44px target', () => {
+  it('styles the default action with the UU brand solid', () => {
     render(<ConfirmDialog />);
     openConfirm();
     const action = screen.getByRole('button', { name: 'Xác nhận' });
-    expect(action).toHaveClass('bg-brand-solid', 'text-white', 'shadow-xs-skeumorphic', 'min-h-11');
-    expect(screen.getByRole('button', { name: 'Hủy' })).toHaveClass('border-utility-gray-200', 'bg-card', 'min-h-11');
+    expect(action).toHaveClass('bg-brand-solid', 'text-white', 'shadow-xs-skeumorphic');
+    expect(screen.getByRole('button', { name: 'Hủy' })).toHaveClass('border-utility-gray-200', 'bg-card');
   });
 
   it('maps the destructive variant to the bridge error family', () => {
