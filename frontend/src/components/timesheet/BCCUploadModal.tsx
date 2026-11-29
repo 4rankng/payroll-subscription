@@ -114,10 +114,10 @@ const ProjectCombobox = memo(function ProjectCombobox({
         onClick={() => setOpen((v) => !v)}
         className={`block w-full rounded-lg border px-3 py-2 text-left text-sm leading-6 font-medium transition-colors placeholder:text-slate-600 focus:outline-none focus:ring-2
           ${hasProject
-            ? 'border-emerald-500 bg-white text-slate-900'
+            ? 'border-emerald-500 bg-card text-foreground'
             : !value
-              ? 'border-slate-300 bg-white text-slate-600 hover:border-slate-300'
-              : 'border-slate-300 bg-white text-slate-900 hover:border-slate-300'
+              ? 'border-border bg-card text-muted-foreground hover:border-border'
+              : 'border-border bg-card text-foreground hover:border-border'
           }
           ${open ? 'border-emerald-500 ring-2 ring-emerald-500/40' : ''}
         `}
@@ -132,7 +132,7 @@ const ProjectCombobox = memo(function ProjectCombobox({
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-lg border border-slate-300 bg-white shadow-lg">
+        <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-lg border border-border bg-card shadow-lg">
           {/* Search input */}
           <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2.5">
             <Search className="h-3.5 w-3.5 shrink-0 text-slate-600" />
@@ -426,6 +426,9 @@ function ImportProcessingState({ status }: { status: 'pending' | 'processing' })
   );
 }
 
+// PAYSUB-97: remaining bg-white classes below are light halves of complete
+// `dark:bg-*` pairs (upload lists, selects, action rows) — both themes are
+// styled explicitly, so nothing drifts.
 export const BCCUploadModal = memo(function BCCUploadModal({
   open,
   onClose,

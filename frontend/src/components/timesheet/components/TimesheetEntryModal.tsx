@@ -41,7 +41,7 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={f.isLoading ? undefined : onClose}>
-      <DialogContent className="max-w-lg gap-0 overflow-hidden rounded-xl bg-white shadow-2xl" contentPadding="none" hideCloseButton>
+      <DialogContent className="max-w-lg gap-0 overflow-hidden rounded-xl bg-card shadow-2xl" contentPadding="none" hideCloseButton>
         {/* Header */}
         <div className="border-b border-utility-gray-200 px-5 pt-5 pb-4 flex-shrink-0">
           <div className="flex items-start justify-between gap-3">

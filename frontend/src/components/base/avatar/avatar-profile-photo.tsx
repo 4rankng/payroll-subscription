@@ -11,7 +11,7 @@ import { AvatarOnlineIndicator, VerifiedTick } from "./base-components";
  *   absent from the TW 3.4 scale (`size-18`, `p-0.75`, `p-1.25`,
  *   `p-1.75`) become arbitrary px equivalents.
  * - Token-collision ports: UU `bg-primary`/`bg-tertiary` (white surface /
- *   light-gray surface) collide with this app's shadcn names → `bg-white`
+ *   light-gray surface) collide with this app's shadcn names → `bg-card`
  *   / `bg-utility-gray-100`; UU `text-fg-quaternary` → `text-fg-quaternary`;
  *   `outline-avatar-contrast-border` → `outline-utility-gray-200` with
  *   the `outline` style class TW3 needs to paint rings.
@@ -122,7 +122,7 @@ export const AvatarProfilePhoto = ({
     return (
         <div
             className={cx(
-                "relative flex shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-secondary_alt",
+                "relative flex shrink-0 items-center justify-center rounded-full bg-card ring-1 ring-secondary_alt",
                 styles[size].root,
                 (!src || isFailed) && styles[size].rootWithPlaceholder,
                 className,

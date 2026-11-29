@@ -69,7 +69,7 @@ const PASSWORD_RULES: ReadonlyArray<{
 // Same field/button styling as ForceChangePasswordDialog so the employee
 // portal's two password surfaces stay visually identical.
 const passwordFieldClass =
-  "employee-type-body min-h-12 h-12 w-full rounded-xl border border-[var(--employee-border-strong)] bg-white px-3.5 pr-14 text-[var(--employee-text)] transition-colors placeholder:text-[var(--employee-text-muted)] focus-visible:border-[var(--employee-accent)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--employee-accent-ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:h-12 sm:pl-3.5 sm:pr-14";
+  "employee-type-body min-h-12 h-12 w-full rounded-xl border border-[var(--employee-border-strong)] bg-[var(--employee-surface)] px-3.5 pr-14 text-[var(--employee-text)] transition-colors placeholder:text-[var(--employee-text-muted)] focus-visible:border-[var(--employee-accent)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--employee-accent-ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:h-12 sm:pl-3.5 sm:pr-14";
 
 const revealButtonClass =
   "absolute inset-y-0.5 right-0.5 inline-flex w-11 items-center justify-center rounded-lg text-[var(--employee-text-secondary)] transition-colors hover:bg-[var(--employee-surface-muted)] hover:text-[var(--employee-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--employee-focus-ring)] disabled:opacity-60";

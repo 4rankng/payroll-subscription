@@ -291,7 +291,7 @@ export function ProjectEmployeesList({
               { value: "on", label: "Bật" },
               { value: "off", label: "Tắt" },
             ]}
-            contentClassName="bg-white border-gray-200 shadow-lg"
+            contentClassName="bg-card border-border shadow-lg"
           />
         )}
       </div>

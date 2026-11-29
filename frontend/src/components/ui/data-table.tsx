@@ -352,7 +352,7 @@ export function DataTable<TData, TValue>({
           data-slot="data-table-desktop"
           className={cn(
             "relative overflow-x-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent",
-            !embedded && "rounded-xl border border-border bg-white shadow-sm"
+            !embedded && "rounded-xl border border-border bg-card shadow-sm"
           )}
         >
           <Table variant={variant} className="w-full">

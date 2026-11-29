@@ -45,6 +45,8 @@ type EmployeeMobileShellProps =
   | EmployeeMobileShellInteractiveProps
   | EmployeeMobileShellStaticProps;
 
+// PAYSUB-97: bg-white/20-25 skeletons are white-alpha shapes on the canopy
+// gradient, not page surfaces — intentional in dark mode.
 export function EmployeeMobileShell({
   employeeName,
   unreadCount,

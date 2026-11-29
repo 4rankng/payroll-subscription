@@ -446,7 +446,7 @@ const ProjectsPage = () => {
             }
             placeholder="Trạng thái"
             options={STATUS_FILTERS.filter(f => f.value !== 'all').map(f => ({ value: f.value, label: f.label }))}
-            contentClassName="bg-white border-gray-200 shadow-lg"
+            contentClassName="bg-card border-border shadow-lg"
           />
 
           {/* View toggle: dense table vs. card grid */}

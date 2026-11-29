@@ -14,6 +14,8 @@ const sizes = {
 const themes = {
     light: "text-fg-quaternary hover:bg-primary_hover hover:text-fg-quaternary_hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
     dark: "text-fg-white/70 hover:text-fg-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+    // bg-white/20 here is a white-alpha hover on a dark/colored backdrop, not
+    // a page surface — intentional in dark mode (PAYSUB-97).
 };
 
 interface CloseButtonProps extends AriaButtonProps {

@@ -428,4 +428,6 @@ export const modalConfig: ModalConfig = {
   encryptData: false,
 };
 
+// PAYSUB-97: bg-white/* inside this sheet are white-alpha chips/buttons on
+// the profile hero header, not page surfaces — intentional in dark mode.
 export default UserProfileSheet;

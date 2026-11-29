@@ -77,7 +77,7 @@ function MonthSelector({ value, onChange }: { value: string; onChange: (v: strin
           <SelectValue placeholder="Tháng khác" />
         </SelectTrigger>
         {/* Opaque overlay contract: solid white menu, never translucent. */}
-        <SelectContent align="end" className="bg-white shadow-lg">
+        <SelectContent align="end" className="bg-card shadow-lg">
           <SelectItem value={OTHER_MONTH_VALUE} disabled>
             Tháng khác
           </SelectItem>

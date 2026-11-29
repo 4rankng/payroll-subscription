@@ -143,7 +143,7 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
             "border-[hsl(var(--primary))/0.25] !bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]",
           tone === "default" &&
             !isActive &&
-            "text-[hsl(var(--foreground))] hover:border-[hsl(var(--border))] hover:bg-white",
+            "text-[hsl(var(--foreground))] hover:border-[hsl(var(--border))] hover:bg-card",
           tone === "danger" &&
             "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
         )}
@@ -154,10 +154,10 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
           className={cn(
             "flex h-9 w-9 items-center justify-center rounded-xl border transition-colors",
             tone === "danger"
-              ? "border-white/80 bg-white/75 text-rose-700"
+              ? "border-border/80 bg-card/75 text-rose-700"
               : isActive
                 ? "border-white/10 bg-white/15 text-[hsl(var(--primary-foreground))]"
-                : "border-[hsl(var(--border))/0.8] bg-white/80 text-[hsl(var(--primary))]"
+                : "border-border/80 bg-card/80 text-[hsl(var(--primary))]"
           )}
         >
           <item.icon className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -255,7 +255,7 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
                     username={user.username}
                     size="sm"
                     className={cn(
-                      "h-9 w-9 border border-white/70 bg-white/80 text-xs transition-all",
+                      "h-9 w-9 border border-border/70 bg-card/80 text-xs transition-all",
                       openGroup === ACCOUNT_GROUP && "ring-2 ring-[hsl(var(--secondary))/0.35]"
                     )}
                   />

@@ -72,7 +72,7 @@ const PASSWORD_RULES: ReadonlyArray<{ label: string; test: (value: string) => bo
 ];
 
 const passwordFieldClass =
-  'h-12 w-full rounded-xl border border-[var(--employee-border-strong)] bg-white px-3.5 pr-12 text-[0.9375rem] leading-normal text-[var(--employee-text)] transition-colors placeholder:text-[var(--employee-text-muted)] focus-visible:border-[var(--employee-accent)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--employee-accent-ring)] disabled:cursor-not-allowed disabled:opacity-60';
+  'rounded-xl border border-[var(--employee-border-strong)] bg-[var(--employee-surface)] px-3.5 pr-12 text-[0.9375rem] leading-normal text-[var(--employee-text)] transition-colors placeholder:text-[var(--employee-text-muted)] focus-visible:border-[var(--employee-accent)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--employee-accent-ring)] disabled:cursor-not-allowed disabled:opacity-60'
 
 const revealButtonClass =
   'absolute inset-y-1 right-1 inline-flex w-10 items-center justify-center rounded-lg text-[var(--employee-text-secondary)] transition-colors hover:bg-[var(--employee-surface-muted)] hover:text-[var(--employee-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--employee-focus-ring)] disabled:opacity-60';
@@ -159,7 +159,7 @@ export const ForceChangePasswordDialog = () => {
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
-        className="max-h-[88dvh] gap-0 overflow-hidden border-0 bg-white p-0 shadow-[0_16px_48px_rgba(16,24,40,0.20)] sm:max-w-[26rem] sm:rounded-2xl"
+        className="max-h-[88dvh] gap-0 overflow-hidden border-0 bg-card p-0 shadow-[0_16px_48px_rgba(16,24,40,0.20)] sm:max-w-[26rem] sm:rounded-2xl"
       >
         <header className="shrink-0 border-b border-utility-gray-200 px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top,0px))]">
           <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground ring-1 ring-inset ring-utility-gray-200">

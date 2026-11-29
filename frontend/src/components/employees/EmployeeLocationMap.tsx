@@ -158,6 +158,9 @@ type EmployeeMapCanvasProps = {
   onMapFailed: () => void;
 };
 
+// PAYSUB-97: bg-white/95 pills inside this map canvas are floating labels
+// over map tiles, not page surfaces — paper look is intentional in both
+// themes.
 function EmployeeMapCanvas({
   gateData,
   geofenceData,

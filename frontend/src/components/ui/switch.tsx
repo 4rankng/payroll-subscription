@@ -34,6 +34,8 @@ const Switch = React.forwardRef<
   >
     <SwitchPrimitives.Thumb
       className={cn(
+        // bg-white thumb is intentional: the knob rides a colored track in
+        // both themes (standard switch affordance), not a page surface.
         "pointer-events-none block size-5 rounded-full bg-white shadow-xs ring-0 transition-transform duration-150 ease-out data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"
       )}
     />

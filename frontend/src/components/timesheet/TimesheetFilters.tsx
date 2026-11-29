@@ -40,7 +40,7 @@ const SolidStatusFilter = ({ className }: { className?: string }) => {
       >
         <span>{statusFilter !== 'all' ? activeLabel : 'Trạng thái'}</span>
       </SelectTrigger>
-      <SelectContent className="z-40 rounded-lg border border-gray-200 bg-white shadow-lg">
+      <SelectContent className="z-40 rounded-lg border border-border bg-card shadow-lg">
         <SelectItem value="all">Trạng thái</SelectItem>
         {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
       </SelectContent>
@@ -118,7 +118,7 @@ export const TimesheetFilters = () => {
                 <Label className="text-xs font-medium text-muted-foreground">Trạng thái</Label>
                 <Select value={statusFilter} onValueChange={filters.onStatusChange}>
                   <SelectTrigger aria-label="Trạng thái bảng công" className="h-11"><SelectValue placeholder="Tất cả trạng thái" /></SelectTrigger>
-                  <SelectContent className="z-40 border border-gray-200 bg-white shadow-lg">
+                  <SelectContent className="z-40 border border-border bg-card shadow-lg">
                     <SelectItem value="all">Tất cả trạng thái</SelectItem>
                     {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                   </SelectContent>

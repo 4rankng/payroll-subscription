@@ -20,6 +20,8 @@ export interface PremiumDashboardHeroProps {
   className?: string;
 }
 
+// PAYSUB-97: bg-white/* here are white-alpha buttons/borders on the premium
+// hero gradient, not page surfaces — intentional in dark mode.
 export const PremiumDashboardHero = ({
   title,
   subtitle,

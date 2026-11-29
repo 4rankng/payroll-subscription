@@ -160,7 +160,7 @@ function PaidSeriesTooltip({
   const formatValue = (value: number) => (metric === 'amount' ? formatCurrency(value) : String(value));
 
   return (
-    <div className="z-40 max-w-[260px] rounded-lg border border-gray-200 bg-white px-3 py-2 text-[11px] shadow-lg">
+    <div className="z-40 max-w-[260px] rounded-lg border border-border bg-card px-3 py-2 text-[11px] shadow-lg">
       <ul className="flex flex-col gap-0.5">
         {rows.map((entry) => (
           <li key={entry.name} className="flex items-center gap-1.5">

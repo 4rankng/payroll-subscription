@@ -24,6 +24,8 @@ interface EmployeeMonthNavigatorProps {
 
 const MONTHS_BACK = 24;
 
+// PAYSUB-97: bg-white/* classes here are white-alpha states on the canopy
+// gradient header, not page surfaces — intentional in dark mode.
 export function EmployeeMonthNavigator({
   month,
   className,

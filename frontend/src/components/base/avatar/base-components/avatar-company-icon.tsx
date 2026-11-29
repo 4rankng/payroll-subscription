@@ -21,6 +21,8 @@ export const AvatarCompanyIcon = ({ size, src, alt }: AvatarCompanyIconProps) =>
         alt={alt}
         // Token ports (not in the W1 bridge): `bg-primary-25` and UU's
         // `ring-bg-primary` page-bg ring → white; light-only app.
-        className={cx("bg-white absolute -right-0.5 -bottom-0.5 rounded-full object-cover ring-[1.5px] ring-white", sizes[size])}
-    />
+          className={cx("bg-white absolute -right-0.5 -bottom-0.5 rounded-full object-cover ring-[1.5px] ring-white", sizes[size])}
+          // bg-white is intentional: a logo chip pinned on the avatar image,
+          // not a page surface — white stays correct in dark mode.
+        />
 );

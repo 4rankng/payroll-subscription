@@ -95,7 +95,7 @@ export function FileList({
           <div
             key={asset.id}
             className={cn(
-              "flex items-center gap-3 p-3 border rounded-lg bg-white hover:bg-gray-50 transition-colors",
+              "flex items-center gap-3 p-3 border rounded-lg bg-card hover:bg-muted/50 transition-colors",
               compact && "p-2"
             )}
           >

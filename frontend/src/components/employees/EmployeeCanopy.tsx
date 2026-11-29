@@ -36,6 +36,9 @@ interface EmployeeCanopyProps {
   periodSlot?: ReactNode;
 }
 
+// PAYSUB-97: every bg-white/* in this file is a white-alpha layer on the
+// employee canopy's green gradient (icons, progress track, badge chip), not a
+// page surface — white-alpha stays correct in dark mode.
 export function EmployeeCanopy({
   employeeName,
   unreadCount,

@@ -13,7 +13,7 @@ import { badgeTypes } from "./badge-types";
  *   (`[3px]`, `[5px]`), `stroke-[3]` → `stroke-[3]` (TW3 has no bare
  *   numeric stroke above 2).
  * - Token-collision ports (this app's shadcn names shadow UU semantics):
- *   UU `bg-primary` (white surface) → `bg-white`, UU `text-secondary` →
+ *   UU `bg-primary` (white surface) → `bg-card`, UU `text-secondary` →
  *   `text-fg-secondary`, UU `ring-primary` → `ring-utility-gray-200`,
  *   UU `text-gray-600` → `text-utility-gray-500`.
  * - Only the gray/brand/error/warning/success utility ladders exist in
@@ -106,7 +106,7 @@ const withPillTypes = {
                 // Adaptation: UU's `bg-primary`/`text-secondary`/`ring-primary`
                 // (white surface + gray-600 copy + gray-200 ring) collide with
                 // this app's shadcn primary/secondary; see file comment.
-                root: "bg-white text-fg-secondary ring-utility-gray-200",
+                root: "bg-card text-fg-secondary ring-border",
                 addon: "text-utility-gray-500",
                 addonButton: "hover:bg-utility-gray-100 text-utility-gray-400 hover:text-utility-gray-500",
             },
@@ -124,7 +124,7 @@ const withBadgeTypes = {
         styles: filledColors,
     },
     [badgeTypes.badgeModern]: {
-        common: "w-max flex items-center whitespace-nowrap rounded-md ring-1 ring-inset bg-white text-fg-secondary ring-utility-gray-200 shadow-xs",
+        common: "w-max flex items-center whitespace-nowrap rounded-md ring-1 ring-inset bg-card text-fg-secondary ring-border shadow-xs",
         styles: addonOnlyColors,
     },
 };
