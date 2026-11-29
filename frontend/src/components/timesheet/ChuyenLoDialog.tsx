@@ -141,7 +141,10 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
             </Label>
             <TimesheetMonthSelector
               value={workMonth}
-              onChange={(m) => setRangeKey(currentRangeKey())}
+              onChange={(m) => {
+                setWorkMonth(m);
+                setRangeKey(currentRangeKey());
+              }}
               allowAll={false}
               className="sm:w-auto"
             />
