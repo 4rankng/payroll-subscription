@@ -198,6 +198,7 @@ type TimesheetEntry struct {
 	HoursWorked   float64                `json:"hours_worked"`
 	Amount        int64                  `json:"amount"`
 	Status        domain.TimesheetStatus `json:"timesheet_status"`
+	RejectionReason string               `json:"rejection_reason,omitempty"`
 	PaymentStatus domain.PaymentStatus   `json:"payment_status"`
 	PaidAmount    int64                  `json:"paid_amount"`
 	PaymentDate   *time.Time             `json:"payment_date"`
@@ -250,6 +251,7 @@ func (s *EmployeeProfileService) GetMyTimesheets(ctx context.Context, userID uin
 			HoursWorked:   ts.HoursWorked,
 			Amount:        ts.Amount,
 			Status:        ts.Status,
+			RejectionReason: ts.RejectionReason,
 			PaymentStatus: ts.PaymentStatus,
 			PaidAmount:    ts.PaidAmount,
 			PaymentDate:   ts.PaymentDate,

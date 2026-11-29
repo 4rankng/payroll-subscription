@@ -115,7 +115,7 @@ export function EmployeeTimesheetPanel({
                 key={day.date}
                 className="flex overflow-hidden rounded-[13px] border border-[var(--employee-border)] bg-[var(--employee-surface)] shadow-[var(--employee-shadow)] transition-transform active:scale-[0.99]"
               >
-                <span className={cn("w-1 shrink-0", status.rail)} aria-hidden="true" />
+                <span className={cn("w-1 shrink-0", day.allRejected ? "bg-destructive" : status.rail)} aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 px-3.5 py-3">
                   <div className="min-w-0">
                     <p className="employee-type-row-amount truncate capitalize text-[var(--employee-text)]">
@@ -126,14 +126,29 @@ export function EmployeeTimesheetPanel({
                     </p>
                   </div>
                   <div className="ml-auto min-w-0 text-right">
-                    <p className="employee-type-row-amount break-words tabular-nums text-[var(--employee-text)]">
+                    <p className={cn("employee-type-row-amount break-words tabular-nums", day.allRejected ? "text-[var(--employee-text-secondary)] line-through" : "text-[var(--employee-text)]")}>
                       {formatCurrency(day.totalAmount)}
                     </p>
-                    <p className={cn("mt-0.5 flex items-center justify-end gap-1 employee-type-pill", status.text)}>
-                      <StatusIcon className="h-3 w-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-                      {statusLabel}
-                    </p>
+                    {day.allRejected ? (
+                      <p className="mt-0.5 flex items-center justify-end gap-1 employee-type-pill text-destructive">
+                        <Circle className="h-3 w-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                        Bị loại
+                      </p>
+                    ) : (
+                      <p className={cn("mt-0.5 flex items-center justify-end gap-1 employee-type-pill", status.text)}>
+                        <StatusIcon className="h-3 w-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                        {statusLabel}
+                        {day.rejectedCount > 0 && (
+                          <span className="text-destructive">· {day.rejectedCount} ca bị loại</span>
+                        )}
+                      </p>
+                    )}
                   </div>
+                  {day.rejectedCount > 0 && day.rejectionReasons.length > 0 && (
+                    <p className="employee-type-pill w-full break-words text-destructive">
+                      Lý do loại{day.rejectedCount > 1 ? ` (${day.rejectedCount} ca)` : ""}: {day.rejectionReasons.join("; ")}
+                    </p>
+                  )}
                 </div>
               </article>
             );

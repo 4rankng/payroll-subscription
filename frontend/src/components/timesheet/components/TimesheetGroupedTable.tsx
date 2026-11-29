@@ -80,7 +80,7 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
   return (
     // Single scroll container: vertical scroll drives the sticky header and
     // the frozen Nhân viên column; horizontal scroll drives the frozen column.
-    <div className="max-h-[calc(100vh-190px)] overflow-auto rounded-xl border border-gray-200 bg-white">
+    <div className="max-h-[calc(100vh-190px)] overflow-auto rounded-xl bg-card">
       <Table variant="console" className="table-fixed">
         <colgroup>
           <col style={{ width: "8px" }} />
@@ -95,27 +95,27 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
         {/* Low-value preview column collapses below lg — tablets get the
             remaining columns without a horizontal rail. */}
         <TableHeader>
-          <TableRow className="bg-slate-50 hover:bg-slate-50 border-b border-gray-200">
-            <TableHead className="sticky top-0 z-20 bg-slate-50 p-0"><span className="sr-only">Trạng thái</span></TableHead>
-            <TableHead className="sticky left-0 top-0 z-30 border-b border-gray-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+          <TableRow className="bg-muted/30 hover:bg-muted/30 border-b border-border/60">
+            <TableHead className="sticky top-0 z-20 bg-muted/30 p-0"><span className="sr-only">Trạng thái</span></TableHead>
+            <TableHead className="sticky left-0 top-0 z-30 border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               {userRole !== "admin" ? "Nhân viên · Ngày" : "Nhân viên"}
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-gray-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               {userRole !== "admin" ? "Dự án · Loại ngày" : "Loại ngày"}
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-gray-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               Ca làm · Trạng thái
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-l border-gray-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 border-b border-l border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               Giờ
             </TableHead>
-            <TableHead className="sticky top-0 z-20 hidden border-b border-gray-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap lg:table-cell" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 hidden border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap lg:table-cell" style={{ letterSpacing: "0.03em" }}>
               {userRole === "admin" ? "Dự án · Đơn giá" : "Đơn giá"}
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-gray-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               Thành tiền
             </TableHead>
-            <TableHead className="sticky top-0 z-20 bg-slate-50 border-b border-gray-200 px-2 py-2"><span className="sr-only">Chi tiết</span></TableHead>
+            <TableHead className="sticky top-0 z-20 bg-muted/30 border-b border-border/60 px-2 py-2"><span className="sr-only">Chi tiết</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -176,7 +176,7 @@ const GroupRow = memo(function GroupRow({
               <div className={cn("ml-[3px] h-full min-h-[44px] w-1 rounded-r-full transition-colors", groupStripBg)} />
             </TableCell>
             {/* [1] employee — frozen pane */}
-            <TableCell className="sticky left-0 z-[15] bg-white px-3 py-2.5">
+            <TableCell className="sticky left-0 z-[15] bg-card px-3 py-2.5">
               <button
                 type="button"
                 className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -431,14 +431,14 @@ const EntryRow = memo(function EntryRow({ entry, entryIdx, showDate, startsAfter
       onClick={onClick}
       className={cn(
         "cursor-pointer transition-colors hover:bg-utility-gray-200",
-        "bg-utility-gray-200/60",
+        "bg-card",
         entryIdx === 0 && !startsAfterProjectHeader ? "border-t border-utility-gray-300" : "border-t border-utility-gray-300/60",
       )}
     >
       <TableCell className="p-0 relative">
         {(!entry.payrate || entry.payrate === 0) && <span className="absolute left-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />}
       </TableCell>
-      <TableCell className="sticky left-0 z-[15] bg-white py-2 px-3 pl-6">
+      <TableCell className="sticky left-0 z-[15] bg-card py-2 px-3 pl-6">
         <div className="flex min-h-9 items-center gap-2">
           {showDate ? (
             <div className="flex items-center gap-2">

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useEmployeeTimesheetsInfinite } from "@/hooks/api/useEmployeePortal";
+import { useEmployeeTimesheetsInfinite, type EmployeeTimesheetsInfiniteQuery } from "@/hooks/api/useEmployeePortal";
 import { useSettingByKey } from "@/hooks/api/useSettings";
 import EmployeePage from ".";
 
@@ -76,5 +76,57 @@ describe("EmployeePage data recovery", () => {
     expect(screen.getByText("Chưa có bảng công")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ẩn số tiền" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("labels a rejected shift with its reason and keeps its money out of the period salary", () => {
+    vi.mocked(useEmployeeTimesheetsInfinite).mockReturnValue({
+      ...timesheetQuery,
+      data: {
+        pages: [
+          {
+            data: [
+              {
+                id: 1,
+                date: "2026-11-28",
+                project: { id: 1, name: "QA-D1-2811", code: "QAD12811", client_name: "" },
+                hours_worked: 8,
+                amount: 296000,
+                timesheet_status: "approved",
+                payment_status: "unpaid",
+                paid_amount: 0,
+                payment_date: null,
+                approved_at: null,
+                approved_by: null,
+                created_at: "2026-11-28T00:00:00Z",
+              },
+              {
+                id: 2,
+                date: "2026-11-24",
+                project: { id: 1, name: "QA-D1-2811", code: "QAD12811", client_name: "" },
+                hours_worked: 8,
+                amount: 296000,
+                timesheet_status: "rejected",
+                rejection_reason: "QA E6: gio cong ngay 24/11 chua dung, nhap lai",
+                payment_status: "unpaid",
+                paid_amount: 0,
+                payment_date: null,
+                approved_at: null,
+                approved_by: null,
+                created_at: "2026-11-24T00:00:00Z",
+              },
+            ],
+            pagination: { totalRecords: 2 },
+          },
+        ],
+      },
+    } as unknown as EmployeeTimesheetsInfiniteQuery);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><EmployeePage /></MemoryRouter></QueryClientProvider>);
+
+    // The rejected shift shows its state and reason instead of a plain "Chưa trả" row.
+    expect(screen.getByText("Bị loại")).toBeInTheDocument();
+    expect(screen.getByText(/QA E6/)).toBeInTheDocument();
+    // Its money stays out of "Tổng lương trong kỳ": 296.000, never 592.000.
+    expect(screen.queryByText(/592[.,]000/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/296[.,]000/).length).toBeGreaterThan(0);
   });
 });

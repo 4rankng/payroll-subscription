@@ -64,13 +64,19 @@ const EmployeePage = () => {
     totalRecords,
   } = useMemo(() => {
     const timesheets = infiniteData?.pages.flatMap((page) => page.data) ?? [];
+    // Rejected entries stay visible as records but count as no pay: their
+    // money is excluded from every payable total (ca bị loại không tính vào
+    // tổng lương trong kỳ).
     const totals = timesheets.reduce(
-      (summary, timesheet) => ({
-        monthlyTotalSalary: summary.monthlyTotalSalary + timesheet.amount,
-        monthlyTotalHours: summary.monthlyTotalHours + timesheet.hours_worked,
-        totalPaid: summary.totalPaid + timesheet.paid_amount,
-        totalPayable: summary.totalPayable + timesheet.amount * bulkTransferPercentage,
-      }),
+      (summary, timesheet) => {
+        const rejected = timesheet.timesheet_status === "rejected";
+        return {
+          monthlyTotalSalary: summary.monthlyTotalSalary + (rejected ? 0 : timesheet.amount),
+          monthlyTotalHours: summary.monthlyTotalHours + timesheet.hours_worked,
+          totalPaid: summary.totalPaid + (rejected ? 0 : timesheet.paid_amount),
+          totalPayable: summary.totalPayable + (rejected ? 0 : timesheet.amount * bulkTransferPercentage),
+        };
+      },
       {
         monthlyTotalSalary: 0,
         monthlyTotalHours: 0,

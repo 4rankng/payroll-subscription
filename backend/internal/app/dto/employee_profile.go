@@ -34,6 +34,7 @@ type EmployeeTimesheetEntryResponse struct {
 	HoursWorked   float64                    `json:"hours_worked"`
 	Amount        int64                      `json:"amount"`
 	Status        string                     `json:"timesheet_status"`
+	RejectionReason string                   `json:"rejection_reason,omitempty"`
 	PaymentStatus string                     `json:"payment_status"`
 	PaidAmount    int64                      `json:"paid_amount"`
 	PaymentDate   *time.Time                 `json:"payment_date"`

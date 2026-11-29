@@ -145,6 +145,7 @@ export interface EmployeeTimesheetEntry {
   hours_worked: number;
   amount: number;
   timesheet_status: "pending" | "approved" | "rejected";
+  rejection_reason?: string;
   payment_status: "unpaid" | "paid" | "pending";
   paid_amount: number;
   payment_date: string | null;

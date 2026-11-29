@@ -9,6 +9,12 @@ export interface AggregatedDay {
   totalPaidAmount: number;
   paymentStatus: AggregatedPaymentStatus;
   hasForcePayroll?: boolean;
+  /** Entries of the day whose timesheet_status is 'rejected'. */
+  rejectedCount: number;
+  /** True when every entry of the day is rejected. */
+  allRejected: boolean;
+  /** Unique rejection_reason values of the rejected entries. */
+  rejectionReasons: string[];
 }
 
 export interface ProjectTimesheetGroup {
@@ -63,6 +69,9 @@ export const groupTimesheetsByProject = (
           totalAmount: 0,
           totalPaidAmount: 0,
           paymentStatus: 'unpaid',
+          rejectedCount: 0,
+          allRejected: false,
+          rejectionReasons: [],
           _paid: 0,
           _unpaid: 0,
           _pending: 0,
@@ -78,6 +87,12 @@ export const groupTimesheetsByProject = (
       else if (entry.payment_status === 'pending') dailyMap[day]._pending += 1;
       else dailyMap[day]._unpaid += 1;
       if (entry.force_payroll) dailyMap[day]._hasForcePayroll = true;
+      if (entry.timesheet_status === 'rejected') {
+        dailyMap[day].rejectedCount += 1;
+        if (entry.rejection_reason && !dailyMap[day].rejectionReasons.includes(entry.rejection_reason)) {
+          dailyMap[day].rejectionReasons.push(entry.rejection_reason);
+        }
+      }
     }
     group.uniqueDayCount = Object.keys(dailyMap).length;
     // Map internal aggregates back to AggregatedDay, setting paymentStatus and hasForcePayroll
@@ -88,7 +103,7 @@ export const groupTimesheetsByProject = (
       else if (d._total > 0 && d._paid > 0) paymentStatus = 'partial';
       else paymentStatus = 'unpaid';
       const { _paid, _unpaid, _pending, _total, _hasForcePayroll, ...rest } = d;
-      return { ...rest, paymentStatus, hasForcePayroll: _hasForcePayroll } as AggregatedDay;
+      return { ...rest, paymentStatus, hasForcePayroll: _hasForcePayroll, allRejected: d.rejectedCount > 0 && d.rejectedCount === _total } as AggregatedDay;
     }).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   }
 
@@ -125,6 +140,9 @@ export const groupTimesheetsByDay = (
         totalPaidAmount: 0,
         paymentStatus: 'unpaid',
         hasForcePayroll: false,
+        rejectedCount: 0,
+        allRejected: false,
+        rejectionReasons: [],
         _paid: 0,
         _unpaid: 0,
         _pending: 0,
@@ -142,6 +160,12 @@ export const groupTimesheetsByDay = (
     // Track if any entry has force_payroll flag
     if (entry.force_payroll) {
       map[day]._hasForcePayroll = true;
+    }
+    if (entry.timesheet_status === 'rejected') {
+      map[day].rejectedCount += 1;
+      if (entry.rejection_reason && !map[day].rejectionReasons.includes(entry.rejection_reason)) {
+        map[day].rejectionReasons.push(entry.rejection_reason);
+      }
     }
   }
   const days = Object.values(map).map(d => {

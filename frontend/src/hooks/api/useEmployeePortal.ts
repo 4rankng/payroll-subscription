@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
+import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import { employeePortalService } from '@/services/api/employee-portal.service';
 import { QueryKeys } from '@/lib/queryKeys';
 import { showSuccessNotification } from '@/utils/error-handler';
@@ -6,6 +7,7 @@ import type {
   UpdateEmployeeProfileData,
   ChangePasswordData,
   EmployeeTimesheetFilters,
+  EmployeeTimesheetResponse,
 } from '@/types/api/auth.types';
 
 // Re-export for backward compatibility
@@ -69,13 +71,19 @@ export function useEmployeeTimesheets(filters?: EmployeeTimesheetFilters) {
   });
 }
 
+/** Paged payload streamed by useEmployeeTimesheetsInfinite. */
+export type EmployeeTimesheetsInfiniteData = InfiniteData<EmployeeTimesheetResponse, number>;
+
+/** Result of useEmployeeTimesheetsInfinite. */
+export type EmployeeTimesheetsInfiniteQuery = UseInfiniteQueryResult<EmployeeTimesheetsInfiniteData, Error>;
+
 /**
  * Infinite query variant for employee timesheets
  */
 export function useEmployeeTimesheetsInfinite(
   filters?: Omit<EmployeeTimesheetFilters, 'page' | 'pageSize'>,
   pageSize: number = 50
-) {
+): EmployeeTimesheetsInfiniteQuery {
   return useInfiniteQuery({
     queryKey: EMPLOYEE_QUERY_KEYS.timesheets({ ...filters, pageSize }),
     initialPageParam: 1,

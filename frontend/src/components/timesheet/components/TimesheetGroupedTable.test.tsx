@@ -45,8 +45,9 @@ describe.each(['admin', 'quanly'] as const)('%s grouped timesheet table', (userR
   });
 
   // Regression guard: the grid is its own opaque scroll container (sticky
-  // header + frozen name column need it) with a slate header band.
-  it('paints the grid on an opaque scroll container with a slate header band', () => {
+  // header + frozen name column need it) painted in theme tokens, without a
+  // nested border of its own.
+  it('paints the grid on an opaque scroll container with token surfaces', () => {
     render(
       <MemoryRouter>
         <TimesheetGroupedTable
@@ -61,11 +62,13 @@ describe.each(['admin', 'quanly'] as const)('%s grouped timesheet table', (userR
 
     const table = screen.getByRole('table');
     const scrollRoot = table.closest('div') as HTMLElement;
-    expect(scrollRoot.className).toContain('bg-white');
+    // PAYSUB-91: token surfaces (bg-card/muted), and no border of its own —
+    // the table lives inside the panel frame, so a nested border reads as a
+    // double frame.
+    expect(scrollRoot.className).toContain('bg-card');
     expect(scrollRoot.className).toContain('overflow-auto');
-    expect(scrollRoot.className).toContain('border-gray-200');
-    expect(scrollRoot.className).not.toContain('bg-card');
-    expect((table.querySelector('thead tr') as HTMLElement).className).toContain('bg-slate-50');
+    expect(scrollRoot.className).not.toContain('border');
+    expect((table.querySelector('thead tr') as HTMLElement).className).toContain('bg-muted/30');
   });
 
   // Regression guard: headers must pin while scrolling long expanded groups,
@@ -94,7 +97,7 @@ describe.each(['admin', 'quanly'] as const)('%s grouped timesheet table', (userR
     const employeeBodyCell = screen.getByRole('button', { name: /bảng công của Lê Thị Hằng/ }).closest('td')!;
     expect(employeeBodyCell.className).toContain('sticky');
     expect(employeeBodyCell.className).toContain('left-0');
-    expect(employeeBodyCell.className).toContain('bg-white');
+    expect(employeeBodyCell.className).toContain('bg-card');
   });
 
   it.runIf(userRole === 'quanly')('summarises the rate on the parent row instead of a dash column', () => {
@@ -117,10 +120,11 @@ describe.each(['admin', 'quanly'] as const)('%s grouped timesheet table', (userR
     expect(screen.getByText('8,00 giờ')).toBeInTheDocument();
   });
 
-  // Regression guard: the expanded entry rows used to be white like the
-  // aggregate row, so a group and its entries read as one flat, bright block.
-  // The entries must sit on a deeper surface than the aggregate row.
-  it('sinks the expanded entry rows below the aggregate row surface', () => {
+  // PAYSUB-91: the expanded entry rows used to sit on a tinted surface
+  // (bg-utility-gray-200/60), reading as a differently-coloured block against
+  // the table — the user read it as a bug. They now share the aggregate
+  // row's surface (bg-card) and separate only by their hairline borders.
+  it('renders expanded entry rows on the same surface as the aggregate row', () => {
     const groupKey = groupTimesheetsByEmployee([timesheet])[0].groupKey;
     render(
       <MemoryRouter>
@@ -137,10 +141,11 @@ describe.each(['admin', 'quanly'] as const)('%s grouped timesheet table', (userR
     const rows = screen.getAllByRole('row').filter((row) => row.querySelector('td'));
     const aggregateRow = rows.find((row) => row.querySelector('button[aria-label$="bảng công của Lê Thị Hằng"]'))!;
     const entryRows = rows.filter((row) => row !== aggregateRow);
-    expect(aggregateRow.className.split(/\s+/).filter((token) => token.startsWith('bg-utility-'))).toEqual([]);
     expect(entryRows.length).toBeGreaterThan(0);
     for (const row of entryRows) {
-      expect(row.className.split(/\s+/).some((token) => token.startsWith('bg-utility-'))).toBe(true);
+      const tokens = row.className.split(/\s+/);
+      expect(tokens).toContain('bg-card');
+      expect(tokens.filter((token) => token.startsWith('bg-utility-'))).toEqual([]);
     }
   });
 });

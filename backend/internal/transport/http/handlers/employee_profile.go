@@ -233,6 +233,7 @@ func (h *EmployeeProfileHandler) GetMyTimesheets(c *gin.Context) {
 			HoursWorked:   entry.HoursWorked,
 			Amount:        entry.Amount,
 			Status:        string(entry.Status),
+			RejectionReason: entry.RejectionReason,
 			PaymentStatus: string(entry.PaymentStatus),
 			PaidAmount:    entry.PaidAmount,
 			PaymentDate:   entry.PaymentDate,
