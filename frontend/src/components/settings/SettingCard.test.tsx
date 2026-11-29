@@ -83,7 +83,25 @@ describe('SettingCard currency-vnd mode', () => {
 
     fireEvent.change(input, { target: { value: '-5' } });
     expect(screen.getByRole('alert')).toHaveTextContent('Chỉ nhập số nguyên dương');
-    expect(screen.queryByRole('button', { name: 'Lưu thay đổi' })).not.toBeInTheDocument();
+    expect(input).toHaveValue('400.000.000');
+    // PAYSUB-126: the Save button is always mounted; a rejected edit keeps
+    // the row non-dirty so the button stays disabled instead of vanishing.
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+  });
+
+  it('keeps Lưu thay đổi visible on a clean row, disabled until the value changes', () => {
+    const onSave = vi.fn();
+    const input = renderCurrencyCard({ onSave });
+
+    const saveButton = screen.getByRole('button', { name: 'Lưu thay đổi' });
+    expect(saveButton).toBeVisible();
+    expect(saveButton).toBeDisabled();
+
+    fireEvent.change(input, { target: { value: '500000000' } });
+    expect(saveButton).toBeEnabled();
+
+    fireEvent.click(saveButton);
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 
   it('accepts 200000000 typed through the formatted display without error', () => {

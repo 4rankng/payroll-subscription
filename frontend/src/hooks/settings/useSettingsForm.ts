@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { toast } from '@/components/ui/sonner';
 import { useCreateSetting, useMultipleSettings, useUpdateSetting } from '@/hooks/api/useSettings';
 
 // PAYSUB (PRD §6.4): the reduced Settings page tracks the subscription fee
@@ -47,7 +48,12 @@ export function useSettingsForm(): SettingsFormState {
   // it — the backend defaults the fee until an admin stores one.
   const handleSaveSubscriptionFee = () => {
     const value = subscriptionFeeVnd;
-    const onSaved = () => setOriginalSubscriptionFeeVnd(value);
+    const onSaved = () => {
+      setOriginalSubscriptionFeeVnd(value);
+      // PAYSUB-126: saving must confirm with a toast — the data stays on
+      // screen (original value sync above keeps the row clean but intact).
+      toast({ title: 'Đã lưu phí (đ/NV/kỳ)' });
+    };
     if (feeSetting?.id) {
       updateMutation.mutate({ id: feeSetting.id, data: { value } }, { onSuccess: onSaved });
     } else {

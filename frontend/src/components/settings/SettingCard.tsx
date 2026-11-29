@@ -346,35 +346,41 @@ export const SettingCard = ({
               <RefreshCw aria-hidden="true" data-icon className="h-3.5 w-3.5" />
               Thử lại
             </Button>
-          ) : isDirty ? (
+          ) : (
             <>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label="Hoàn tác"
-                title="Hoàn tác"
-                onClick={() => {
-                  setCurrencyInputError(null);
-                  onReset();
-                }}
-                disabled={isSaving}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <X aria-hidden="true" className="h-4 w-4" />
-              </Button>
+              {isDirty && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Hoàn tác"
+                  title="Hoàn tác"
+                  onClick={() => {
+                    setCurrencyInputError(null);
+                    onReset();
+                  }}
+                  disabled={isSaving}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </Button>
+              )}
+              {/* PAYSUB-126: the Save button stays mounted on every row —
+                  hidden-until-dirty actions left the settings tab with no
+                  visible save affordance. It renders primary and disabled
+                  until the row is dirty and valid. */}
               <Button
                 type="button"
                 size="sm"
                 aria-label="Lưu thay đổi"
                 onClick={onSave}
-                disabled={isSaving || isInvalid}
+                disabled={isSaving || isInvalid || !isDirty}
               >
                 <Check aria-hidden="true" data-icon className="h-3.5 w-3.5" />
                 <span aria-live="polite">{isSaving ? 'Đang lưu…' : 'Lưu thay đổi'}</span>
               </Button>
             </>
-          ) : null}
+          )}
         </div>
       </div>
     </div>

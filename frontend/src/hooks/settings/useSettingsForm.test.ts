@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
   refetch: vi.fn(),
   isError: false,
+  toastSuccess: vi.fn(),
   settings: [
     {
       id: 1,
@@ -16,6 +17,10 @@ const mocks = vi.hoisted(() => ({
       value_type: 'number',
     },
   ],
+}));
+
+vi.mock('@/components/ui/sonner', () => ({
+  toast: mocks.toastSuccess,
 }));
 
 vi.mock('@/hooks/api/useSettings', () => ({
@@ -66,6 +71,14 @@ describe('useSettingsForm', () => {
       { id: 1, data: { value: '12000' } },
       expect.anything(),
     );
+
+    // PAYSUB-126: a successful save confirms with a toast and keeps the
+    // data on screen (original value re-syncs to the saved value).
+    const options = mocks.mutate.mock.calls[0][1] as { onSuccess: () => void };
+    act(() => options.onSuccess());
+    expect(mocks.toastSuccess).toHaveBeenCalledWith({ title: 'Đã lưu phí (đ/NV/kỳ)' });
+    await waitFor(() => expect(result.current.originalSubscriptionFeeVnd).toBe('12000'));
+    expect(result.current.subscriptionFeeVnd).toBe('12000');
   });
 
   it('creates the fee row when the environment never saved one', async () => {
