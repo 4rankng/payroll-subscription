@@ -2,13 +2,6 @@ import { useState, type ReactNode } from "react";
 import { Bell01, Eye, EyeOff, LogOut01, Settings01 } from "@untitledui/icons";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { EmployeeHomeViewModel } from "@/utils/employeePortal/mobileHome";
 import { formatCurrency } from "@/utils/formatters";
 
@@ -62,6 +55,15 @@ export function EmployeeCanopy({
   const showProgress = Boolean(wallet) && totalAmount > 0;
 
   return (
+    <div
+      className="relative"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) {
+          event.stopPropagation();
+          setMenuOpen(false);
+        }
+      }}
+    >
     <section
       className="relative isolate overflow-hidden rounded-b-[32px] text-white"
       style={{
@@ -111,52 +113,22 @@ export function EmployeeCanopy({
                 </span>
               )}
             </button>
-            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/15 p-1 backdrop-blur-md transition-all duration-200 hover:bg-white/25 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--employee-accent)]"
-                  aria-label="Menu tài khoản"
-                >
-                  <img
-                    src="/icons/employee-avatar.png"
-                    alt=""
-                    width={40}
-                    height={40}
-                    className="h-full w-full rounded-xl object-contain"
-                  />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                sideOffset={6}
-                className="w-52 rounded-2xl p-1.5"
-                data-employee-ui=""
-                data-theme="employee"
-              >
-                <DropdownMenuItem
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onChangePassword();
-                  }}
-                  className="min-h-11 gap-3 rounded-xl py-2.5 text-fg-secondary"
-                >
-                  <Settings01 className="h-4 w-4 text-fg-tertiary" aria-hidden="true" />
-                  <span className="employee-type-action">Đổi mật khẩu</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="my-1" />
-                <DropdownMenuItem
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onLogout();
-                  }}
-                  className="min-h-11 gap-3 rounded-xl py-2.5 text-[var(--employee-error)] focus:text-[var(--employee-error)]"
-                >
-                  <LogOut01 className="h-4 w-4" aria-hidden="true" />
-                  <span className="employee-type-action">Đăng xuất</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/15 p-1 backdrop-blur-md transition-all duration-200 hover:bg-white/25 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--employee-accent)]"
+              aria-label="Menu tài khoản"
+            >
+              <img
+                src="/icons/employee-avatar.png"
+                alt=""
+                width={40}
+                height={40}
+                className="h-full w-full rounded-xl object-contain"
+              />
+            </button>
           </div>
         </div>
 
@@ -219,5 +191,54 @@ export function EmployeeCanopy({
         {periodSlot && <div className={wallet ? "mt-5" : "mt-4"}>{periodSlot}</div>}
       </div>
     </section>
+
+      {menuOpen && (
+        <>
+          {/* Invisible click-catcher: outside clicks and taps close the menu
+              without letting the event reach the page underneath. */}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="fixed inset-0 z-30 cursor-default"
+            onClick={() => setMenuOpen(false)}
+          />
+          {/* PAYSUB-127: the account menu anchors BELOW the canopy header
+              (top calc(100% + 6px), z-40, bg-white) — the trigger-anchored
+              dropdown opened straight over the wallet's Eye toggle. */}
+          <div
+            role="menu"
+            aria-label="Menu tài khoản"
+            className="absolute right-4 top-[calc(100%+6px)] z-40 w-52 rounded-2xl border border-border bg-white p-1.5 shadow-lg"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                onChangePassword();
+              }}
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl py-2.5 text-left text-fg-secondary transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Settings01 className="h-4 w-4 text-fg-tertiary" aria-hidden="true" />
+              <span className="employee-type-action">Đổi mật khẩu</span>
+            </button>
+            <div role="separator" className="my-1 h-px bg-border/70" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                onLogout();
+              }}
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl py-2.5 text-left text-[var(--employee-error)] transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LogOut01 className="h-4 w-4" aria-hidden="true" />
+              <span className="employee-type-action">Đăng xuất</span>
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
