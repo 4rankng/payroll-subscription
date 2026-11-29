@@ -82,8 +82,7 @@ func (h *Handler) ListTimesheets(c *gin.Context) {
 			return
 		}
 		if uid, ok := userID.(uint); ok {
-			filters.EmployeeCreatedBy = &uid
-			filters.EmployeeAssignedByPartner = &uid
+			setPartnerTimesheetScope(&filters, uid)
 		} else {
 			response.Forbidden(c, constants.MsgInvalidUserIDVN)
 			return
@@ -443,8 +442,7 @@ func (h *Handler) ListGroupedTimesheets(c *gin.Context) {
 			return
 		}
 		if uid, ok := userID.(uint); ok {
-			filters.EmployeeCreatedBy = &uid
-			filters.EmployeeAssignedByPartner = &uid
+			setPartnerTimesheetScope(&filters, uid)
 		} else {
 			response.Forbidden(c, constants.MsgInvalidUserIDVN)
 			return

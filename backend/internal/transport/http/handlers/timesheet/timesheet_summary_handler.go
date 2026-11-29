@@ -24,10 +24,12 @@ func (h *Handler) GetSummary(c *gin.Context) {
 	userRole := c.GetString(constants.CtxUserRole)
 	filters := domain.TimesheetFilters{}
 
-	// 2. Apply role-based filtering for partner users - only show stats for employees they created
+	// 2. Apply the partner scope shared with the list/grouped endpoints so the
+	// KPI counts cover the same employees as the rows on screen (created by,
+	// assigned by, or granted access to the partner).
 	if userRole == string(domain.RoleQuanly) {
 		if uid, ok := userID.(uint); ok {
-			filters.EmployeeCreatedBy = &uid
+			setPartnerTimesheetScope(&filters, uid)
 		} else {
 			response.Forbidden(c, constants.MsgInvalidUserIDVN)
 			return

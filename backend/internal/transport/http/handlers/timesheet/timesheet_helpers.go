@@ -20,6 +20,16 @@ import (
 	"api-server/internal/pkg/clock"
 )
 
+// setPartnerTimesheetScope scopes a partner (quanly) timesheet read to the
+// employees they can see: created by them, assigned by them, or linked via
+// employee/project access. Every read surface (list, grouped, summary) must
+// apply this same scope or the aggregates count a different employee set than
+// the rows on screen.
+func setPartnerTimesheetScope(filters *domain.TimesheetFilters, partnerID uint) {
+	filters.EmployeeCreatedBy = &partnerID
+	filters.EmployeeAssignedByPartner = &partnerID
+}
+
 // Handler struct for all timesheet-related handlers
 type Handler struct {
 	timesheetService          *timesheet.TimesheetService
