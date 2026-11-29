@@ -64,22 +64,37 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
       (data?.months ?? []).map((month) => {
         const counts = cycleCountsRow(month.counts);
         const employeeKy = counts.reduce((sum, count) => sum + count, 0);
+        // Mobile keeps the app's compact "T11/2026" work-month label so the
+        // Tháng column stays readable at 320px (PAYSUB-68).
+        const [year, monthNum] = month.work_month.split('-');
         return {
           workMonth: month.work_month,
-          label: formatMonthLabel(month.work_month),
+          label: isMobile && year && monthNum ? `T${monthNum}/${year}` : formatMonthLabel(month.work_month),
           counts,
           employeeKy,
           feeVnd: employeeKy * (data?.fee_per_employee_per_ky_vnd ?? 0),
         };
       }),
-    [data],
+    [data, isMobile],
   );
 
-  const totalFeeVnd = useMemo(() => rows.reduce((sum, row) => sum + row.feeVnd, 0), [rows]);
+  const totals = useMemo(() => {
+    const kyTotals = [0, 0, 0, 0];
+    for (const row of rows) {
+      row.counts.forEach((count, index) => {
+        kyTotals[index] += count;
+      });
+    }
+    return {
+      kyTotals,
+      employeeKy: rows.reduce((sum, row) => sum + row.employeeKy, 0),
+      feeVnd: rows.reduce((sum, row) => sum + row.feeVnd, 0),
+    };
+  }, [rows]);
   const hasAnyRecord = rows.some((row) => row.employeeKy > 0);
 
-  const cellSize = isMobile ? 'px-2 py-1.5 text-xs' : 'px-2.5 py-2 text-[12px]';
-  const headSize = isMobile ? 'px-2 py-1.5 text-[11px]' : 'px-2.5 py-2 text-[11px] font-semibold leading-[1.35] tracking-[0.03em]';
+  const cellSize = isMobile ? 'px-1 py-1.5 text-xs whitespace-nowrap' : 'px-2.5 py-2 text-[12px]';
+  const headSize = isMobile ? 'px-1 py-1.5 text-[11px] whitespace-nowrap' : 'px-2.5 py-2 text-[11px] font-semibold leading-[1.35] tracking-[0.03em]';
 
   return (
     /* DASH-03: desktop variant fills the grid row height so both
@@ -125,12 +140,13 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
             <TableHeader>
               <TableRow>
                 <TableHead className={cn(headSize, 'sticky left-0 bg-card')}>Tháng</TableHead>
-                <TableHead className={cn(headSize, 'text-right')}>Kỳ 1</TableHead>
-                <TableHead className={cn(headSize, 'text-right')}>Kỳ 2</TableHead>
-                <TableHead className={cn(headSize, 'text-right')}>Kỳ 3</TableHead>
-                <TableHead className={cn(headSize, 'text-right')}>Kỳ 4</TableHead>
-                <TableHead className={cn(headSize, 'text-right')}>NV × kỳ</TableHead>
-                <TableHead className={cn(headSize, 'text-right')}>Phí tháng</TableHead>
+                {[1, 2, 3, 4].map((ky) => (
+                  <TableHead key={ky} className={cn(headSize, 'text-right')}>
+                    {isMobile ? `K${ky}` : `Kỳ ${ky}`}
+                  </TableHead>
+                ))}
+                <TableHead className={cn(headSize, 'text-right')}>{isMobile ? 'NV×kỳ' : 'NV × kỳ'}</TableHead>
+                <TableHead className={cn(headSize, 'text-right')}>{isMobile ? 'Phí' : 'Phí tháng'}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -151,10 +167,19 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell className={cn(cellSize, 'sticky left-0 bg-card')}>Tổng {rows.length} tháng</TableCell>
-                <TableCell colSpan={5} className={cellSize} />
+                <TableCell className={cn(cellSize, 'sticky left-0 bg-card')}>
+                  {isMobile ? 'Tổng cộng' : `Tổng ${rows.length} tháng`}
+                </TableCell>
+                {totals.kyTotals.map((count, index) => (
+                  <TableCell key={index} className={cn(cellSize, 'text-right font-bold tabular-nums')}>
+                    {count.toLocaleString('vi-VN')}
+                  </TableCell>
+                ))}
                 <TableCell className={cn(cellSize, 'text-right font-bold tabular-nums')}>
-                  {formatVND(totalFeeVnd)}
+                  {totals.employeeKy.toLocaleString('vi-VN')}
+                </TableCell>
+                <TableCell className={cn(cellSize, 'text-right font-bold tabular-nums')}>
+                  {formatVND(totals.feeVnd)}
                 </TableCell>
               </TableRow>
             </TableFooter>
