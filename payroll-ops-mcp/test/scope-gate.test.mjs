@@ -12,7 +12,7 @@ import {
   killSwitchActive,
   loadApiKey,
   validatePath,
-} from "../server.mjs";
+} from "../scope-gate.mjs";
 
 const realFs = {
   stat: (p) => import("node:fs/promises").then((m) => m.stat(p)),
