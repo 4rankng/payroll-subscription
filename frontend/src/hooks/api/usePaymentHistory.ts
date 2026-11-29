@@ -73,9 +73,10 @@ export function useBankTransferHistories(filters: PaymentHistoryFilters) {
   const month = filters.month ?? getCurrentMonthValue();
   return useQuery<PaymentHistoryResult>({
     queryKey: ['bank-transfer-histories', { month, ky: filters.ky, search: filters.search }],
-    // Surface failures after one automatic retry — the UI offers an explicit
-    // Retry button instead of a long silent backoff.
-    retry: 1,
+    // Surface failures without a silent backoff — the transport layer already
+    // retries transient reads, and the UI offers an explicit "Thử lại" button.
+    // Stacked query retries kept the skeleton up well past a reasonable wait.
+    retry: false,
     queryFn: async () => {
       const first = await fetchLedgerPage(filters, 1);
       const total = first.total || first.rows.length;

@@ -41,6 +41,10 @@ export const usePaidSeries = (from: string, to: string, projectId?: number) =>
 export const useKySummary = (months = 12) =>
   useQuery({
     queryKey: billingKeys.kySummary,
+    // Surface the error state right away — the transport layer already
+    // retries transient reads, and the table offers a "Thử lại" button
+    // instead of a long silent backoff that keeps the skeleton up.
+    retry: false,
     queryFn: () => billingService.getKySummary(months),
   });
 

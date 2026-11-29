@@ -1,10 +1,12 @@
 import { memo, useMemo } from 'react';
 import { format, parseISO } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import { RefreshCw } from 'lucide-react';
 import { UploadCloud01 } from '@untitledui/icons';
 
 import { useKySummary } from '@/hooks/api/useBilling';
 import { formatFullCurrency as formatVND } from '@/utils/formatters';
+import { Button } from '@/components/ui/button';
 import { ConsolePanel } from '@/components/shared/console-panel';
 import {
   Table,
@@ -57,7 +59,7 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
   className,
 }: KyFeeSummaryTableProps) {
   const isMobile = variant === 'mobile';
-  const { data, isLoading, isError } = useKySummary(months);
+  const { data, isLoading, isError, refetch } = useKySummary(months);
 
   const rows = useMemo(
     () =>
@@ -115,7 +117,13 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Đang tải số liệu kỳ…</p>
       ) : isError ? (
-        <p className="text-sm text-destructive">Không thể tải số liệu theo kỳ. Hãy làm mới để thử lại.</p>
+        <div role="alert" className="py-6 text-center">
+          <p className="text-sm text-destructive">Không thể tải số liệu theo kỳ.</p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>
+            <RefreshCw className="mr-1.5 size-3.5" aria-hidden="true" />
+            Thử lại
+          </Button>
+        </div>
       ) : !hasAnyRecord ? (
         isMobile ? (
           <p className="text-sm text-muted-foreground">

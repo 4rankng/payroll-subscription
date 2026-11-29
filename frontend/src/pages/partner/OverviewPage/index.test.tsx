@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useBillingKySummary } from '@/hooks/api/useBillingDashboard';
+import type { DashboardKySummary } from '@/services/api/billing.service';
 import FeeInsightsPage from '.';
 
 // Regression (staging report): a failing billing endpoint whose body carries
@@ -64,5 +66,20 @@ describe('FeeInsightsPage error alert', () => {
 
     const alert = screen.getByText(/Không thể tải dữ liệu tổng quan:/);
     expect(alert).toHaveTextContent('Lỗi kết nối đến máy chủ.');
+  });
+
+  it('offers a retry button that refetches the summary', () => {
+    const refetch = vi.fn().mockResolvedValue({});
+    vi.mocked(useBillingKySummary).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: { status: 'error', http_status: 502 },
+      refetch,
+    } as unknown as UseQueryResult<DashboardKySummary>);
+    render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 });

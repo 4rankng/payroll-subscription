@@ -8,11 +8,13 @@ import {
   YAxis,
 } from 'recharts';
 import { format, subMonths } from 'date-fns';
+import { RefreshCw } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { getConsoleKicker } from '@/lib/console';
 import { useLocation } from 'react-router-dom';
 import { getCurrentMonthValue } from '@/utils/bankTransferHistoryHelpers';
 import type { ApiError } from '@/services/api/client';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -120,8 +122,14 @@ const FeeInsightsPage = () => {
           kicker={getConsoleKicker(location.pathname)}
         />
         <Card>
-          <CardContent className="py-10 text-center text-sm text-destructive">
+          <CardContent role="alert" className="py-10 text-center text-sm text-destructive">
             Không thể tải dữ liệu tổng quan: {detail}
+            <div className="mt-4 flex justify-center">
+              <Button variant="outline" size="sm" onClick={() => void kySummary.refetch()}>
+                <RefreshCw className="mr-1.5 size-3.5" aria-hidden="true" />
+                Thử lại
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>

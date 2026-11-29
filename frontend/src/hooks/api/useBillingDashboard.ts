@@ -17,6 +17,9 @@ export const billingDashboardKeys = {
 export const useBillingReconStatus = (workMonth: string) =>
   useQuery<ReconStatus>({
     queryKey: billingDashboardKeys.reconStatus(workMonth),
+    // Surface the error state instead of a silent backoff keeping the
+    // skeleton up; the transport layer already retries transient reads.
+    retry: false,
     queryFn: () => billingService.getReconStatus(workMonth),
   });
 
@@ -24,5 +27,8 @@ export const useBillingReconStatus = (workMonth: string) =>
 export const useBillingKySummary = () =>
   useQuery<DashboardKySummary>({
     queryKey: billingDashboardKeys.kySummary,
+    // Same bounded retry as above: the page must leave its skeleton and show
+    // the error state with a "Thử lại" button once the request has failed.
+    retry: false,
     queryFn: () => billingService.getKySummary(12),
   });
