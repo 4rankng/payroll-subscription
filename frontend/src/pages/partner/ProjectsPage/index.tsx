@@ -7,8 +7,6 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Folder,
   Users01,
   XClose,
 } from '@untitledui/icons';
@@ -311,7 +309,6 @@ const ProjectsPage = () => {
   const totalPages = pagination?.totalPages ?? 1;
   const currentPage = pagination?.page ?? 1;
   const totalProjectCount = summary?.total_projects ?? pagination?.totalRecords ?? 0;
-  const visibleProjectCount = pagination?.totalRecords ?? projects.length;
   const activeView = viewMode ?? (totalProjectCount > 12 ? 'table' : 'cards');
   // Write capability gate: quanly (and admin) only — read-only partner roles
   // must never see a create button that would 403.
@@ -333,20 +330,6 @@ const ProjectsPage = () => {
               },
             ] : []}
           />
-          <div className="mt-6 grid gap-2 sm:grid-cols-2">
-            {[
-              { label: 'Tổng dự án', value: totalProjectCount, icon: Folder, tone: 'text-muted-foreground' },
-              { label: 'Đang xem', value: visibleProjectCount, icon: Clock, tone: 'text-warning' },
-            ].map((item) => (
-              <div key={item.label} className="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/25 px-3.5 py-3">
-                <item.icon className={cn('h-5 w-5 shrink-0', item.tone)} aria-hidden="true" />
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">{item.label}</p>
-                  <p className="mt-0.5 text-xl font-bold tabular-nums text-foreground">{item.value.toLocaleString('vi-VN')}</p>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
 
       {/* ── UNIFIED TOOLBAR ── */}

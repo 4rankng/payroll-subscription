@@ -14,7 +14,6 @@ Components for project display, filtering, and configuration. Includes payment t
 | `ProjectPageHeader.tsx` | Page header with add project action |
 | `ProjectPaymentTypeBadge.tsx` | Badge for payment type (flexible/monthly/weekly) |
 | `ProjectFilters.tsx` | Filter bar (month, search) |
-| `ProjectStats.tsx` | Project statistics summary |
 | `ProjectMobileList.tsx` | Mobile-optimized project list cards |
 | `SalaryPeriodFields.tsx` | Salary period configuration fields (start date, cycle) |
 | `OffDaysPicker.tsx` | Off-days selection component for project schedule |
