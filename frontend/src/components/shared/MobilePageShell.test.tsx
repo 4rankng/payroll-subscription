@@ -14,7 +14,7 @@ describe('MobilePageShell bottom-nav clearance (PAYSUB-57)', () => {
     // the previous calc(5rem+env(...)) fallback was invalid, so pages outside
     // the .mobile-page scope got padding-bottom: 0 and slid under the nav.
     expect(shell.className).toContain(
-      'pb-[var(--mobile-page-bottom-padding,calc(4.25rem_+_env(safe-area-inset-bottom)))]',
+      'pb-[var(--mobile-page-bottom-padding,calc(6rem_+_env(safe-area-inset-bottom)))]',
     );
   });
 });

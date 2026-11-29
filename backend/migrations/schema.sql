@@ -379,7 +379,7 @@ CREATE TABLE `audit_logs` (
   KEY `idx_audit_logs_created_at` (`created_at`),
   KEY `idx_action_entity` (`action`,`entity_type`),
   KEY `idx_audit_logs_entity_id` (`entity_id`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=21481 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=21740 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -465,7 +465,7 @@ CREATE TABLE `blacklisted_tokens` (
   KEY `idx_blacklisted_tokens_reason_date` (`reason`,`blacklisted_at`),
   KEY `idx_blacklisted_tokens_user_expires` (`user_id`,`expires_at`),
   CONSTRAINT `fk_blacklisted_tokens_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=287 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=291 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -701,7 +701,29 @@ CREATE TABLE `employee_users` (
   CONSTRAINT `fk_employee_users_granted_by` FOREIGN KEY (`granted_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_employee_users_granted_by_user` FOREIGN KEY (`granted_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_employee_users_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=44 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `employee_view_hidden`
+--
+
+DROP TABLE IF EXISTS `employee_view_hidden`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `employee_view_hidden` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL,
+  `employee_id` bigint unsigned NOT NULL,
+  `created_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_employee_view_hidden` (`user_id`,`employee_id`,`deleted_at`),
+  KEY `idx_employee_view_hidden_user` (`user_id`,`deleted_at`),
+  KEY `idx_employee_view_hidden_employee` (`employee_id`),
+  CONSTRAINT `fk_employee_view_hidden_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_employee_view_hidden_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1172,7 +1194,7 @@ CREATE TABLE `project_users` (
   CONSTRAINT `fk_project_users_granted_by_user` FOREIGN KEY (`granted_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_project_users_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`),
   CONSTRAINT `fk_project_users_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=543 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=545 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1217,7 +1239,7 @@ CREATE TABLE `projects` (
   CONSTRAINT `fk_projects_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `chk_salary_period_from_range` CHECK (((`salary_period_from` >= 0) and (`salary_period_from` <= 31))),
   CONSTRAINT `chk_salary_period_to_range` CHECK (((`salary_period_to` >= 0) and (`salary_period_to` <= 31)))
-) ENGINE=InnoDB AUTO_INCREMENT=83 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=85 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1239,7 +1261,7 @@ CREATE TABLE `push_subscriptions` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_push_sub_user_endpoint` (`user_id`,`endpoint`(191)),
   KEY `idx_push_sub_user_id` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3978 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3981 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1777,4 +1799,4 @@ CREATE TABLE `zns_messages` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-29  5:34:56
+-- Dump completed on 2026-11-29  9:33:04

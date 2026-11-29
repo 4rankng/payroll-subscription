@@ -209,7 +209,7 @@ export function AuditLogFilters({ filters, onChange }: AuditLogFiltersProps) {
           </SheetTrigger>
           <SheetContent
             side="bottom"
-            className="max-h-[85dvh] overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
+            className="max-h-[90dvh] overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
           >
             <SheetHeader className="mb-4">
               <SheetTitle className="text-sm">Bộ lọc</SheetTitle>

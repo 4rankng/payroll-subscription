@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { MobileSearchInput } from "@/components/shared/MobileSearchInput";
+import { MobileFilterTrigger, MobileSearchSheet } from "@/components/shared/MobileSearchSheet";
 import { MobilePageHeader } from "@/components/shared/MobilePageHeader";
 import { MobilePageShell, MobileSurface } from "@/components/shared/MobilePageShell";
 import { MobilePagination } from "@/components/shared/MobilePagination";
@@ -36,7 +36,7 @@ import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
 import { canClaimEmployee, canPartnerManageProject } from "@/lib/permissions";
 import { FileSpreadsheet, Users } from "lucide-react";
-import { Download01, FilterLines, Plus, UserMinus01, UserPlus01, XClose } from "@untitledui/icons";
+import { Download01, Plus, UserMinus01, UserPlus01, XClose } from "@untitledui/icons";
 import type { Employee } from "@/types/api/employee.types";
 
 // Generate last 12 months
@@ -155,9 +155,9 @@ const EmployeesPageMobile = () => {
           <Skeleton className="h-7 w-28" />
           <Skeleton className="h-9 w-16" />
         </div>
-        {/* Search skeleton */}
+        {/* Search sheet trigger skeleton */}
         <div className="px-4 pb-3">
-          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-9 w-full rounded-lg" />
         </div>
         {/* Cards skeleton */}
         <div className="px-4 space-y-3">
@@ -175,10 +175,7 @@ const EmployeesPageMobile = () => {
       <MobilePageHeader
         title="Nhân viên"
         kicker={getConsoleKicker(pathname)}
-        className="px-0"
         icon={Users}
-        sticky={false}
-        bordered={false}
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -224,28 +221,17 @@ const EmployeesPageMobile = () => {
           when both lists are clean. */}
       <MissingMobileSection onEmployeeClick={handleEmployeeClick} />
 
-      {/* ── Search + Filter ── */}
+      {/* ── Search + Filter (PAYSUB-131: bottom-sheet Search + "Lọc (N)") ── */}
       <MobileSurface className="flex gap-2 p-3">
-        <MobileSearchInput
+        <MobileSearchSheet
           value={searchTerm}
           onSearch={searchEmployees}
           placeholder="Tìm kiếm nhân viên..."
-          className="w-full"
         />
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-11 w-11 rounded-lg border-border bg-card shrink-0 relative"
+        <MobileFilterTrigger
+          activeCount={activeFilterCount}
           onClick={() => setFilterSheetOpen(true)}
-          aria-label="Bộ lọc"
-        >
-          <FilterLines className="h-4 w-4" aria-hidden="true" />
-          {activeFilterCount > 0 && (
-            <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-xs text-white flex items-center justify-center font-bold">
-              {activeFilterCount}
-            </span>
-          )}
-        </Button>
+        />
       </MobileSurface>
 
       {/* ── PAYSUB-90: "Dự án của tôi" strip — claim a whole project's team
@@ -300,8 +286,8 @@ const EmployeesPageMobile = () => {
         </div>
       )}
 
-      {/* ── Active filter chips — real buttons so they are keyboard reachable
-             and meet the 44px touch target. ── */}
+      {/* ── Active filter chips — real buttons so they are keyboard reachable;
+             dense targets per the 29/11 owner ruling (no 44px minimum). ── */}
       {activeFilterCount > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {statusFilter && (
@@ -309,7 +295,7 @@ const EmployeesPageMobile = () => {
               type="button"
               onClick={() => updateStatusFilter(undefined)}
               aria-label={`Bỏ lọc trạng thái: ${statusFilter === "working" ? "Đang làm việc" : "Chưa phân công"}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-medium text-secondary-foreground"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-medium text-secondary-foreground"
             >
               {statusFilter === "working" ? "Đang làm việc" : "Chưa phân công"}
               <XClose aria-hidden="true" className="h-3.5 w-3.5" />
@@ -320,7 +306,7 @@ const EmployeesPageMobile = () => {
               type="button"
               onClick={() => updateMonth(undefined)}
               aria-label={`Bỏ lọc tháng: ${monthOptions.find((m) => m.value === month)?.label ?? month}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-medium text-secondary-foreground"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-medium text-secondary-foreground"
             >
               {monthOptions.find((m) => m.value === month)?.label ?? month}
               <XClose aria-hidden="true" className="h-3.5 w-3.5" />
@@ -331,7 +317,7 @@ const EmployeesPageMobile = () => {
               type="button"
               onClick={() => filterByProject(null)}
               aria-label={`Bỏ lọc dự án: ${projects.find((p) => p.id === projectId)?.name ?? "Dự án"}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-medium text-secondary-foreground"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-xs font-medium text-secondary-foreground"
             >
               {projects.find((p) => p.id === projectId)?.name ?? "Dự án"}
               <XClose aria-hidden="true" className="h-3.5 w-3.5" />
@@ -339,7 +325,7 @@ const EmployeesPageMobile = () => {
           )}
           <button
             onClick={clearAllFilters}
-            className="min-h-11 px-1 text-xs text-muted-foreground underline underline-offset-2"
+            className="min-h-8 px-1 text-xs text-muted-foreground underline underline-offset-2"
           >
             Xóa tất cả
           </button>
@@ -370,7 +356,7 @@ const EmployeesPageMobile = () => {
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-11 w-full gap-2 border-primary/40 text-primary hover:bg-primary/10"
+                        className="h-8 w-full gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
                         disabled={requestAccess.isPending}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -387,7 +373,7 @@ const EmployeesPageMobile = () => {
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-11 w-full gap-2 border-destructive/40 text-destructive hover:bg-destructive/10"
+                        className="h-8 w-full gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10"
                         disabled={revokeAccess.isPending}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -414,7 +400,7 @@ const EmployeesPageMobile = () => {
       <Sheet open={filterSheetOpen} onOpenChange={setFilterSheetOpen}>
         <SheetContent
           side="bottom"
-          className="max-h-[85dvh] overflow-y-auto rounded-t-3xl border-border bg-card px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2"
+          className="max-h-[90dvh] overflow-y-auto rounded-t-2xl border-border px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2"
         >
           <div className="mx-auto mt-2 mb-1 h-1 w-10 rounded-full bg-muted-foreground/30" />
           <SheetHeader className="pb-3">
@@ -424,7 +410,7 @@ const EmployeesPageMobile = () => {
           <div className="space-y-4">
             {/* Status */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-[0.03em] text-muted-foreground">
+              <label className="text-[11px] font-semibold uppercase tracking-[0.03em] text-muted-foreground">
                 Trạng thái
               </label>
               <Select
@@ -435,7 +421,7 @@ const EmployeesPageMobile = () => {
                   )
                 }
               >
-                <SelectTrigger className="h-11 rounded-xl">
+                <SelectTrigger className="h-9 rounded-lg">
                   <SelectValue placeholder="Tất cả trạng thái" />
                 </SelectTrigger>
                 <SelectContent>
@@ -448,7 +434,7 @@ const EmployeesPageMobile = () => {
 
             {/* Month */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-[0.03em] text-muted-foreground">
+              <label className="text-[11px] font-semibold uppercase tracking-[0.03em] text-muted-foreground">
                 Tháng
               </label>
               <Select
@@ -457,7 +443,7 @@ const EmployeesPageMobile = () => {
                   updateMonth(v === "all" ? undefined : v)
                 }
               >
-                <SelectTrigger className="h-11 rounded-xl">
+                <SelectTrigger className="h-9 rounded-lg">
                   <SelectValue placeholder="Tất cả tháng" />
                 </SelectTrigger>
                 <SelectContent>
@@ -474,7 +460,7 @@ const EmployeesPageMobile = () => {
             {/* Project */}
             {projects.length > 0 && (
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-[0.03em] text-muted-foreground">
+                <label className="text-[11px] font-semibold uppercase tracking-[0.03em] text-muted-foreground">
                   Dự án
                 </label>
                 <SearchableSelect
@@ -495,7 +481,7 @@ const EmployeesPageMobile = () => {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-[0.03em] text-muted-foreground">
+              <label className="text-[11px] font-semibold uppercase tracking-[0.03em] text-muted-foreground">
                 Sắp xếp
               </label>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -503,7 +489,7 @@ const EmployeesPageMobile = () => {
                   value={sortBy}
                   onValueChange={(value) => handleSortChange(value, sortOrder)}
                 >
-                  <SelectTrigger className="h-11 min-w-0 rounded-xl">
+                  <SelectTrigger className="h-9 min-w-0 rounded-lg">
                     <SelectValue placeholder="Sắp xếp theo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -514,7 +500,7 @@ const EmployeesPageMobile = () => {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11 min-w-20 rounded-xl"
+                  className="h-9 min-w-20 rounded-lg"
                   onClick={() =>
                     handleSortChange(
                       sortBy,
@@ -531,7 +517,7 @@ const EmployeesPageMobile = () => {
             <div className="grid grid-cols-1 gap-3 pt-4 min-[380px]:grid-cols-2">
               <Button
                 variant="outline"
-                className="flex-1 h-11 rounded-xl"
+                className="flex-1 h-9 rounded-lg"
                 onClick={() => {
                   clearAllFilters();
                   setFilterSheetOpen(false);
@@ -540,7 +526,7 @@ const EmployeesPageMobile = () => {
                 Xóa bộ lọc
               </Button>
               <Button
-                className="flex-1 h-11 rounded-xl"
+                className="flex-1 h-9 rounded-lg"
                 onClick={() => setFilterSheetOpen(false)}
               >
                 Áp dụng

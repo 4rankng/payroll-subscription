@@ -62,6 +62,7 @@ component renders bare.
   `components/**` and may serve both widths.
 - Mobile is data dense like desktop: 11px labels/metadata, 12px values and
   editable fields (iOS focus zoom is accepted, do not size inputs up to avoid
-  it); 44px touch targets; card rows wrap — never hard-clip text.
+  it); card rows wrap — never hard-clip text. (Owner ruling 29/11, Folio
+  10.209: 16px inputs / 44px touch targets are abolished as requirements.)
 - Navigation uses the bottom tab bar instead of the sidebar; fixed bottom
   chrome needs a content clearance rail so it never covers text/links.

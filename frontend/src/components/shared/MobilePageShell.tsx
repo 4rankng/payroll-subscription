@@ -12,7 +12,7 @@ export function MobilePageShell({ children, className }: MobilePageShellProps) {
       className={cn(
         "min-h-[100dvh] max-w-full overflow-x-clip bg-[hsl(var(--surface-page))]",
         "[--mobile-nonsticky-header-top-padding:0.75rem]",
-        "px-3 pb-[var(--mobile-page-bottom-padding,calc(4.25rem_+_env(safe-area-inset-bottom)))] pt-[var(--mobile-page-top-padding,calc(0.5rem+env(safe-area-inset-top)))]",
+        "px-3 pb-[var(--mobile-page-bottom-padding,calc(6rem_+_env(safe-area-inset-bottom)))] pt-[var(--mobile-page-top-padding,calc(0.5rem+env(safe-area-inset-top)))]",
         className,
       )}
     >

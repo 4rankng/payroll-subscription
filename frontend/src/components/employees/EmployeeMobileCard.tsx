@@ -8,6 +8,7 @@ import {
 } from "@/types/api/employee.types";
 import { AlertTriangle, Building2, Clock, CreditCard, IdCard } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatInt } from "@/utils/formatters";
 
 /**
  * Payment schedule is already stated by the label, so all three variants share
@@ -70,10 +71,11 @@ export const EmployeeMobileCard = React.memo(function EmployeeMobileCard({
         />
 
         <div className="min-w-0 flex-1">
-          {/* Row 1: name, with the bank-status glyph inline so it reads as part
-              of the identity rather than floating in the far corner. */}
+          {/* Row 1: name (12px dense value — wraps, never hard-clips), with the
+              bank-status glyph inline so it reads as part of the identity
+              rather than floating in the far corner. */}
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="min-w-0 truncate text-sm font-semibold leading-tight">
+            <span className="min-w-0 break-words text-xs font-semibold leading-tight">
               {employee.fullname}
             </span>
             <span
@@ -106,16 +108,17 @@ export const EmployeeMobileCard = React.memo(function EmployeeMobileCard({
             </span>
           </div>
 
-          {/* Row 2: project · CCCD — one truncating line. */}
-          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {/* Row 2: project · CCCD — 11px meta line; the project keeps its
+              ellipsis inside the card and exposes the full name via title. */}
+          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
             <Building2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             {primaryProject ? (
-              <span className="truncate">
+              <span className="truncate" title={primaryProject.name}>
                 {primaryProject.name}
                 {projects.length > 1 && (
                   <span className="font-medium text-primary">
                     {" "}
-                    +{projects.length - 1}
+                    +{formatInt(projects.length - 1)}
                   </span>
                 )}
               </span>
@@ -141,7 +144,7 @@ export const EmployeeMobileCard = React.memo(function EmployeeMobileCard({
           <Badge
             variant="outline"
             className={cn(
-              "h-5 shrink-0 px-1.5 text-xs font-medium",
+              "h-5 shrink-0 px-1.5 text-[11px] font-medium",
               scheduleBadge.className,
             )}
           >
@@ -153,11 +156,11 @@ export const EmployeeMobileCard = React.memo(function EmployeeMobileCard({
       {onPendingTimesheets && pendingTimesheets > 0 && (
         <button
           type="button"
-          className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-warning/30 bg-warning/10 px-3 text-xs font-semibold text-warning"
+          className="flex min-h-8 w-full items-center justify-center gap-2 border-t border-warning/30 bg-warning/10 px-3 text-xs font-semibold text-warning"
           onClick={() => onPendingTimesheets(employee)}
         >
           <Clock aria-hidden="true" className="h-4 w-4" />
-          {pendingTimesheets} bảng công chờ duyệt
+          {formatInt(pendingTimesheets)} bảng công chờ duyệt
         </button>
       )}
 

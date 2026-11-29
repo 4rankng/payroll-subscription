@@ -517,7 +517,7 @@ export function ProjectEmployeesList({
           if (!open) closeEditDialog();
         }}
       >
-        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-[425px]">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pencil className="h-5 w-5" />

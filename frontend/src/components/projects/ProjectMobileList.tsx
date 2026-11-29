@@ -3,6 +3,7 @@ import { ChevronRight, Users } from 'lucide-react';
 import type { Project } from '@/types/api/project.types';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { formatInt } from '@/utils/formatters';
 
 interface ProjectMobileListProps {
   projects: Project[];
@@ -28,11 +29,13 @@ const ProjectCard = React.memo(function ProjectCard({
         type="button"
         onClick={() => onRowClick?.(project)}
         aria-label={`Xem chi tiết dự án ${project.name}`}
-        className="min-h-11 min-w-0 flex-1 text-left touch-manipulation active:bg-muted/40"
+        className="min-h-8 min-w-0 flex-1 text-left touch-manipulation active:bg-muted/40"
       >
         {/* Line 1: name */}
         <div className="flex items-start justify-between gap-2">
-          <span className="min-w-0 break-words text-sm font-semibold leading-snug line-clamp-2">
+          {/* 12px dense value (PAYSUB-131): wraps instead of clamping so long
+              project names are never hard-clipped at 320px. */}
+          <span className="min-w-0 break-words text-xs font-semibold leading-snug">
             {project.name}
           </span>
         </div>
@@ -41,22 +44,22 @@ const ProjectCard = React.memo(function ProjectCard({
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 mt-0.5">
           {project.code && (
             <>
-              <span className="min-w-0 truncate text-xs font-mono text-muted-foreground">{project.code}</span>
+              <span title={project.code} className="min-w-0 truncate text-[11px] font-mono text-muted-foreground">{project.code}</span>
               <span className="text-muted-foreground shrink-0">·</span>
             </>
           )}
           <Users className="h-3 w-3 text-muted-foreground shrink-0" />
-          <Badge className="font-semibold bg-utility-success-50 text-fg-success-primary border-utility-success-200 border text-xs h-4 px-1 shrink-0">
-            {project.employee_count || 0}
+          <Badge className="font-semibold bg-utility-success-50 text-fg-success-primary border-utility-success-200 border text-[11px] h-4 px-1 shrink-0">
+            {formatInt(project.employee_count || 0)}
           </Badge>
           {(project.weekly_salary_employee_count ?? 0) > 0 && (
-            <Badge className="font-semibold bg-utility-blue-50 text-utility-blue-700 border-border border text-xs h-4 px-1 shrink-0">
-              {project.weekly_salary_employee_count}T
+            <Badge className="font-semibold bg-utility-blue-50 text-utility-blue-700 border-border border text-[11px] h-4 px-1 shrink-0">
+              {formatInt(project.weekly_salary_employee_count)}T
             </Badge>
           )}
           {(project.monthly_salary_employee_count ?? 0) > 0 && (
-            <Badge className="font-semibold bg-utility-success-50 text-fg-success-primary border-utility-success-200 border text-xs h-4 px-1 shrink-0">
-              {project.monthly_salary_employee_count}M
+            <Badge className="font-semibold bg-utility-success-50 text-fg-success-primary border-utility-success-200 border text-[11px] h-4 px-1 shrink-0">
+              {formatInt(project.monthly_salary_employee_count)}M
             </Badge>
           )}
         </div>
@@ -68,7 +71,7 @@ const ProjectCard = React.memo(function ProjectCard({
         <button
           type="button"
           aria-label={`Mở bảng công dự án ${project.name}`}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground touch-manipulation hover:bg-muted hover:text-foreground"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground touch-manipulation hover:bg-muted hover:text-foreground"
           onClick={() => onTimesheet(project)}
         >
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

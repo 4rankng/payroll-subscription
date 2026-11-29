@@ -7,25 +7,11 @@ import type { NavGroup, NavLeaf } from './MobileBottomNav';
 vi.mock('@/hooks/useBreakpoint', () => ({ useIsMobile: () => true }));
 
 vi.mock('@/contexts', () => ({
-  useAuth: () => ({
-    user: { email: 'ketoan@test.local', name: 'Kế toán', username: 'ketoan' },
-  }),
   useBottomNav: () => ({ override: null, setOverride: vi.fn() }),
 }));
 
 vi.mock('@/hooks/api/useAuth', () => ({ useLogout: () => ({ mutate: vi.fn() }) }));
-vi.mock('@/hooks/api/useNotifications', () => ({
-  useUnreadNotifications: () => ({ data: { count: 0 } }),
-}));
-vi.mock('@/hooks/useModalNavigation', () => ({
-  useModalNavigation: () => ({ openModal: vi.fn() }),
-}));
-vi.mock('@/components/notifications', () => ({
-  NotificationBadge: () => null,
-  NotificationSheet: () => null,
-}));
 vi.mock('@/components/sheets/UserProfileSheet', () => ({ UserProfileSheet: () => null }));
-vi.mock('@/components/ui/user-avatar', () => ({ UserAvatar: () => null }));
 
 import { MobileBottomNav } from './MobileBottomNav';
 
@@ -42,8 +28,11 @@ function navFor(role: string) {
   return { groups, moreItems };
 }
 
+// PAYSUB-131: the bar is exactly 5 slots (4 shared tabs + Thêm); the "Thêm"
+// sheet carries the role extras plus Cài đặt and Đăng xuất. The old "Tài
+// khoản" slot is gone — bell/avatar moved to the sticky top bar.
 describe('MobileBottomNav slot budget', () => {
-  it('keeps every ketoan label whole: 4 tabs + Thêm, overflow inside the sheet (PAYSUB-69)', () => {
+  it('keeps every ketoan label whole: 4 tabs + Thêm, overflow + Cài đặt/Đăng xuất inside the sheet', () => {
     const { groups, moreItems } = navFor('ketoan');
     render(
       <MemoryRouter>
@@ -57,8 +46,8 @@ describe('MobileBottomNav slot budget', () => {
     }
     expect(screen.getByRole('button', { name: 'Thêm' })).toBeInTheDocument();
 
-    // Nothing cramped into the bar — Lịch sử trả lương, Sổ cái and Tài khoản
-    // live behind "Thêm" so no 9px label gets truncated at 390/360/320px.
+    // Nothing cramped into the bar — Lịch sử trả lương, Sổ cái and the account
+    // actions live behind "Thêm" so no label gets truncated at 390/360/320px.
     expect(screen.queryByText('Lịch sử')).toBeNull();
     expect(screen.queryByText('Sổ cái')).toBeNull();
     expect(screen.queryByText('Tài khoản')).toBeNull();
@@ -66,10 +55,12 @@ describe('MobileBottomNav slot budget', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
     expect(screen.getByText('Lịch sử trả lương')).toBeInTheDocument();
     expect(screen.getByText('Sổ cái')).toBeInTheDocument();
-    expect(screen.getByText('Tài khoản')).toBeInTheDocument();
+    expect(screen.getByText('Cài đặt')).toBeInTheDocument();
+    expect(screen.getByText('Đăng xuất')).toBeInTheDocument();
+    expect(screen.queryByText('Tài khoản')).toBeNull();
   });
 
-  it('keeps every giamdoc label whole: shared tabs + Thêm, Người dùng inside the sheet (PAYSUB-74)', () => {
+  it('keeps every giamdoc label whole: shared tabs + Thêm, Người dùng inside the sheet', () => {
     const { groups, moreItems } = navFor('giamdoc');
     render(
       <MemoryRouter>
@@ -91,6 +82,8 @@ describe('MobileBottomNav slot budget', () => {
     expect(screen.getByText('Người dùng')).toBeInTheDocument();
     expect(screen.getByText('Lịch sử trả lương')).toBeInTheDocument();
     expect(screen.getByText('Sổ cái')).toBeInTheDocument();
-    expect(screen.getByText('Tài khoản')).toBeInTheDocument();
+    expect(screen.getByText('Cài đặt')).toBeInTheDocument();
+    expect(screen.getByText('Đăng xuất')).toBeInTheDocument();
+    expect(screen.queryByText('Tài khoản')).toBeNull();
   });
 });

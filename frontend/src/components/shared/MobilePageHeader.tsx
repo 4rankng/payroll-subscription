@@ -1,48 +1,42 @@
-// W13a follow-up (approved): icon slot widened from LucideIcon so both lucide
-// and @untitledui/icons components fit (UU's are plain FunctionComponents).
-import type { ComponentType, SVGProps } from 'react';
+// PAYSUB-131: the mobile top bar — ONE sticky 48px row merging the page
+// title, the compact T11/2026 month pill, the notification bell and the
+// avatar. Replaces the tall title header plus the separate month row and the
+// account-tab bell/avatar so KPIs sit above the fold.
+import { useState, type ComponentType, type SVGProps } from 'react';
 import { ArrowLeft } from '@untitledui/icons';
+import { Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { NotificationBadge, NotificationSheet } from '@/components/notifications';
+import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { UserAvatarDropdown } from '@/components/shared/UserAvatarDropdown';
+import { useUnreadNotifications } from '@/hooks/api/useNotifications';
 import { cn } from '@/lib/utils';
 
-interface MobilePageHeaderProps {
-  /** Page title — rendered in display font, bold */
-  title: string;
-  /** Optional subtitle below the title (date, record count, etc.) */
-  subtitle?: React.ReactNode;
-  /** Mono domain kicker above the title (console contract). */
-  kicker?: string;
-  /** Optional icon displayed in a soft colored container */
-  icon?: ComponentType<SVGProps<SVGSVGElement>>;
-  /** When provided, renders a back chevron button on the left.
-   *  Collapses the role of MobileSubPageHeader for drill-down pages. */
-  back?: () => void;
-  /** Action buttons rendered on the right side */
-  actions?: React.ReactNode;
-  /** Layout for header actions. Compact inline placement is the default for mobile. */
-  actionsLayout?: 'stacked' | 'inline';
-  /** Whether the header sticks to top on scroll (default: false — the header
-   *  scrolls away with the page so the full viewport belongs to content). */
-  sticky?: boolean;
-  /** Whether to show the bottom border (default: false — the header sits on
-   *  the page surface as a large title, not as a separate app bar). */
-  bordered?: boolean;
-  /** Optional class override */
-  className?: string;
-  /** Tighter vertical padding for data-dense screens. */
-  dense?: boolean;
+interface MobileMonthControl {
+  value: string;
+  onChange: (value: string) => void;
+  allowAll?: boolean;
 }
 
-/**
- * Premium mobile page header — single canonical header for the admin mobile app.
- *
- * Design: sticky by default, opaque white surface, subtle border-bottom,
- * soft primary icon chip, display-font title. Optional `back` handler turns
- * it into a drill-down header (replaces MobileSubPageHeader usage).
- *
- * Typography: font-display text-[21px] font-extrabold tracking-tight.
- */
+interface MobilePageHeaderProps {
+  /** Page title — 13px semibold, truncates in the bar. */
+  title: string;
+  /** Optional one-line note under the title (date, record count, …). */
+  subtitle?: React.ReactNode;
+  /** Mono domain kicker before the title (console contract). */
+  kicker?: string;
+  /** Optional icon rendered before the title block. */
+  icon?: ComponentType<SVGProps<SVGSVGElement>>;
+  /** When provided, renders a back chevron on the left (drill-down pages). */
+  back?: () => void;
+  /** Extra controls rendered before the bell. */
+  actions?: React.ReactNode;
+  /** Month context for this page — renders the compact T11/2026 pill. */
+  month?: MobileMonthControl;
+  className?: string;
+}
+
 export const MobilePageHeader = ({
   title,
   subtitle,
@@ -50,112 +44,100 @@ export const MobilePageHeader = ({
   icon: Icon,
   back,
   actions,
-  actionsLayout = 'inline',
-  sticky = false,
-  bordered = false,
+  month,
   className,
-  dense = false,
 }: MobilePageHeaderProps) => {
-  // Admin routes carry the toto theme toggle in the title row on phones — the
-  // viewport corner belongs to the OS status bar there. Partner/employee
-  // mobile headers (no [data-admin-ui] wrapper) render without it.
-  const showThemeToggle = typeof document !== 'undefined' && !!document.querySelector('[data-admin-ui]');
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const { data: unreadData } = useUnreadNotifications();
+  const unreadCount = unreadData?.count || 0;
+
+  // Admin routes carry the theme toggle in the bar; partner/employee mobile
+  // headers (no [data-admin-ui] wrapper) render without it.
+  const showThemeToggle =
+    typeof document !== 'undefined' && !!document.querySelector('[data-admin-ui]');
+
   return (
-    <div
-      className={cn(
-        'z-20',
-        sticky || bordered ? 'bg-card' : 'bg-transparent',
-        bordered && 'border-b border-border',
-        sticky && 'sticky top-0',
-        'px-4 pt-2.5',
-        dense ? 'pb-0.5' : 'pb-2',
-        className,
-      )}
-      style={{
-        paddingTop: dense
-          ? 'calc(env(safe-area-inset-top, 0px) + 0.125rem)'
-          : sticky
-            ? 'var(--mobile-header-top-padding, calc(env(safe-area-inset-top, 0px) + 1rem))'
-            : 'var(--mobile-nonsticky-header-top-padding, var(--mobile-header-top-padding, calc(env(safe-area-inset-top, 0px) + 1rem)))',
-      }}
-    >
-      <div
+    <>
+      <header
         className={cn(
-          'w-full min-h-0 p-0 flex items-center justify-between gap-3 flex-wrap',
-          // The row must wrap at every width. The actions block owns a
-          // full row (w-full) in stacked layout, so a nowrap row above sm left
-          // the flex line with negative free space and crushed the title
-          // block's min-w-0 to 0px — the h1 rendered one glyph per line
-          // (B/à/n/g/…) on 640–767px viewports. Wrapping keeps the title row
-          // full-width at all sizes.
+          'sticky top-0 z-30 border-b border-border bg-white pt-[env(safe-area-inset-top,0px)] dark:bg-card',
+          className,
         )}
       >
-        <div
-          className={cn(
-            'flex flex-1 items-center gap-2.5',
-            actionsLayout === 'inline' ? 'min-w-[10rem]' : 'min-w-0',
-          )}
-        >
+        <div className="flex h-12 items-center gap-2 px-3">
           {back && (
             <Button
               variant="ghost"
               size="icon"
-              className="-ml-1 h-11 w-11 shrink-0 rounded-xl text-foreground"
+              className="-ml-1 h-8 w-8 shrink-0 rounded-lg text-foreground"
               onClick={back}
               aria-label="Quay lại"
             >
-              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
           )}
-          {Icon && (
-            <Icon
-              className="h-5 w-5 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-              strokeWidth={2}
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            {kicker && (
-              <p className={cn('console-kicker', dense ? 'mb-0' : 'mb-1')}>{kicker}</p>
-            )}
-            <h1 className="break-words font-display text-xl font-bold leading-tight tracking-tight text-foreground">
-              {title}
-            </h1>
+          <div className="flex min-w-0 flex-1 flex-col justify-center">
+            <div className="flex min-w-0 items-baseline gap-1.5">
+              {Icon && (
+                <Icon
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                  strokeWidth={2}
+                />
+              )}
+              {kicker && (
+                <span className="shrink-0 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                  {kicker}
+                </span>
+              )}
+              <h1 className="truncate text-[13px] font-semibold leading-tight text-foreground">
+                {title}
+              </h1>
+            </div>
             {subtitle && (
-              <p className="mt-0.5 break-words text-xs font-medium leading-normal text-muted-foreground">
-                {subtitle}
-              </p>
+              <p className="truncate text-[11px] leading-tight text-muted-foreground">{subtitle}</p>
             )}
           </div>
-          {/* Stacked headers put the full width on the action row below, so a
-              toggle living there always wraps onto its own line (the buttons
-              div is w-full). Title-row placement is the established pattern —
-              the wallet page carries the toggle the same way. Inline headers
-              keep the toggle beside the actions. */}
-          {actionsLayout === 'stacked' && showThemeToggle && (
-            <div className="ml-auto flex shrink-0 items-center md:hidden [&_button]:h-11 [&_button]:w-11 [&_button]:min-h-0 [&_button]:rounded-xl [&_button]:p-0">
+
+          {month && (
+            <TimesheetMonthSelector
+              variant="pill"
+              value={month.value}
+              onChange={month.onChange}
+              allowAll={month.allowAll ?? true}
+              className="shrink-0"
+            />
+          )}
+          {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsNotificationOpen(true)}
+            className="relative h-8 w-8 shrink-0 rounded-lg text-foreground"
+            aria-label={
+              unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'
+            }
+          >
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            <NotificationBadge count={unreadCount} className="-right-1 -top-1" />
+          </Button>
+
+          <UserAvatarDropdown className="h-8 w-8 shrink-0 [&>button]:h-8 [&>button]:w-8 [&>button]:p-0" />
+
+          {showThemeToggle && (
+            <div className="flex shrink-0 items-center [&_button]:h-8 [&_button]:w-8 [&_button]:min-h-0 [&_button]:rounded-lg [&_button]:p-0">
               <ThemeToggle />
             </div>
           )}
         </div>
-        {(actions || (showThemeToggle && actionsLayout === 'inline')) && (
-          <div
-            className={cn(
-              'flex flex-wrap items-center gap-2 [&_button]:min-h-11 [&_button]:min-w-11 [&_button]:rounded-xl',
-              actionsLayout === 'inline'
-                ? 'ml-auto basis-auto max-w-[52%] justify-end'
-                : 'w-full justify-end',
-            )}
-          >
-            {actions}
-            {showThemeToggle && actionsLayout === 'inline' && (
-              <div className="ml-auto flex shrink-0 items-center md:hidden [&_button]:h-11 [&_button]:w-11 [&_button]:min-h-0 [&_button]:rounded-xl [&_button]:p-0">
-                <ThemeToggle />
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+      </header>
+
+      <NotificationSheet
+        variant="corporate"
+        isOpen={isNotificationOpen}
+        onClose={() => setIsNotificationOpen(false)}
+      />
+    </>
   );
 };

@@ -47,7 +47,7 @@ describe('TimesheetFilters', () => {
     });
   });
 
-  it('keeps a touch-safe base and compacts every desktop dropdown trigger', () => {
+  it('keeps every desktop dropdown trigger compact on its card surface', () => {
     render(<TimesheetFilters />);
 
     const triggers = [
@@ -57,7 +57,6 @@ describe('TimesheetFilters', () => {
     ];
 
     for (const trigger of triggers) {
-      expect(trigger).toHaveClass('min-h-11');
       expect(trigger).toHaveClass('sm:min-h-8');
       expect(trigger).toHaveClass('bg-card');
     }
@@ -79,21 +78,48 @@ describe('TimesheetFilters', () => {
     expect(screen.getByRole('combobox', { name: 'Trạng thái' })).toBeInTheDocument();
   });
 
-  it('keeps the mobile filter controls at least 44px tall', () => {
+  it('renders the mobile toolbar on the dense scale with a bare Lọc trigger and a search sheet trigger', () => {
     useIsMobileMock.mockReturnValue(true);
     render(<TimesheetFilters />);
 
     const statusTrigger = screen.getByRole('combobox', { name: 'Trạng thái' });
-    expect(statusTrigger).toHaveClass('h-11');
-    expect(statusTrigger).toHaveClass('min-h-11');
-    expect(screen.getByRole('button', { name: 'Bộ lọc' })).toHaveClass('h-11', 'w-11');
+    expect(statusTrigger).toHaveClass('h-9');
+    // PAYSUB-131 + owner ruling 29/11: no 44px minimums on mobile.
+    expect(statusTrigger).not.toHaveClass('min-h-11');
+    expect(screen.getByRole('button', { name: 'Lọc' })).toHaveClass('h-9');
+    // The inline search input is now a bottom-sheet trigger (PAYSUB-131).
+    expect(screen.getByRole('button', { name: 'Tìm kiếm...' })).toBeInTheDocument();
+  });
+
+  it('labels the filter trigger Lọc (N) from the active filter count', () => {
+    useIsMobileMock.mockReturnValue(true);
+    useTimesheetContextMock.mockReturnValue({
+      filters: {
+        selectedMonth: '2026-07',
+        onMonthChange: vi.fn(),
+        selectedProject: 'all',
+        onProjectChange: vi.fn(),
+        selectedEmployee: 'all',
+        onEmployeeChange: vi.fn(),
+        statusFilter: 'approved',
+        onStatusChange: vi.fn(),
+        projects: [],
+        projectEmployees: [],
+        searchTerm: '',
+        onSearchChange: vi.fn(),
+        userRole: 'admin',
+      },
+    });
+    render(<TimesheetFilters />);
+
+    expect(screen.getByRole('button', { name: 'Lọc (1)' })).toBeInTheDocument();
   });
 
   it('wires the project selector to the mobile picker', () => {
     useIsMobileMock.mockReturnValue(true);
     render(<TimesheetFilters />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lọc' }));
 
     expect(screen.getByTestId('project-filter')).toHaveAttribute('data-mobile-title', 'Chọn dự án');
   });

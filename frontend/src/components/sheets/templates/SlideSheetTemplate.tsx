@@ -53,7 +53,7 @@ export function SlideSheetTemplate({
         side={isMobile ? "bottom" : "right"}
         className={cn(
           "p-0 flex flex-col h-full",
-          isMobile && "rounded-t-lg max-h-[94dvh]",
+          isMobile && "rounded-t-2xl max-h-[90dvh]",
           className || getSizeClasses()
         )}
       >

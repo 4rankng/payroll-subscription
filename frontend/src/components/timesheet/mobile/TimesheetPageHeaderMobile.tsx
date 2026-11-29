@@ -4,7 +4,6 @@ import { MobilePageHeader } from '@/components/shared/MobilePageHeader';
 import { getConsoleKicker } from '@/lib/console';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import { Plus, Settings2, CheckSquare, X, FileUp, FileSpreadsheet, Trash2, Undo2 } from 'lucide-react';
 
 interface TimesheetPageHeaderMobileProps {
@@ -39,11 +38,7 @@ export function TimesheetPageHeaderMobile({
       <MobilePageHeader
         title="Bảng công"
         kicker={getConsoleKicker(useLocation().pathname)}
-        sticky={false}
-        bordered={false}
-        dense
-        className="bg-transparent"
-        actionsLayout="inline"
+        month={{ value: monthValue, onChange: onMonthChange }}
         actions={
           /* PAYSUB-61: inline beside the title — the stacked row cost 44px
              before the first data row. Wraps back under the title at 320px. */
@@ -62,7 +57,7 @@ export function TimesheetPageHeaderMobile({
                   <Settings2 className="h-4 w-4" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="bottom" className="h-auto max-h-[80dvh] overflow-y-auto rounded-t-3xl border-[hsl(var(--surface-border))] bg-card px-4 pt-3">
+              <SheetContent side="bottom" className="h-auto max-h-[90dvh] overflow-y-auto rounded-t-2xl border-[hsl(var(--surface-border))] bg-white px-4 pt-3 dark:bg-card">
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
               <SheetHeader><SheetTitle>Tùy chọn</SheetTitle></SheetHeader>
               <div className="space-y-1 py-3" style={{ paddingBottom: "max(12px, calc(12px + env(safe-area-inset-bottom)))" }}>
@@ -143,17 +138,6 @@ export function TimesheetPageHeaderMobile({
           </div>
         }
       />
-
-      <div className="flex items-center gap-3 border-t border-border/70 bg-muted/25 px-3 py-0.5 sm:px-4 sm:py-2.5">
-        <span className="console-kicker hidden shrink-0 sm:inline">
-          Kỳ công
-        </span>
-        <TimesheetMonthSelector
-          value={monthValue}
-          onChange={onMonthChange}
-          className="min-w-0 flex-1 sm:flex-none"
-        />
-      </div>
     </section>
   );
 }

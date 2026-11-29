@@ -1,16 +1,11 @@
 import { useCallback, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Key, LogOut, MoreHorizontal, UserCircle } from "lucide-react";
-import { NotificationBadge, NotificationSheet } from "@/components/notifications";
+import { LogOut, MoreHorizontal, Settings } from "lucide-react";
 import { UserProfileSheet } from "@/components/sheets/UserProfileSheet";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { UserAvatar } from "@/components/ui/user-avatar";
-import { MODAL_IDS } from "@/constants/modalRegistry";
-import { useAuth, useBottomNav } from "@/contexts";
+import { useBottomNav } from "@/contexts";
 import { useLogout } from "@/hooks/api/useAuth";
-import { useUnreadNotifications } from "@/hooks/api/useNotifications";
 import { useIsMobile } from "@/hooks/useBreakpoint";
-import { useModalNavigation } from "@/hooks/useModalNavigation";
 import { cn } from "@/lib/utils";
 
 export interface NavLeaf {
@@ -38,26 +33,16 @@ interface MobileBottomNavProps {
   moreItems?: NavLeaf[];
 }
 
-const ACCOUNT_GROUP: NavGroup = {
-  title: "Tài khoản",
-  icon: UserCircle,
-};
-
 export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => {
   const isMobile = useIsMobile();
   const location = useLocation();
   const navigate = useNavigate();
   const [openGroup, setOpenGroup] = useState<NavGroup | null>(null);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const [isNotificationSheetOpen, setIsNotificationSheetOpen] = useState(false);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const { override } = useBottomNav();
-  const { user } = useAuth();
   const { mutate: logout } = useLogout();
-  const { openModal } = useModalNavigation();
-  const { data: unreadData } = useUnreadNotifications();
-  const unreadCount = unreadData?.count || 0;
 
   const isGroupActive = useCallback(
     (group: NavGroup): boolean => {
@@ -79,20 +64,19 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
   const isMoreActive =
     moreItems?.some((item) => item.path && location.pathname.startsWith(item.path)) ?? false;
 
-  // PAYSUB-57: cap the bar at five slots (tabs + Thêm + Tài khoản). Over the
-  // budget, Tài khoản folds into the "Thêm" sheet so no slot shrinks below the
-  // width its 9px label needs.
-  const accountStandalone =
-    groups.length + (moreItems && moreItems.length > 0 ? 1 : 0) + 1 <= 5;
-  const moreSheetItems: NavLeaf[] = accountStandalone
-    ? moreItems ?? []
-    : [
-        ...(moreItems ?? []),
-        { title: "Tài khoản", icon: UserCircle, onClick: () => setOpenGroup(ACCOUNT_GROUP) },
-      ];
+  // PAYSUB-131: the "Thêm" sheet is the spec's overflow menu — role extras,
+  // then Cài đặt (account settings; admin's own "Cài đặt" page already lives
+  // in moreItems) and Đăng xuất.
+  const moreSheetItems: NavLeaf[] = [
+    ...(moreItems ?? []),
+    ...((moreItems ?? []).some((item) => item.title === "Cài đặt")
+      ? []
+      : [{ title: "Cài đặt", icon: Settings, onClick: () => setIsSettingsOpen(true) }]),
+    { title: "Đăng xuất", icon: LogOut, onClick: () => logout() },
+  ];
 
   const navSlotClass =
-    "group relative flex min-h-[64px] min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-1 px-1 pb-1 pt-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--secondary))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--background))] max-[429px]:gap-0.5 max-[429px]:px-0.5";
+    "group relative flex min-h-[56px] min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-1 px-1 pb-1 pt-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--secondary))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--background))] max-[429px]:gap-0.5 max-[429px]:px-0.5";
 
   const navIconClass = (isActive: boolean) =>
     cn(
@@ -116,7 +100,7 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
     ) : null;
 
   const sheetSurfaceClass =
-    "admin-mobile-sheet flex h-auto max-h-[78dvh] flex-col overflow-hidden rounded-t-[30px] border-x-0 border-b-0 border-t border-border bg-card px-0 pb-0 pt-0 shadow-[0_-10px_25px_-5px_rgba(0,0,0,0.25)]";
+    "admin-mobile-sheet flex h-auto max-h-[90dvh] flex-col overflow-hidden rounded-t-2xl border-x-0 border-b-0 border-t border-border bg-white dark:bg-card px-0 pb-0 pt-0 shadow-[0_-10px_25px_-5px_rgba(0,0,0,0.25)]";
 
   const openGroupTitle = openGroup?.title ?? "Điều hướng";
 
@@ -183,10 +167,10 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
   if (override) {
     return (
       <nav
-        className="admin-mobile-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-card lg:hidden"
+        className="admin-mobile-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-white dark:bg-card lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="flex min-h-[64px] items-center px-4">{override.content}</div>
+        <div className="flex min-h-[56px] items-center px-4">{override.content}</div>
       </nav>
     );
   }
@@ -194,11 +178,11 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
   return (
     <>
       <nav
-        className="admin-mobile-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-card lg:hidden"
+        className="admin-mobile-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border/70 bg-white dark:bg-card lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         aria-label="Điều hướng chính"
       >
-        <div className="relative flex min-h-[64px] items-stretch px-2 max-[359px]:px-1">
+        <div className="relative flex min-h-[56px] items-stretch px-2 max-[359px]:px-1">
           {groups.map((group) => {
             const isActive = isGroupActive(group);
 
@@ -238,55 +222,21 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
             );
           })}
 
-          {accountStandalone && (
-            <button
-              className={navSlotClass}
-              onClick={() => setOpenGroup(ACCOUNT_GROUP)}
-              aria-label="Tài khoản"
-              aria-haspopup="true"
-              aria-expanded={openGroup === ACCOUNT_GROUP}
-            >
-              {renderActiveIndicator(openGroup === ACCOUNT_GROUP)}
-              {user ? (
-                <div className="relative">
-                  <UserAvatar
-                    email={user.email}
-                    name={user.name}
-                    username={user.username}
-                    size="sm"
-                    className={cn(
-                      "h-9 w-9 border border-border/70 bg-card/80 text-xs transition-all",
-                      openGroup === ACCOUNT_GROUP && "ring-2 ring-[hsl(var(--secondary))/0.35]"
-                    )}
-                  />
-                  <NotificationBadge count={unreadCount} className="-right-2 -top-1" />
-                </div>
-              ) : (
-                <div className={navIconClass(openGroup === ACCOUNT_GROUP)}>
-                  <UserCircle className="h-5 w-5" />
-                </div>
-              )}
-              <span className={navLabelClass(openGroup === ACCOUNT_GROUP)}>Tài khoản</span>
-            </button>
-          )}
-
-          {moreItems && moreItems.length > 0 && (
-            <button
-              className={navSlotClass}
-              onClick={() => setIsMoreOpen(true)}
-              aria-label="Thêm"
-              aria-haspopup="true"
-              aria-expanded={isMoreOpen}
-            >
-              {renderActiveIndicator(isMoreActive || isMoreOpen)}
-              <div className={navIconClass(isMoreActive || isMoreOpen)}>
-                <MoreHorizontal
-                  className={cn("h-5 w-5", (isMoreActive || isMoreOpen) && "stroke-[2.4px]")}
-                />
-              </div>
-              <span className={navLabelClass(isMoreActive || isMoreOpen)}>Thêm</span>
-            </button>
-          )}
+          <button
+            className={navSlotClass}
+            onClick={() => setIsMoreOpen(true)}
+            aria-label="Thêm"
+            aria-haspopup="true"
+            aria-expanded={isMoreOpen}
+          >
+            {renderActiveIndicator(isMoreActive || isMoreOpen)}
+            <div className={navIconClass(isMoreActive || isMoreOpen)}>
+              <MoreHorizontal
+                className={cn("h-5 w-5", (isMoreActive || isMoreOpen) && "stroke-[2.4px]")}
+              />
+            </div>
+            <span className={navLabelClass(isMoreActive || isMoreOpen)}>Thêm</span>
+          </button>
         </div>
       </nav>
 
@@ -298,60 +248,16 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
           description=""
         >
           {renderSheetHandle()}
-
-          {openGroup === ACCOUNT_GROUP ? (
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:px-5">
-              {user && (
-                <div className="admin-mobile-tile mb-2.5 flex items-center gap-3 rounded-2xl p-3">
-                  <UserAvatar
-                    email={user.email}
-                    name={user.name}
-                    username={user.username}
-                    size="lg"
-                    className="h-11 w-11"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[hsl(var(--foreground))]">
-                      {user.name}
-                    </p>
-                    <p className="truncate text-xs text-[hsl(var(--muted-foreground))]">
-                      {user.email}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <ul className="grid grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-4">
-                {renderNavTile({ title: "Thông báo", icon: Bell }, false, () => {
-                  setOpenGroup(null);
-                  setIsNotificationSheetOpen(true);
-                })}
-                {renderNavTile({ title: "Hồ sơ", icon: UserCircle }, false, () => {
-                  setOpenGroup(null);
-                  setIsProfileOpen(true);
-                })}
-                {renderNavTile({ title: "Đổi mật khẩu", icon: Key }, false, () => {
-                  setOpenGroup(null);
-                  openModal(MODAL_IDS.CHANGE_PASSWORD);
-                })}
-                {renderNavTile({ title: "Đăng xuất", icon: LogOut }, false, () => {
-                  setOpenGroup(null);
-                  logout();
-                }, "danger")}
-              </ul>
-            </div>
-          ) : (
-            <ul className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto bg-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-0 sm:px-5">
-              {openGroup?.submenu?.map((item) => {
-                const isActive = item.path ? location.pathname.startsWith(item.path) : false;
-                return renderNavTile(item, isActive, () => {
-                  setOpenGroup(null);
-                  if (item.onClick) item.onClick();
-                  else if (item.path) navigate(item.path);
-                });
-              })}
-            </ul>
-          )}
+          <ul className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto bg-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-0 sm:px-5">
+            {openGroup?.submenu?.map((item) => {
+              const isActive = item.path ? location.pathname.startsWith(item.path) : false;
+              return renderNavTile(item, isActive, () => {
+                setOpenGroup(null);
+                if (item.onClick) item.onClick();
+                else if (item.path) navigate(item.path);
+              });
+            })}
+          </ul>
         </SheetContent>
       </Sheet>
 
@@ -362,26 +268,20 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
           title="Chức năng khác"
         >
           {renderSheetHandle()}
-          <ul className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto bg-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3 sm:grid-cols-3 sm:px-5">
+          <ul className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto bg-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3 sm:px-5">
             {moreSheetItems.map((item) => {
               const isActive = item.path ? location.pathname.startsWith(item.path) : false;
               return renderNavTile(item, isActive, () => {
                 setIsMoreOpen(false);
                 if (item.onClick) item.onClick();
                 else if (item.path) navigate(item.path);
-              });
+              }, item.title === "Đăng xuất" ? "danger" : "default");
             })}
           </ul>
         </SheetContent>
       </Sheet>
 
-      <NotificationSheet
-        variant="corporate"
-        isOpen={isNotificationSheetOpen}
-        onClose={() => setIsNotificationSheetOpen(false)}
-      />
-
-      <UserProfileSheet isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
+      <UserProfileSheet isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </>
   );
 };

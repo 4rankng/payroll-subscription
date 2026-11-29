@@ -6,6 +6,19 @@ import EmployeesPageMobile from "./index";
 
 const updateFilters = vi.fn();
 
+// The mobile top bar's bell/avatar are not under test here; stub the chrome
+// so page tests need no auth/query providers.
+vi.mock("@/hooks/api/useNotifications", () => ({
+  useUnreadNotifications: () => ({ data: { count: 0 } }),
+}));
+vi.mock("@/components/shared/UserAvatarDropdown", () => ({
+  UserAvatarDropdown: () => null,
+}));
+vi.mock("@/components/notifications", () => ({
+  NotificationBadge: () => null,
+  NotificationSheet: () => null,
+}));
+
 vi.mock("@/hooks/employees/useEmployeeDataInfinite", () => ({
   useEmployeeDataInfinite: () => ({
     employees: [],

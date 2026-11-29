@@ -75,7 +75,7 @@ export function AuditLogDetailSheet({ logId, onClose }: AuditLogDetailSheetProps
         side={isMobile ? "bottom" : "right"}
         className={cn(
           "w-full overflow-y-auto p-4 sm:max-w-lg",
-          isMobile && "max-h-[92dvh] rounded-t-2xl pb-[calc(env(safe-area-inset-bottom)+1rem)]",
+          isMobile && "max-h-[90dvh] rounded-t-2xl pb-[calc(env(safe-area-inset-bottom)+1rem)]",
         )}
       >
         <SheetHeader className="pb-4 border-b border-border">

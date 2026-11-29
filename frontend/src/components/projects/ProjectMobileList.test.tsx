@@ -24,7 +24,8 @@ describe("ProjectMobileList", () => {
     );
 
     const timesheetButton = screen.getByRole("button", { name: /bảng công dự án/i });
-    expect(timesheetButton).toHaveClass("h-11");
+    // PAYSUB-131: dense rows carry no 44px minimum (owner ruling 29/11).
+    expect(timesheetButton).toHaveClass("h-8");
 
     fireEvent.click(timesheetButton);
 
@@ -66,5 +67,38 @@ describe("ProjectMobileList", () => {
     expect(codeSpan).toHaveClass("truncate");
     expect(codeSpan).toHaveClass("min-w-0");
     expect(codeSpan).not.toHaveClass("shrink-0");
+    // Never hard-clip: the full value stays reachable through title.
+    expect(codeSpan).toHaveAttribute("title", longName);
+  });
+
+  it("renders employee counts through formatInt on the dense meta line", () => {
+    render(
+      <ProjectMobileList
+        projects={[
+          {
+            ...project,
+            employee_count: 1716,
+            weekly_salary_employee_count: 1200,
+            monthly_salary_employee_count: 516,
+          } as Project,
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("1.716")).toBeInTheDocument();
+    expect(screen.getByText("1.200T")).toBeInTheDocument();
+    expect(screen.getByText("516M")).toBeInTheDocument();
+  });
+
+  it("renders names wrapped on the 12px dense scale, never clamped", () => {
+    const longName = "Xưởng sản xuất vật liệu xây dựng và dịch vụ vận tải Long An";
+    render(
+      <ProjectMobileList projects={[{ ...project, name: longName } as Project]} />,
+    );
+
+    const nameSpan = screen.getByText(longName);
+    expect(nameSpan).toHaveClass("text-xs");
+    expect(nameSpan).not.toHaveClass("line-clamp-2");
+    expect(nameSpan).toHaveClass("break-words");
   });
 });

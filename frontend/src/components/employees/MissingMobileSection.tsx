@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { ImportMobilesModal } from '@/components/modals/ImportMobilesModal';
 import { getXLSX } from '@/lib/xlsx-loader';
 import { useMissingMobile, useDuplicateMobiles } from '@/hooks/employees/useMissingMobile';
+import { formatInt } from '@/utils/formatters';
 import { useIsMobile } from '@/hooks/useBreakpoint';
 import { canPartnerManageProject } from '@/lib/permissions';
 import { VIETNAMESE_EMPLOYEE_LABELS } from '@/types/api/employee.types';
@@ -19,6 +20,9 @@ import type {
 
 interface MissingMobileSectionProps {
   onEmployeeClick?: (employee: Employee) => void;
+  /** Render the detail block only — the merged MobileWarningStrip owns the
+   *  summary row (PAYSUB-131). */
+  embedded?: boolean;
 }
 
 const SCHEDULE_LABEL: Record<string, string> = VIETNAMESE_EMPLOYEE_LABELS.schedule;
@@ -159,6 +163,7 @@ function DuplicateGroupHeader({ group }: { group: DuplicateMobileGroup }) {
 
 export const MissingMobileSection = ({
   onEmployeeClick,
+  embedded = false,
 }: MissingMobileSectionProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [importMobilesOpen, setImportMobilesOpen] = useState(false);
@@ -245,7 +250,7 @@ export const MissingMobileSection = ({
 
   return (
     <div className="overflow-hidden rounded-xl border border-amber-200 bg-card">
-      {isMobile && !isExpanded ? (
+      {isMobile && !isExpanded && !embedded ? (
         /* PAYSUB-58: phones see one compact line — the counts, a way to open
            the lists, and a hide-until-the-numbers-change button. */
         <div className="flex items-center gap-2 px-3 py-1.5">
@@ -254,8 +259,8 @@ export const MissingMobileSection = ({
           </div>
           <p className="min-w-0 flex-1 truncate text-xs font-semibold tabular-nums text-amber-900">
             {[
-              missingEmployees.length > 0 && `Thiếu SĐT ${missingEmployees.length}`,
-              duplicateTotal > 0 && `Trùng ${duplicateTotal}`,
+              missingEmployees.length > 0 && `Thiếu SĐT ${formatInt(missingEmployees.length)}`,
+              duplicateTotal > 0 && `Trùng ${formatInt(duplicateTotal)}`,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -312,7 +317,7 @@ export const MissingMobileSection = ({
               >
                 <span className="inline-flex items-center gap-1">
                   <span>Thiếu số điện thoại</span>
-                  <span className="tabular-nums">{missingEmployees.length}</span>
+                  <span className="tabular-nums">{formatInt(missingEmployees.length)}</span>
                 </span>
               </button>
             )}
@@ -333,7 +338,7 @@ export const MissingMobileSection = ({
               >
                 <span className="inline-flex items-center gap-1">
                   <span>Số điện thoại trùng</span>
-                  <span className="tabular-nums">{duplicateTotal}</span>
+                  <span className="tabular-nums">{formatInt(duplicateTotal)}</span>
                 </span>
               </button>
             )}
@@ -385,7 +390,7 @@ export const MissingMobileSection = ({
 
       {/* Expanded list. Phones get card lists — a 760px-wide table cannot be
           read at 390px, it just scrolls sideways with cut columns. */}
-      {isExpanded && (
+      {(isExpanded || embedded) && (
         <div id="missing-mobile-list" className="border-t border-amber-200">
           {missingEmployees.length > 0 && activeTab !== 'duplicate' && (
             <div>

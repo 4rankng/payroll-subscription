@@ -3,7 +3,6 @@ import { formatFullCurrency, formatInt } from '@/utils/formatters';
 import { ConsoleDonut } from '@/components/shared/console-charts';
 import { ConsolePanel } from '@/components/shared/console-panel';
 import { useDashboardSummary } from '@/hooks/api/useDashboard';
-import { useIsMobile } from '@/hooks/useBreakpoint';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface WorkforceOverviewCardProps {
@@ -17,18 +16,13 @@ interface WorkforceOverviewCardProps {
  */
 export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
   const { data: summary, isLoading } = useDashboardSummary(month);
-  const isMobile = useIsMobile();
 
-  const { segments, totalEmployees, working, inactive, workingShare, inactiveShare } =
+  const { segments, totalEmployees } =
     useMemo(() => {
       if (!summary)
         return {
           segments: [],
           totalEmployees: 0,
-          working: 0,
-          inactive: 0,
-          workingShare: '0%',
-          inactiveShare: '0%',
         };
       const total = summary.total_employees;
       const working = summary.total_working_employees;
@@ -37,10 +31,6 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
         total > 0 ? `${Math.round((value / total) * 100)}%` : '0%';
       return {
         totalEmployees: total,
-        working,
-        inactive,
-        workingShare: share(working),
-        inactiveShare: share(inactive),
         segments: [
         {
           label: 'Đang làm việc',
@@ -69,41 +59,18 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
       bodyClassName="flex flex-1 flex-col justify-center"
     >
       {isLoading ? (
-        isMobile ? (
-          <div className="space-y-2 px-4 py-3">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
+        <div className="flex items-center justify-center gap-4 px-4 py-6">
+          <Skeleton className="size-24 rounded-full md:size-28" />
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-4 w-24" />
           </div>
-        ) : (
-          <div className="flex items-center justify-center gap-4 px-4 py-6">
-            <Skeleton className="size-28 rounded-full" />
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-4 w-24" />
-            </div>
-          </div>
-        )
+        </div>
       ) : (
         <div className="flex flex-1 flex-col justify-center gap-3 px-4 py-3 md:gap-4 md:py-5">
-          {isMobile ? (
-            /* PAYSUB-58: the 120px donut repeated the 18/82 split the text
-               already carries — phones get one summary line instead. */
-            <p className="break-words text-xs leading-5 text-foreground">
-              <span className="font-semibold tabular-nums">
-                {formatInt(totalEmployees)}
-              </span>
-              {' NV ('}
-              <span className="tabular-nums">{formatInt(working)}</span>
-              {' đang làm việc · '}
-              <span className="tabular-nums">{workingShare}</span>
-              {' / '}
-              <span className="tabular-nums">{formatInt(inactive)}</span>
-              {' nghỉ · '}
-              <span className="tabular-nums">{inactiveShare}</span>
-              {')'}
-            </p>
-          ) : (
-            <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-5">
+          {/* PAYSUB-131: donut + breakdown sit side by side at every width —
+              84px ring on phones, 104px on desktop. */}
+          <div className="flex items-center gap-3 md:gap-5">
               <ConsoleDonut
                 segments={segments}
                 centreValue={formatInt(totalEmployees)}
@@ -134,7 +101,6 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
                 ))}
               </div>
             </div>
-          )}
 
           {/* Financial footer — single-line tabular figures, no orphan ₫. */}
           <div className="mt-auto grid grid-cols-2 gap-3 border-t pt-3">

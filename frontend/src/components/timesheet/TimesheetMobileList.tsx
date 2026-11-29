@@ -3,7 +3,7 @@ import { Clock, Banknote, Briefcase, ChevronRight, ChevronDown } from 'lucide-re
 import { Timesheet } from '@/types/api/timesheet.types';
 import { TimesheetEntryModal } from './components/TimesheetEntryModal';
 import { groupTimesheetsByEmployeeDate, sortGroupedTimesheets } from './utils/timesheetGrouping';
-import { formatCurrency, formatHours } from '@/utils/formatters';
+import { formatCurrency, formatHours, formatInt } from '@/utils/formatters';
 import { formatDate, getVietnameseWeekdayInfo, getMergedStatusBadge, getPaytypeText } from './utils/timesheetHelpers';
 import { cn } from '@/lib/utils';
 import { AccentStripCard, type AccentColor } from '@/components/shared/AccentStripCard';
@@ -85,7 +85,7 @@ export function TimesheetMobileList() {
           const isExpanded = expandedGroups.has(groupKey);
           const projectNames = [...new Set(group.entries.map(e => e.projectName))];
           const projectDisplay = projectNames.length > 1
-            ? `${projectNames[0]} +${projectNames.length - 1}`
+            ? `${projectNames[0]} +${formatInt(projectNames.length - 1)}`
             : projectNames[0];
 
           const dominantStatus = group.entries.map(e => e.status).includes('pending_approval')
@@ -113,7 +113,7 @@ export function TimesheetMobileList() {
             <div key={groupKey}>
               {showDateHeader && (
                 <div className="sticky top-0 z-10 mb-2 flex items-center gap-2 bg-muted/40 py-1.5">
-                  <span className="whitespace-nowrap text-xs font-semibold text-foreground">{dateHeader}</span>
+                  <span className="whitespace-nowrap text-[11px] font-semibold text-foreground">{dateHeader}</span>
                   <span className="h-px flex-1 bg-border/70" />
                 </div>
               )}
@@ -139,12 +139,15 @@ export function TimesheetMobileList() {
               >
                 <div className="flex items-start justify-between gap-2 mb-2.5">
                   <div className="min-w-0 flex-1">
-                    {/* PAYSUB-61: names wrap instead of ellipsizing — a
-                        clipped employee name hides data (§5.7). */}
-                    <p className="text-sm font-semibold text-foreground leading-tight break-words">{group.employeeName}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5 truncate flex items-center gap-1">
+                    {/* PAYSUB-61/PAYSUB-131: 12px dense value, names wrap
+                        instead of ellipsizing — a clipped employee name hides
+                        data (§5.7). */}
+                    <p className="text-xs font-semibold text-foreground leading-tight break-words">{group.employeeName}</p>
+                    {/* 11px meta line — the project keeps its ellipsis and
+                        exposes the full display string via title. */}
+                    <p className="text-[11px] text-muted-foreground mt-0.5 truncate flex items-center gap-1">
                       <Briefcase className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{projectDisplay}</span>
+                      <span className="truncate" title={projectDisplay}>{projectDisplay}</span>
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
@@ -180,9 +183,9 @@ export function TimesheetMobileList() {
                       onClick={() => handleEntryClick(entry)}
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-foreground truncate">{entry.projectName}</p>
+                        <p className="text-[11px] font-medium text-foreground truncate" title={entry.projectName}>{entry.projectName}</p>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <p className="text-xs text-muted-foreground">{getPaytypeText(entry.paytype)}</p>
+                          <p className="text-[11px] text-muted-foreground">{getPaytypeText(entry.paytype)}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">

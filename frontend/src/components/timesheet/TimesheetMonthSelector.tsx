@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { MonthPicker } from '@/components/ui/month-picker';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format, addMonths, subMonths, startOfMonth, parse } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +15,11 @@ interface TimesheetMonthSelectorProps {
    * a "Tháng all · 0 file" dead state.
    */
   allowAll?: boolean;
+  /**
+   * 'stepper' (default) renders prev/next chevrons around the month label;
+   * 'pill' is the compact "T11/2026" trigger for the mobile top bar.
+   */
+  variant?: 'stepper' | 'pill';
 }
 
 export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
@@ -22,6 +27,7 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
   onChange,
   className,
   allowAll = true,
+  variant = 'stepper',
 }) => {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
@@ -50,28 +56,37 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
 
   // "T5/2026" compact label; "Chọn tháng" when Tất cả
   const monthShort = `T${format(selectedDate, 'M/yyyy')}`;
+  const isPill = variant === 'pill';
 
   return (
     <div
       className={cn(
-        'grid w-full grid-cols-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm sm:w-auto',
+        isPill
+          ? 'inline-flex'
+          : 'grid w-full grid-cols-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm sm:w-auto',
         className,
       )}
     >
-      <button
-        type="button"
-        onClick={handlePreviousMonth}
-        aria-label="Tháng trước"
-        className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
-      >
-        <ChevronLeft className="h-3.5 w-3.5" />
-      </button>
+      {!isPill && (
+        <button
+          type="button"
+          onClick={handlePreviousMonth}
+          aria-label="Tháng trước"
+          className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+        </button>
+      )}
 
       <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="-ml-px flex h-11 min-w-0 items-center justify-center bg-muted/35 px-2.5 transition-colors hover:bg-muted sm:h-8"
+            className={
+              isPill
+                ? 'flex h-8 shrink-0 items-center gap-1 rounded-full border border-border/80 bg-card px-2.5 text-foreground transition-colors hover:bg-muted'
+                : '-ml-px flex h-11 min-w-0 items-center justify-center bg-muted/35 px-2.5 transition-colors hover:bg-muted sm:h-8'
+            }
             aria-label="Chọn tháng"
           >
             {value === 'all' ? (
@@ -81,6 +96,7 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
                 {monthShort}
               </span>
             )}
+            {isPill && <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />}
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="end">
@@ -106,14 +122,16 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
         </PopoverContent>
       </Popover>
 
-      <button
-        type="button"
-        onClick={handleNextMonth}
-        aria-label="Tháng sau"
-        className="-ml-px flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
-      >
-        <ChevronRight className="h-3.5 w-3.5" />
-      </button>
+      {!isPill && (
+        <button
+          type="button"
+          onClick={handleNextMonth}
+          aria-label="Tháng sau"
+          className="-ml-px flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
+        >
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      )}
     </div>
   );
 };

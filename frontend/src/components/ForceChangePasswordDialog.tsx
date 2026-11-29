@@ -159,7 +159,7 @@ export const ForceChangePasswordDialog = () => {
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
-        className="max-h-[88dvh] gap-0 overflow-hidden border-0 bg-card p-0 shadow-[0_16px_48px_rgba(16,24,40,0.20)] sm:max-w-[26rem] sm:rounded-2xl"
+        className="max-h-[90dvh] gap-0 overflow-hidden border-0 bg-card p-0 shadow-[0_16px_48px_rgba(16,24,40,0.20)] sm:max-w-[26rem] sm:rounded-2xl"
       >
         <header className="shrink-0 border-b border-utility-gray-200 px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top,0px))]">
           <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground ring-1 ring-inset ring-utility-gray-200">

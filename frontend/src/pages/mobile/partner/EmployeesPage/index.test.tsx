@@ -1,10 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import EmployeesPageMobile from "./index";
 
 const mocks = vi.hoisted(() => ({
   handlePageChange: vi.fn(),
   navigate: vi.fn(),
+  searchEmployees: vi.fn(),
+  filterHolder: {
+    statusFilter: undefined as "working" | "unassigned" | undefined,
+  },
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => {
@@ -41,10 +45,6 @@ vi.mock("@/components/shared/MobilePageShell", () => ({
   ),
 }));
 
-vi.mock("@/components/shared/MobileSearchInput", () => ({
-  MobileSearchInput: () => <input aria-label="Tìm kiếm nhân viên" />,
-}));
-
 vi.mock("@/components/employees/EmployeeMobileCard", () => ({
   EmployeeMobileCard: ({
     employee,
@@ -75,12 +75,12 @@ vi.mock("@/hooks/partner-employees/usePartnerEmployeesData", () => ({
       totalRecords: 45,
     },
     isLoading: false,
-    searchEmployees: vi.fn(),
+    searchEmployees: mocks.searchEmployees,
     clearSearch: vi.fn(),
     searchTerm: "",
     projectId: null,
     filterByProject: vi.fn(),
-    statusFilter: undefined,
+    statusFilter: mocks.filterHolder.statusFilter,
     month: undefined,
     updateStatusFilter: vi.fn(),
     updateMonth: vi.fn(),
@@ -129,6 +129,8 @@ describe("partner mobile employee pagination", () => {
   beforeEach(() => {
     mocks.handlePageChange.mockClear();
     mocks.navigate.mockClear();
+    mocks.searchEmployees.mockClear();
+    mocks.filterHolder.statusFilter = undefined;
   });
 
   it("renders the server page range and requests the next server page", () => {
@@ -144,5 +146,35 @@ describe("partner mobile employee pagination", () => {
 
     expect(mocks.handlePageChange).toHaveBeenCalledTimes(1);
     expect(mocks.handlePageChange).toHaveBeenCalledWith(2);
+  });
+
+  it("renders the Search-sheet trigger and the bare Lọc filter trigger", () => {
+    render(<EmployeesPageMobile />);
+
+    expect(
+      screen.getByRole("button", { name: "Tìm kiếm nhân viên..." }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lọc" })).toBeInTheDocument();
+  });
+
+  it("opens the search bottom sheet with an autofocused input keeping the query behavior", async () => {
+    render(<EmployeesPageMobile />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tìm kiếm nhân viên..." }));
+
+    const input = screen.getByRole("textbox", { name: "Tìm kiếm nhân viên..." });
+    expect(input).toHaveFocus();
+
+    fireEvent.change(input, { target: { value: "an" } });
+    await waitFor(() =>
+      expect(mocks.searchEmployees).toHaveBeenCalledWith("an"),
+    );
+  });
+
+  it("labels the filter trigger Lọc (N) from the active filter count", () => {
+    mocks.filterHolder.statusFilter = "working";
+    render(<EmployeesPageMobile />);
+
+    expect(screen.getByRole("button", { name: "Lọc (1)" })).toBeInTheDocument();
   });
 });

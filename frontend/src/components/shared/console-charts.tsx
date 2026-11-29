@@ -109,8 +109,8 @@ export function ConsoleDonut({
   return (
     <div className={className}>
       <div className="flex items-center gap-4">
-        <div className="relative w-[104px] shrink-0" role="img" aria-label={`${centreLabel} ${centreValue}`}>
-          <svg viewBox="0 0 120 120" width={104} height={104}>
+        <div className="relative w-[84px] shrink-0 md:w-[104px]" role="img" aria-label={`${centreLabel} ${centreValue}`}>
+          <svg viewBox="0 0 120 120" className="h-auto w-full">
             <g transform="rotate(-90 60 60)">
               <circle
                 cx={60}

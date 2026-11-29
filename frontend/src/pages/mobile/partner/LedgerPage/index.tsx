@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import { MobilePageShell, MobileSurface } from '@/components/shared/MobilePageShell';
 import { MobilePageHeader } from '@/components/shared/MobilePageHeader';
-import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import {
   PayrollReportEmailDialog,
   PayrollReportExportDialog,
@@ -41,11 +40,10 @@ const LedgerPageMobile = () => {
       <MobilePageHeader
         title="Sổ cái"
         subtitle={`${workMonth === 'all' ? 'Tất cả các tháng' : `Tháng ${workMonth}`} · ${isLoading ? '…' : `${batches.length} file kết quả`}`}
+        month={{ value: workMonth, onChange: setWorkMonth, allowAll: false }}
       />
 
       <div className="space-y-3">
-        <TimesheetMonthSelector value={workMonth} onChange={setWorkMonth} allowAll={false} />
-
         <div className="grid grid-cols-1 gap-2">
           <Button
             type="button"

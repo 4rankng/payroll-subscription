@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { MobileSearchInput } from "@/components/shared/MobileSearchInput";
+import { MobileFilterTrigger, MobileSearchSheet } from "@/components/shared/MobileSearchSheet";
 import { MobilePageHeader } from "@/components/shared/MobilePageHeader";
 import { MobileStatStrip } from "@/components/shared/MobileStatStrip";
 import { MobilePageShell, MobileSurface } from "@/components/shared/MobilePageShell";
@@ -31,7 +31,6 @@ import { Briefcase } from "lucide-react";
 import {
   ChevronLeft,
   ChevronRight,
-  FilterLines,
   Plus,
   XClose,
 } from "@untitledui/icons";
@@ -102,8 +101,6 @@ const ProjectsPageMobile = () => {
       <MobilePageHeader
         title="Dự án"
         icon={Briefcase}
-        sticky={false}
-        bordered={false}
         actions={
           canPartnerManageProject() ? (
             <Button
@@ -137,28 +134,17 @@ const ProjectsPageMobile = () => {
         </div>
       )}
 
-      {/* ── Search + Filter ── */}
+      {/* ── Search + Filter (PAYSUB-131: bottom-sheet Search + "Lọc (N)") ── */}
       <MobileSurface className="flex gap-2 p-3">
-        <MobileSearchInput
+        <MobileSearchSheet
           value={filterControls.searchTerm}
           onSearch={filterControls.setSearchTerm}
           placeholder="Tìm kiếm dự án..."
-          className="w-full"
         />
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-11 w-11 rounded-2xl border-border bg-card shrink-0 relative shadow-sm"
+        <MobileFilterTrigger
+          activeCount={activeFilterCount}
           onClick={() => setFilterSheetOpen(true)}
-          aria-label="Bộ lọc"
-        >
-          <FilterLines className="h-4 w-4" aria-hidden="true" />
-          {activeFilterCount > 0 && (
-            <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-xs text-white flex items-center justify-center font-bold">
-              {activeFilterCount}
-            </span>
-          )}
-        </Button>
+        />
       </MobileSurface>
 
       {/* ── Active filter chips ── */}
@@ -253,7 +239,7 @@ const ProjectsPageMobile = () => {
       <Sheet open={filterSheetOpen} onOpenChange={setFilterSheetOpen}>
         <SheetContent
           side="bottom"
-          className="max-h-[85dvh] overflow-y-auto rounded-t-3xl border-border bg-card px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2"
+          className="max-h-[90dvh] overflow-y-auto rounded-t-2xl border-border bg-white px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2 dark:bg-card"
         >
           <div className="mx-auto mt-2 mb-1 h-1 w-10 rounded-full bg-muted-foreground/30" />
           <SheetHeader className="pb-3">

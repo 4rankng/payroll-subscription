@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import { SearchBar } from '@/components/shared/SearchBar';
+import { MobileFilterTrigger, MobileSearchSheet } from '@/components/shared/MobileSearchSheet';
 import { SearchableDropdown } from '@/components/ui/searchable-dropdown';
 import { EmployeeDropdownAdapter } from '@/components/timesheet/EmployeeDropdownAdapter';
 import type { Employee } from '@/types/api/employee.types';
-import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { SlidersHorizontal } from 'lucide-react';
 import { useIsMobile } from '@/hooks/useBreakpoint';
 import { useTimesheetContext } from '@/components/timesheet/TimesheetContext';
 import { cn } from '@/lib/utils';
@@ -36,7 +35,7 @@ const SolidStatusFilter = ({ className }: { className?: string }) => {
       <SelectTrigger
         aria-label="Trạng thái"
         className={cn(
-          'inline-flex h-11 min-h-11 w-auto items-center gap-1.5 rounded-lg border px-3 py-0 text-sm font-medium whitespace-nowrap select-none outline-brand transition-colors duration-100 sm:h-8 sm:min-h-8 sm:rounded-md sm:px-2.5 sm:text-xs',
+          'inline-flex h-9 w-auto items-center gap-1.5 rounded-lg border px-3 py-0 text-xs font-medium whitespace-nowrap select-none outline-brand transition-colors duration-100 sm:h-8 sm:min-h-8 sm:rounded-md sm:px-2.5 sm:text-xs',
           statusFilter !== 'all'
             ? 'border-primary/30 bg-primary/8 text-primary hover:bg-primary/12'
             : 'border-border/60 bg-card text-muted-foreground hover:border-border hover:text-foreground hover:bg-accent/40',
@@ -88,13 +87,14 @@ export const TimesheetFilters = () => {
   // ── Mobile ─────────────────────────────────────────────────────────────────
   if (isMobile) {
     return (
-      // PAYSUB-92: search, status and filter toggle share one row — the
-      // stacked layout burned a full row of viewport before the first record.
+      // PAYSUB-92/PAYSUB-131: search sheet trigger, status and "Lọc (N)"
+      // filter trigger share one dense row — the stacked layout burned a full
+      // row of viewport before the first record.
       <div className="flex items-center gap-1.5">
         {onSearchChange && (
-          <SearchBar
-            searchTerm={searchTerm}
-            onSearchChange={onSearchChange}
+          <MobileSearchSheet
+            value={searchTerm}
+            onSearch={onSearchChange}
             placeholder="Tìm kiếm..."
             className="min-w-0 flex-1"
           />
@@ -102,19 +102,9 @@ export const TimesheetFilters = () => {
         <SolidStatusFilter className="shrink-0" />
         <Sheet>
           <SheetTrigger asChild>
-            <button
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border/60 text-muted-foreground transition-colors hover:border-border hover:text-foreground"
-              aria-label="Bộ lọc"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              {activeFilterCount > 0 && (
-                <Badge className="absolute -top-1.5 -right-1.5 h-4 min-w-4 p-0 text-xs flex items-center justify-center rounded-full">
-                  {activeFilterCount}
-                </Badge>
-              )}
-            </button>
+            <MobileFilterTrigger activeCount={activeFilterCount} />
           </SheetTrigger>
-          <SheetContent side="bottom" className="h-auto max-h-[85dvh] overflow-y-auto px-4 pt-4">
+          <SheetContent side="bottom" className="h-auto max-h-[90dvh] overflow-y-auto px-4 pt-4">
             <SheetHeader className="mb-4">
               <SheetTitle className="text-base">Bộ lọc</SheetTitle>
             </SheetHeader>

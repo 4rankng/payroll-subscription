@@ -29,7 +29,8 @@ describe("EmployeeMobileCard", () => {
     const pendingButton = screen.getByRole("button", {
       name: "3 bảng công chờ duyệt",
     });
-    expect(pendingButton).toHaveClass("min-h-11");
+    // PAYSUB-131: dense rows carry no 44px minimum (owner ruling 29/11).
+    expect(pendingButton).toHaveClass("min-h-8");
 
     fireEvent.click(pendingButton);
 
@@ -38,5 +39,22 @@ describe("EmployeeMobileCard", () => {
 
     fireEvent.keyDown(pendingButton, { key: " " });
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("routes the pending count through formatInt", () => {
+    render(
+      <EmployeeMobileCard
+        employee={{
+          ...employee,
+          timesheet_summary: { pending_timesheets: 1716 },
+        } as Employee}
+        onClick={vi.fn()}
+        onPendingTimesheets={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "1.716 bảng công chờ duyệt" }),
+    ).toBeInTheDocument();
   });
 });

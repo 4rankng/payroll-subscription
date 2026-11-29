@@ -340,7 +340,7 @@ export const EmailHistorySheet = memo(function EmailHistorySheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={isMobile ? "bottom" : "right"}
-        className={cn("flex h-full w-full flex-col bg-muted/50 p-0 sm:max-w-[760px]", isMobile && "rounded-t-2xl max-h-[94dvh] shadow-[0_-4px_24px_rgba(0,0,0,0.08)]")}
+        className={cn("flex h-full w-full flex-col bg-muted/50 p-0 sm:max-w-[760px]", isMobile && "rounded-t-2xl max-h-[90dvh] shadow-[0_-4px_24px_rgba(0,0,0,0.08)]")}
         aria-label="Lịch sử email đã gửi"
       >
         {/* Mobile drag handle */}

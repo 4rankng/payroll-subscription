@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom';
 // ct-btn chrome replaced with equivalent utility classes.
 import { Check, Clipboard, FilterLines, XClose } from '@untitledui/icons';
 import { useInfiniteAuditLogs } from '@/hooks/api/useAuditLogs';
+import { formatInt } from '@/utils/formatters';
 import { getConsoleKicker } from '@/lib/console';
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.tsx';
 import { AuditLogCard, AuditLogCardSkeleton } from '../../../admin/AuditLogPage/AuditLogCard';
@@ -137,12 +138,9 @@ export default function AuditLogPageMobile() {
         title="Nhật ký hoạt động"
         icon={Clipboard}
         kicker={getConsoleKicker(location.pathname)}
-        sticky={false}
-        actionsLayout="inline"
-        className="border-0 px-0 pb-3 shadow-none"
         subtitle={
           !isLoading && totalRecords > 0
-            ? `${totalRecords.toLocaleString('vi-VN')} bản ghi`
+            ? `${formatInt(totalRecords)} bản ghi`
             : undefined
         }
         actions={
@@ -247,7 +245,7 @@ export default function AuditLogPageMobile() {
       <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
         <SheetContent
           side="bottom"
-          className="flex h-auto max-h-[85dvh] flex-col overflow-hidden rounded-t-[28px] p-0"
+          className="flex h-auto max-h-[90dvh] flex-col overflow-hidden rounded-t-2xl p-0"
           title="Bộ lọc nhật ký"
           description="Thu hẹp kết quả theo thời gian, hành động và đối tượng"
         >

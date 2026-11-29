@@ -7,13 +7,11 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { MobilePageShell, MobileSurface } from '@/components/shared/MobilePageShell';
 import { MobilePageHeader } from '@/components/shared/MobilePageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { MissingMobileSection } from '@/components/employees/MissingMobileSection';
-import { ApprovalRequestsCard } from '@/components/partner-dashboard/ApprovalRequestsCard';
+import { MobileWarningStrip } from '@/components/partner-dashboard/MobileWarningStrip';
 import { useTopPaidEmployees } from '@/hooks/api/useDashboard';
 import { useEmployeeModals } from '@/hooks/useModalNavigation';
 import { PaidSeriesSection } from '@/components/admin-dashboard/PaidSeriesSection';
 import { KyFeeSummaryTable } from '@/components/billing/KyFeeSummaryTable';
-import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import { WorkforceOverviewCard } from '@/components/partner-dashboard/WorkforceOverviewCard';
 import { ROLE_EYEBROW, rankBadgeClass } from '@/components/partner-dashboard/leaderboard';
 import { useAuth } from '@/contexts';
@@ -140,16 +138,13 @@ const PartnerDashboardMobile = () => {
     <MobilePageShell className="space-y-2">
       <MobilePageHeader
         title="Tổng quan"
-        dense
         kicker={user?.role ? ROLE_EYEBROW[user.role] : undefined}
+        month={{ value: selectedMonth, onChange: handleMonthChange }}
       />
-      <TimesheetMonthSelector value={selectedMonth} onChange={handleMonthChange} />
 
-      {/* Mobile warnings render nothing when clean (no dead card). */}
-      <MissingMobileSection onEmployeeClick={handleEmployeeFixClick} />
-
-      {/* PRD §5.2: pending-approval requests card. */}
-      <ApprovalRequestsCard />
+      {/* PAYSUB-131: the two warning banners merge into one 40px strip so the
+          KPI cards sit above the fold. Renders nothing when clean. */}
+      <MobileWarningStrip onEmployeeFixClick={handleEmployeeFixClick} />
 
       {/* DASH-04: the 3-card KPI strip is gone — the workforce overview card
           (donut + breakdown + financial footer) is the single summary block. */}

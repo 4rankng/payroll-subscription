@@ -48,7 +48,7 @@ function StatsStrip({ cells }: { cells: StatCell[] }) {
               className={cn(
                 "w-full break-words text-center font-display text-[13px] font-extrabold tabular-nums leading-tight tracking-tight",
                 cell.tone === "amber"
-                  ? "text-amber-600 dark:text-amber-400"
+                  ? "text-amber-700 dark:text-amber-400"
                   : cell.accent
                     ? "text-primary"
                     : "text-foreground",

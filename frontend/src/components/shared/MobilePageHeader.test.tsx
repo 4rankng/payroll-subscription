@@ -1,67 +1,55 @@
 import { render, screen } from '@testing-library/react';
 import { MobilePageHeader } from './MobilePageHeader';
 
+vi.mock('@/hooks/api/useNotifications', () => ({
+  useUnreadNotifications: () => ({ data: { count: 3 } }),
+}));
+
+vi.mock('@/components/shared/UserAvatarDropdown', () => ({
+  UserAvatarDropdown: () => <div data-testid="avatar-dropdown" />,
+}));
+
+vi.mock('@/components/notifications', () => ({
+  NotificationBadge: ({ count }: { count: number }) =>
+    count > 0 ? <span data-testid="notification-badge">{count}</span> : null,
+  NotificationSheet: () => null,
+}));
+
+// PAYSUB-131: the mobile top bar is ONE sticky 48px row merging the page
+// title, the T11/2026 month pill, the notification bell and the avatar.
 describe('MobilePageHeader', () => {
-  it('keeps a short action beside the title by default on mobile', () => {
+  it('renders the merged 48px sticky bar: title, month pill, bell, avatar', () => {
     render(
       <MobilePageHeader
-        title="Bảng công"
-        subtitle="Theo dõi và duyệt bảng công"
-        actions={<button type="button">Nhập</button>}
+        title="Tổng quan"
+        kicker="Đối tác"
+        month={{ value: '2026-11', onChange: vi.fn() }}
       />,
     );
 
-    const action = screen.getByRole('button', { name: 'Nhập' });
-    const actionsContainer = action.parentElement;
-    const titleBlock = screen.getByRole('heading', { name: 'Bảng công' }).parentElement;
-    const leftBlock = titleBlock?.parentElement;
-    const headerRow = leftBlock?.parentElement;
+    expect(screen.getByRole('heading', { name: 'Tổng quan' })).toBeInTheDocument();
 
-    // Inline actions keep their beside-the-title sizing, and the title block
-    // reserves a 10rem floor so the row only wraps when a narrow viewport
-    // genuinely cannot fit both.
-    expect(actionsContainer).toHaveClass('basis-auto', 'max-w-[52%]');
-    expect(leftBlock).toHaveClass('min-w-[10rem]');
-    expect(headerRow).toHaveClass('flex-wrap');
+    const bar = screen.getByRole('banner');
+    expect(bar).toHaveClass('sticky', 'top-0');
+    expect(bar.querySelector('.h-12')).not.toBeNull();
+
+    expect(screen.getByRole('button', { name: 'Chọn tháng' })).toHaveTextContent('T11/2026');
+    expect(screen.getByRole('button', { name: /Thông báo/ })).toBeInTheDocument();
+    expect(screen.getByTestId('avatar-dropdown')).toBeInTheDocument();
   });
 
-  it('uses the page canvas when rendered as an embedded borderless header', () => {
+  it('keeps back, subtitle and extra actions beside the bar controls', () => {
     render(
       <MobilePageHeader
-        title="Bảng công"
-        sticky={false}
-        bordered={false}
+        title="Sổ cái"
+        subtitle="3 file kết quả"
+        back={vi.fn()}
+        actions={<button type="button">Xuất</button>}
       />,
     );
 
-    const headerRow = screen.getByRole('heading', { name: 'Bảng công' }).parentElement?.parentElement?.parentElement;
-    const header = headerRow?.parentElement;
-
-    expect(header).toHaveClass('bg-transparent');
-    expect(header).not.toHaveClass('bg-white');
-  });
-
-  it('stacks actions onto their own row when a page requests stacked layout', () => {
-    render(
-      <MobilePageHeader
-        title="Dự án"
-        actionsLayout="stacked"
-        actions={<button type="button">Tạo dự án</button>}
-      />,
-    );
-
-    const action = screen.getByRole('button', { name: 'Tạo dự án' });
-    const actionsContainer = action.parentElement;
-    const headerRow = screen.getByRole('heading', { name: 'Dự án' }).parentElement?.parentElement?.parentElement;
-
-    // Stacked layout gives the actions their own full-width row (no theme
-    // toggle mounted outside the admin surface → it renders without one).
-    expect(actionsContainer).toHaveClass('w-full', 'justify-end');
-    // Regression guard: the header row wraps at every width. The old
-    // `sm:flex-nowrap` variant let the w-full actions block create negative
-    // flex space above 640px and crushed the min-w-0 title block to 0px —
-    // 'Bảng công' rendered one glyph per line on 640–767px viewports.
-    expect(headerRow).toHaveClass('flex-wrap');
-    expect(headerRow).not.toHaveClass('sm:flex-nowrap');
+    expect(screen.getByRole('button', { name: 'Quay lại' })).toBeInTheDocument();
+    expect(screen.getByText('3 file kết quả')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xuất' })).toBeInTheDocument();
   });
 });

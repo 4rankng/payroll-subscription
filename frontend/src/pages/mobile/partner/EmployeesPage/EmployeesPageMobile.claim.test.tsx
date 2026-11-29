@@ -69,7 +69,10 @@ vi.mock("@/components/shared/MobilePageHeader", () => ({
   MobilePageHeader: () => <div />,
 }));
 vi.mock("@/components/shared/MobileStatStrip", () => ({ MobileStatStrip: () => null }));
-vi.mock("@/components/shared/MobileSearchInput", () => ({ MobileSearchInput: () => <div /> }));
+vi.mock("@/components/shared/MobileSearchSheet", () => ({
+  MobileSearchSheet: () => <div />,
+  MobileFilterTrigger: () => <button type="button">Lọc</button>,
+}));
 vi.mock("@/components/shared/MobilePagination", () => ({ MobilePagination: () => null }));
 vi.mock("@/components/employees/MissingBankDetailsSection", () => ({
   MissingBankDetailsSection: () => null,

@@ -99,6 +99,11 @@ export default function PaymentHistoryMobilePage() {
       <MobilePageHeader
         title="Lịch sử trả lương"
         subtitle="Bút toán chuyển khoản đã đối chiếu"
+        month={{
+          value: filters.month ?? getCurrentMonthValue(),
+          onChange: (month) => handleFiltersChange({ month }),
+          allowAll: false,
+        }}
         actions={
           <Button variant="outline" size="sm" onClick={handleExport} disabled={exportMutation.isPending} className="min-h-[44px]">
             <Download className="mr-1 size-3.5" />

@@ -56,7 +56,7 @@ export function RejectUnpaidTimesheetsDialog({
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
-          className="max-h-[92dvh] w-full max-w-[calc(100vw-1rem)] overflow-y-auto overflow-x-hidden p-4 shadow-none sm:max-w-lg sm:p-6"
+          className="max-h-[90dvh] w-full max-w-[calc(100vw-1rem)] overflow-y-auto overflow-x-hidden p-4 shadow-none sm:max-w-lg sm:p-6"
           hideCloseButton={form.isPending}
         >
           <DialogHeader>
