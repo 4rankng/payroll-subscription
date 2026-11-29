@@ -109,8 +109,10 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
                 centreValue={totalEmployees.toLocaleString('vi-VN')}
                 centreLabel="Tổng NV"
               />
-              {/* 12px breakdown rows: label · count · share on one line each. */}
-              <div className="w-full space-y-1.5">
+              {/* 12px breakdown rows: label · count · share on one line each.
+                  flex-1 + min-w-0: take the width left after the donut and let
+                  truncate work — w-full overflowed the card edge (PAYSUB-98). */}
+              <div className="min-w-0 flex-1 space-y-1.5">
                 {segments.map((seg) => (
                   <div key={seg.label} className="flex items-center gap-2">
                     <span
@@ -118,7 +120,7 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
                       style={{ backgroundColor: seg.color }}
                       aria-hidden
                     />
-                    <span className="truncate text-xs text-muted-foreground">{seg.label}</span>
+                    <span className="truncate text-xs text-muted-foreground" title={seg.label}>{seg.label}</span>
                     <span className="mx-0.5 text-muted-foreground/60" aria-hidden>
                       ·
                     </span>

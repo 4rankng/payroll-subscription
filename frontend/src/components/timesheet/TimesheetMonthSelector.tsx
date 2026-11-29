@@ -54,30 +54,15 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
   return (
     <div
       className={cn(
-        'grid w-full grid-cols-[auto_auto_minmax(0,1fr)_auto] overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm sm:w-auto',
+        'grid w-full grid-cols-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm sm:w-auto',
         className,
       )}
     >
-      {allowAll && (
-        <button
-          type="button"
-          onClick={handleShowAll}
-          className={cn(
-            'h-11 border-r border-border/70 px-3 text-xs font-semibold transition-colors whitespace-nowrap sm:px-2.5 sm:h-8',
-            value === 'all'
-              ? 'bg-foreground text-background'
-              : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-          )}
-        >
-          Tất cả
-        </button>
-      )}
-
       <button
         type="button"
         onClick={handlePreviousMonth}
         aria-label="Tháng trước"
-        className="-ml-px flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
+        className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
       >
         <ChevronLeft className="h-3.5 w-3.5" />
       </button>
@@ -100,6 +85,24 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="end">
           <MonthPicker value={value} onChange={handleMonthSelect} />
+          {allowAll && (
+            <div className="border-t border-border p-1">
+              {/* PAYSUB-94: scope toggle lives inside the picker, not beside
+                  the stepper — one control per surface, no mis-taps. */}
+              <button
+                type="button"
+                onClick={() => { handleShowAll(); setIsCalendarOpen(false); }}
+                className={cn(
+                  'flex min-h-11 w-full items-center justify-center rounded-md px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0',
+                  value === 'all'
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                Tất cả
+              </button>
+            </div>
+          )}
         </PopoverContent>
       </Popover>
 

@@ -83,16 +83,17 @@ export const TimesheetFilters = () => {
   // ── Mobile ─────────────────────────────────────────────────────────────────
   if (isMobile) {
     return (
-      <div className="flex flex-col gap-1.5">
+      // PAYSUB-92: search, status and filter toggle share one row — the
+      // stacked layout burned a full row of viewport before the first record.
+      <div className="flex items-center gap-1.5">
         {onSearchChange && (
           <SearchBar
             searchTerm={searchTerm}
             onSearchChange={onSearchChange}
             placeholder="Tìm kiếm..."
-            className="w-full"
+            className="min-w-0 flex-1"
           />
         )}
-        <div className="flex items-center gap-1.5">
         <SolidStatusFilter className="shrink-0" />
         <Sheet>
           <SheetTrigger asChild>
@@ -147,7 +148,6 @@ export const TimesheetFilters = () => {
             </div>
           </SheetContent>
         </Sheet>
-        </div>
       </div>
     );
   }

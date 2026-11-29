@@ -1,10 +1,10 @@
 import { useMemo, useCallback, useState } from 'react';
-import { Clock, Banknote, ChevronRight, ChevronDown } from 'lucide-react';
+import { Clock, Banknote, Briefcase, ChevronRight, ChevronDown } from 'lucide-react';
 import { Timesheet } from '@/types/api/timesheet.types';
 import { TimesheetEntryModal } from './components/TimesheetEntryModal';
 import { groupTimesheetsByEmployeeDate, sortGroupedTimesheets } from './utils/timesheetGrouping';
 import { formatCurrency, formatHours } from '@/utils/formatters';
-import { formatDateWithWeekday, getMergedStatusBadge, getPaytypeText } from './utils/timesheetHelpers';
+import { formatDate, getVietnameseWeekdayInfo, getMergedStatusBadge, getPaytypeText } from './utils/timesheetHelpers';
 import { cn } from '@/lib/utils';
 import { AccentStripCard, type AccentColor } from '@/components/shared/AccentStripCard';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -80,7 +80,7 @@ export function TimesheetMobileList() {
   return (
     <>
       <div className="space-y-2.5">
-        {groupedTimesheets.map((group) => {
+        {groupedTimesheets.map((group, idx) => {
           const groupKey = `${group.employeeId}_${group.date}`;
           const isExpanded = expandedGroups.has(groupKey);
           const projectNames = [...new Set(group.entries.map(e => e.projectName))];
@@ -95,21 +95,31 @@ export function TimesheetMobileList() {
               : group.entries[0]?.status;
           const dominantPayment = group.entries.map(e => e.payment_status).includes('paid') ? 'paid' : group.entries[0]?.payment_status;
 
-          const accentColor: AccentColor = dominantPayment === 'paid'
-            ? 'green'
+          const accentColor: AccentColor = dominantStatus === 'rejected'
+            ? 'red'
             : dominantStatus === 'pending_approval'
               ? 'amber'
               : dominantStatus === 'approved'
-                ? 'blue'
-                : dominantStatus === 'rejected'
-                  ? 'red'
-                  : 'gray';
+                ? 'green'
+                : 'gray';
+
+          // PAYSUB-93: day boundaries live in sticky section headers, not
+          // repeated inside every card.
+          const showDateHeader = idx === 0 || groupedTimesheets[idx - 1].date !== group.date;
+          const weekdayLabel = getVietnameseWeekdayInfo(group.date)?.label;
+          const dateHeader = [weekdayLabel, formatDate(group.date, 'default')].filter(Boolean).join(', ');
 
           return (
-            <AccentStripCard
-              key={groupKey}
-              accentColor={accentColor}
-            >
+            <div key={groupKey}>
+              {showDateHeader && (
+                <div className="sticky top-0 z-10 mb-2 flex items-center gap-2 bg-muted/40 py-1.5">
+                  <span className="whitespace-nowrap text-xs font-semibold text-foreground">{dateHeader}</span>
+                  <span className="h-px flex-1 bg-border/70" />
+                </div>
+              )}
+              <AccentStripCard
+                accentColor={accentColor}
+              >
               <div
                 className="px-4 pt-3.5 pb-3 cursor-pointer active:bg-muted/40 transition-colors touch-manipulation"
                 onClick={() => {
@@ -132,7 +142,10 @@ export function TimesheetMobileList() {
                     {/* PAYSUB-61: names wrap instead of ellipsizing — a
                         clipped employee name hides data (§5.7). */}
                     <p className="text-sm font-semibold text-foreground leading-tight break-words">{group.employeeName}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{projectDisplay}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 truncate flex items-center gap-1">
+                      <Briefcase className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{projectDisplay}</span>
+                    </p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
                     {getMergedStatusBadge(dominantStatus, dominantPayment)}
@@ -147,13 +160,14 @@ export function TimesheetMobileList() {
                 <div className="flex items-center gap-4 text-xs">
                   <div className="flex items-center gap-1.5">
                     <Clock className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span className="font-semibold text-foreground tabular-nums">{formatHours(group.totalHours)}</span>
+                    <span className="font-medium text-muted-foreground tabular-nums">{formatHours(group.totalHours)}</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  {/* PAYSUB-96: money is the primary anchor — right-aligned,
+                      bold, tabular. */}
+                  <div className="ml-auto flex items-center gap-1.5">
                     <Banknote className="h-3 w-3 text-muted-foreground shrink-0" />
                     <span className="font-semibold text-foreground tabular-nums">{formatCurrency(group.totalAmount)}</span>
                   </div>
-                  <span className="text-muted-foreground ml-auto tabular-nums">{formatDateWithWeekday(group.date, 'short')}</span>
                 </div>
               </div>
 
@@ -185,6 +199,7 @@ export function TimesheetMobileList() {
               )}
 
             </AccentStripCard>
+            </div>
           );
         })}
       </div>

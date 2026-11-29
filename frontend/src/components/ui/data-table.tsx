@@ -448,6 +448,12 @@ export function DataTable<TData, TValue>({
                     >
                       {row.getVisibleCells().map((cell, cellIndex) => {
                         const isFirstCell = stickyFirstColumn && cellIndex === 0;
+                        // The sticky cell must join the row highlight — an
+                        // opaque background that ignores hover read as a
+                        // half-highlighted row (PAYSUB-99).
+                        const rowHoverTint = onRowClick
+                          ? "group-hover:bg-accent/50"
+                          : "group-hover:bg-muted/50";
                         return (
                           <TableCell
                             key={cell.id}
@@ -462,7 +468,7 @@ export function DataTable<TData, TValue>({
                               cellPadding,
                               isFirstCell && getRowClassName?.(row.original),
                               isFirstCell &&
-                                "sticky left-0 z-10 bg-card/90 backdrop-blur-sm"
+                                cn("sticky left-0 z-10 bg-card backdrop-blur-sm", rowHoverTint)
                             )}
                             style={getColumnSizingStyles(cell.column)}
                           >

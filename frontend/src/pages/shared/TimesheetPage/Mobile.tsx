@@ -7,7 +7,7 @@ import { UploadHistorySheet } from "@/components/timesheet/UploadHistorySheet";
 import { RejectUnpaidTimesheetsDialog } from "@/components/timesheet/RejectUnpaidTimesheetsDialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MobilePageShell, MobileSurface } from "@/components/shared/MobilePageShell";
+import { MobilePageShell } from "@/components/shared/MobilePageShell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts";
 import { toast } from "@/components/ui/sonner";
@@ -37,7 +37,7 @@ interface StatCell {
  *  stat cards — same figures, same filter taps, one line of vertical space. */
 function StatsStrip({ cells }: { cells: StatCell[] }) {
   return (
-    <div className="flex items-stretch divide-x divide-border/60 overflow-hidden rounded-2xl border border-border/40 bg-card">
+    <div className="flex items-stretch divide-x divide-border/60 overflow-x-auto rounded-2xl border border-border/40 bg-card [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {cells.map((cell) => {
         const content = (
           <>
@@ -55,8 +55,8 @@ function StatsStrip({ cells }: { cells: StatCell[] }) {
           </>
         );
         const cellClassName = cn(
-          "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 transition-colors",
-          cell.accent ? "bg-primary/5" : "bg-card",
+          "flex min-h-11 min-w-[88px] shrink-0 snap-start flex-col items-center justify-center gap-0.5 px-2 py-1.5 transition-colors",
+          cell.isPressed ? "bg-primary/10" : cell.accent ? "bg-primary/5" : "bg-card",
           cell.onClick && "cursor-pointer hover:bg-muted/50 active:bg-muted/80",
         );
         return cell.onClick ? (
@@ -65,7 +65,7 @@ function StatsStrip({ cells }: { cells: StatCell[] }) {
             type="button"
             aria-pressed={cell.isPressed}
             onClick={cell.onClick}
-            className={cellClassName}
+            className={cn(cellClassName, cell.isPressed && "font-semibold")}
           >
             {content}
           </button>
@@ -368,7 +368,7 @@ export default function TimesheetPageMobile() {
                     ),
                 },
                 {
-                  label: "NV chờ TT",
+                  label: "Chờ thanh toán",
                   value: summary.pendingEmployees ?? 0,
                   accent: true,
                   onClick: () =>
@@ -384,7 +384,7 @@ export default function TimesheetPageMobile() {
       : [];
 
   return (
-    <MobilePageShell className="space-y-2">
+    <MobilePageShell className="space-y-2 bg-muted/40">
       <TimesheetPageHeaderMobile
         onAddTimesheet={handleAddTimesheet}
         onBccUpload={() => setBccUploadOpen(true)}
@@ -401,17 +401,17 @@ export default function TimesheetPageMobile() {
           (admin uses its own dialogs instead). Cells keep their filter taps. */}
       {!isAdmin && statCells.length > 0 && <StatsStrip cells={statCells} />}
 
-      <MobileSurface className="overflow-hidden p-3">
-        <TimesheetDisplaySection
-          timesheetManagement={timesheetManagement}
-          onEdit={handleEditTimesheet}
-          onDelete={handleDelete}
-          onAddTimesheet={handleAddTimesheet}
-          onApprove={isAdmin ? timesheetManagement.handleApprove : undefined}
-          onBulkApprove={isAdmin ? handleBulkApprove : undefined}
-          userRole={userRole}
-        />
-      </MobileSurface>
+      {/* PAYSUB-92: no outer surface — search/filters/list sit directly on
+          the tinted canvas; cards carry their own hairline. */}
+      <TimesheetDisplaySection
+        timesheetManagement={timesheetManagement}
+        onEdit={handleEditTimesheet}
+        onDelete={handleDelete}
+        onAddTimesheet={handleAddTimesheet}
+        onApprove={isAdmin ? timesheetManagement.handleApprove : undefined}
+        onBulkApprove={isAdmin ? handleBulkApprove : undefined}
+        userRole={userRole}
+      />
 
       {/* Admin-only global dialogs */}
       {isAdmin && (

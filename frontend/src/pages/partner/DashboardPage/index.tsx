@@ -274,9 +274,11 @@ const PartnerDashboardPage = () => {
         {/* PRD §5.2: pending-approval requests card. */}
         <ApprovalRequestsCard />
 
-        {/* ── Summary row: workforce card + fee table share bottom edges ── */}
+        {/* ── Summary row: workforce card + fee table. items-start: the
+               workforce card hugs its content — stretching it to the fee
+               table's height left a dead void inside the card (PAYSUB-98). ── */}
         <section className="flex flex-col gap-3">
-          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
             <div className="flex lg:col-span-5">
               <WorkforceOverviewCard month={apiMonth} />
             </div>
@@ -290,7 +292,7 @@ const PartnerDashboardPage = () => {
         {/* ── Leaderboard ── */}
         <ConsolePanel
           kicker="Chi trả"
-          title="Top nhân viên"
+          title="Nhân viên thu nhập cao nhất"
           description={periodLabel}
           isFlush
           bodyClassName="flex flex-1 flex-col"

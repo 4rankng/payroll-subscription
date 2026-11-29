@@ -5,7 +5,7 @@ import { getConsoleKicker } from '@/lib/console';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
-import { Plus, MoreHorizontal, CheckSquare, X, FileUp, FileSpreadsheet, FileSpreadsheet as TableIcon, Trash2, Undo2 } from 'lucide-react';
+import { Plus, Settings2, CheckSquare, X, FileUp, FileSpreadsheet, Trash2, Undo2 } from 'lucide-react';
 
 interface TimesheetPageHeaderMobileProps {
   onAddTimesheet: () => void;
@@ -39,7 +39,6 @@ export function TimesheetPageHeaderMobile({
       <MobilePageHeader
         title="Bảng công"
         kicker={getConsoleKicker(useLocation().pathname)}
-        icon={TableIcon}
         sticky={false}
         bordered={false}
         dense
@@ -54,13 +53,13 @@ export function TimesheetPageHeaderMobile({
               className="h-11 min-w-0 flex-1 rounded-xl px-4 shadow-sm touch-manipulation sm:flex-none"
             >
               <Plus className="mr-1 h-4 w-4" />
-              Nhập
+              Thêm công
             </Button>
 
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
                 <Button variant="outline" size="icon" className="h-11 w-11 shrink-0 rounded-xl border-border bg-card shadow-none touch-manipulation" aria-label="Thêm tùy chọn">
-                  <MoreHorizontal className="h-4 w-4" />
+                  <Settings2 className="h-4 w-4" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="bottom" className="h-auto max-h-[80dvh] overflow-y-auto rounded-t-3xl border-[hsl(var(--surface-border))] bg-card px-4 pt-3">

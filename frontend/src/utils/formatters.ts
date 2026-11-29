@@ -186,11 +186,11 @@ export const formatInt = (value: number | null | undefined): string => {
   return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value);
 };
 
-/** Canonical hours with vi-VN decimal comma: 8.6 → "8,60 giờ". */
+/** Canonical hours with vi-VN decimal comma; whole hours stay clean: 8 → "8 giờ", 8.5 → "8,5 giờ". */
 export const formatHours = (value: number | null | undefined): string => {
-  if (value === null || value === undefined || Number.isNaN(value)) return '0,00 giờ';
+  if (value === null || value === undefined || Number.isNaN(value)) return '0 giờ';
   return `${new Intl.NumberFormat('vi-VN', {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(value)} giờ`;
 };

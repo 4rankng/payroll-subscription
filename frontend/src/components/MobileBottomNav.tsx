@@ -104,8 +104,10 @@ export const MobileBottomNav = ({ groups, moreItems }: MobileBottomNavProps) => 
 
   const navLabelClass = (isActive: boolean) =>
     cn(
-      "font-financial w-full max-w-full text-center text-[9px] font-semibold uppercase leading-tight tracking-[0.08em] transition-colors max-[359px]:line-clamp-2 max-[359px]:break-words min-[360px]:truncate",
-      isActive ? "text-[hsl(var(--foreground))]" : "text-[hsl(var(--muted-foreground))]"
+      // PAYSUB-96: sentence case at 11px — all-caps + wide tracking mangles
+      // Vietnamese diacritics at this size; active tint follows the icon.
+      "font-financial w-full max-w-full text-center text-[11px] font-medium leading-tight tracking-normal transition-colors max-[359px]:line-clamp-2 max-[359px]:break-words min-[360px]:truncate",
+      isActive ? "text-[hsl(var(--primary))]" : "text-[hsl(var(--muted-foreground))]"
     );
 
   const renderActiveIndicator = (isActive: boolean) =>
