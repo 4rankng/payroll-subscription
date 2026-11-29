@@ -12,6 +12,7 @@ import {
   Briefcase01,
   Clipboard,
   Clock,
+  FileCheck01,
   Home01,
   Settings01,
   UserEdit,
@@ -19,7 +20,7 @@ import {
 } from "@untitledui/icons";
 import type { NavGroup, NavLeaf } from "@/components/MobileBottomNav";
 
-const ADMIN_NAV_GROUPS: NavGroup[] = [
+export const ADMIN_NAV_GROUPS: NavGroup[] = [
   { title: "Tổng quan", icon: Home01, path: "/dashboard", end: true },
   { title: "Lương tuần", icon: Clock, path: "/timesheet" },
 ];
@@ -27,6 +28,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
 export const ADMIN_MORE_ITEMS: NavLeaf[] = [
   { title: "Nhật ký", icon: Clipboard, path: "/audit-log" },
   { title: "Người dùng", icon: UserEdit, path: "/users" },
+  { title: "Lịch sử trả lương", icon: FileCheck01, path: "/payment-history" },
   { title: "Sổ cái", icon: BookOpen01, path: "/ledger" },
   { title: "Dự án", icon: Briefcase01, path: "/projects" },
   { title: "Nhân viên", icon: Users01, path: "/employees" },
