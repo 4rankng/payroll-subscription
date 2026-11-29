@@ -143,6 +143,10 @@ func main() {
 	runEmployeeSelfServiceTests(client, testData, reporter, cfg)
 	runTimesheetExtendedTests(client, testData, reporter, cfg)
 
+	// Phase 13: bulk first-time password reset job (LAST — it resets every
+	// never-logged-in account, which must not disturb earlier fixtures)
+	runPasswordResetJobTests(client, testData, reporter, cfg)
+
 	// Summary
 	reporter.PrintSummary()
 	os.Exit(reporter.ExitCode())

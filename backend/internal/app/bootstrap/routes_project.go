@@ -18,6 +18,10 @@ func setupProjectRoutes(protected *gin.RouterGroup, container *Container) {
 		projects.PUT("/:id/employees", container.Handlers.ProjectEmployee.UpdateProjectEmployee)
 		projects.POST("/:id/employees/remove", container.Handlers.ProjectEmployee.RemoveEmployeesFromProject)
 		projects.GET("/:id/employees", container.Handlers.ProjectEmployee.ListProjectEmployees)
+		// PAYSUB-90: quanly composes "Nhân viên của tôi" per project — claim
+		// the whole team (self-grant, no approval) or release it.
+		projects.POST("/:id/claim", container.Handlers.ProjectEmployee.ClaimProject)
+		projects.DELETE("/:id/claim", container.Handlers.ProjectEmployee.ReleaseProject)
 
 		projects.GET("/:id/payrate", container.Handlers.Project.GetCurrentProjectPayrate)
 		projects.POST("/:id/payrate", container.Handlers.Project.CreateProjectPayrate)

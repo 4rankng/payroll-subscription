@@ -151,7 +151,14 @@ export default function TimesheetPage() {
   const isKetoan = user?.role === "ketoan";
   // Provider/hook role semantics preserved from the pre-merge pages
   // Admin → 'admin'; every partner role → 'quanly'.
-  const userRole: "admin" | "quanly" = isAdmin ? "admin" : "quanly";
+  // Real role: the context gates duyệt/loại công on admin + giamdoc (PRD §4).
+  const userRole: "admin" | "giamdoc" | "quanly" | "ketoan" = isAdmin
+    ? "admin"
+    : user?.role === "giamdoc"
+      ? "giamdoc"
+      : user?.role === "ketoan"
+        ? "ketoan"
+        : "quanly";
 
   const [bccUploadOpen, setBccUploadOpen] = useState(false);
   const [bccHistoryOpen, setBccHistoryOpen] = useState(false);

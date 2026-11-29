@@ -15,7 +15,7 @@ interface TimesheetState {
     totalRecords: number;
   } | null;
   sorting: SortingState;
-  userRole: 'admin' | 'quanly';
+  userRole: 'admin' | 'giamdoc' | 'quanly' | 'ketoan';
 }
 
 interface TimesheetActions {
@@ -49,7 +49,7 @@ interface TimesheetFilterState {
   projectEmployees?: Array<{ id: number; name: string; subtitle?: string; cccd?: string; fullname?: string; current_projects?: Array<{ project_id: number }> }>;
   searchTerm?: string;
   onSearchChange?: (v: string) => void;
-  userRole: 'admin' | 'quanly';
+  userRole: 'admin' | 'giamdoc' | 'quanly' | 'ketoan';
   onAddTimesheet?: () => void;
   onExportExcel?: () => void;
   onPaymentHistory?: () => void;
@@ -73,7 +73,7 @@ interface TimesheetProviderProps {
   onAddTimesheet?: () => void;
   onBulkApprove?: () => void;
   bulkTransferPercentage?: number;
-  userRole?: 'admin' | 'quanly';
+  userRole?: 'admin' | 'giamdoc' | 'quanly' | 'ketoan';
   onExportExcel?: () => void;
   onPaymentHistory?: () => void;
   isExportLoading?: boolean;
@@ -93,8 +93,11 @@ export function TimesheetProvider({
   children,
 }: TimesheetProviderProps) {
   const value = useMemo<TimesheetContextValue>(() => {
-    const handleApprove = onApprove || management.handleApprove;
-    const handleReject = management.handleReject;
+    // PRD §4: duyệt/loại công belongs to admin + giamdoc; quanly/ketoan
+    // get no-op handlers so the buttons cannot fire a doomed request.
+    const canApprove = userRole === 'admin' || userRole === 'giamdoc';
+    const handleApprove = canApprove ? (onApprove || management.handleApprove) : () => {};
+    const handleReject = canApprove ? management.handleReject : () => {};
     const handleDelete = onDelete || management.handleDelete;
 
     return {

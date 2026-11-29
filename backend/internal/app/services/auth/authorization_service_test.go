@@ -156,9 +156,9 @@ func TestExistingRoles_NotRegressed(t *testing.T) {
 	assert.True(t, svc.CanAccess("quanly", "/api/v1/projects/1", "PUT"))
 	assert.False(t, svc.CanAccess("quanly", "/api/v1/settings/1", "PUT"))
 	assert.False(t, svc.CanAccess("quanly", "/api/v1/audit/logs", "GET"))
-	// Duyệt/loại công is quanly work: approve/reject single entries and the
-	// pending selection; approve-all/reset-all/bulk-reset/reject-unpaid stay denied.
-	assert.True(t, svc.CanAccess("quanly", "/api/v1/timesheets/bulk-approve", "POST"))
+	// PRD §4: duyệt/loại công belongs to giamdoc — quanly manages entries
+	// but is denied every approve/reject route (deny-overrides).
+	assert.False(t, svc.CanAccess("quanly", "/api/v1/timesheets/bulk-approve", "POST"))
 
 	// Giamdoc reads timesheets and drives the billing-report pipeline, denied on writes
 	assert.True(t, svc.CanAccess("giamdoc", "/api/v1/timesheets", "GET"))
@@ -313,15 +313,15 @@ func TestQuanlyRole_GetTimesheet(t *testing.T) {
 		"admin should be allowed GET /timesheets/:id")
 }
 
-// TestQuanlyKetoan_ApproveRejectTimesheets asserts the duyệt/loại công
-// contract: quanly and ketoan approve and reject single entries (PUT
+// TestApproveRejectTimesheets_RoleMatrix asserts the duyệt/loại công
+// contract (PRD §4): giamdoc approves and rejects single entries (PUT
 // /:id/approve, /:id/reject) and the pending selection (POST bulk-approve,
-// bulk-reject), the global destructive ops stay admin-only for both, and
-// giamdoc keeps its bulk-approve-only grant (no reject, no single PUT).
-func TestQuanlyKetoan_ApproveRejectTimesheets(t *testing.T) {
+// bulk-reject); quanly and ketoan are denied every approve/reject route;
+// the global destructive ops stay admin-only for every partner role.
+func TestApproveRejectTimesheets_RoleMatrix(t *testing.T) {
 	svc := newTestAuthorizationService(t)
 
-	approveAllow := []struct {
+	approveRoutes := []struct {
 		path   string
 		method string
 	}{
@@ -330,10 +330,14 @@ func TestQuanlyKetoan_ApproveRejectTimesheets(t *testing.T) {
 		{"/api/v1/timesheets/bulk-approve", "POST"},
 		{"/api/v1/timesheets/bulk-reject", "POST"},
 	}
+	for _, tc := range approveRoutes {
+		assert.True(t, svc.CanAccess("giamdoc", tc.path, tc.method),
+			"giamdoc should be allowed %s %s (PRD §4: giamdoc duyệt bảng công)", tc.method, tc.path)
+	}
 	for _, role := range []string{"quanly", "ketoan"} {
-		for _, tc := range approveAllow {
-			assert.True(t, svc.CanAccess(role, tc.path, tc.method),
-				"%s should be allowed %s %s (duyệt/loại công)", role, tc.method, tc.path)
+		for _, tc := range approveRoutes {
+			assert.False(t, svc.CanAccess(role, tc.path, tc.method),
+				"%s should be DENIED %s %s (PRD §4: duyệt/loại công is giamdoc's)", role, tc.method, tc.path)
 		}
 	}
 
@@ -346,19 +350,12 @@ func TestQuanlyKetoan_ApproveRejectTimesheets(t *testing.T) {
 		{"/api/v1/timesheets/approve-all", "POST"},
 		{"/api/v1/timesheets/reset-all", "POST"},
 	}
-	for _, role := range []string{"quanly", "ketoan"} {
+	for _, role := range []string{"quanly", "ketoan", "giamdoc"} {
 		for _, tc := range globalDeny {
 			assert.False(t, svc.CanAccess(role, tc.path, tc.method),
 				"%s should be DENIED %s %s (admin-only, deny-overrides)", role, tc.method, tc.path)
 		}
 	}
-
-	assert.True(t, svc.CanAccess("giamdoc", "/api/v1/timesheets/bulk-approve", "POST"),
-		"giamdoc should keep bulk-approve (D19)")
-	assert.False(t, svc.CanAccess("giamdoc", "/api/v1/timesheets/bulk-reject", "POST"),
-		"giamdoc should be DENIED bulk-reject")
-	assert.False(t, svc.CanAccess("giamdoc", "/api/v1/timesheets/5/approve", "PUT"),
-		"giamdoc should be DENIED single approve PUT")
 }
 
 // TestFinanceRoles_ProjectSubresourceRead asserts ketoan/giamdoc hold READ

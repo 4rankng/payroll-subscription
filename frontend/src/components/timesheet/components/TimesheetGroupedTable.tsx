@@ -41,7 +41,7 @@ import { getPayrateUnit } from "./timesheet-pay-unit";
 
 export interface TimesheetGroupedTableProps {
   timesheets: Timesheet[];
-  userRole: "admin" | "quanly";
+  userRole: "admin" | "giamdoc" | "quanly" | "ketoan";
   expandedGroups: Set<string>;
   onToggleGroup: (groupKey: string) => void;
   onRowClick: (timesheet: Timesheet) => void;
@@ -98,10 +98,10 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
           <TableRow className="bg-slate-50 hover:bg-slate-50 border-b border-gray-200">
             <TableHead className="sticky top-0 z-20 bg-slate-50 p-0"><span className="sr-only">Trạng thái</span></TableHead>
             <TableHead className="sticky left-0 top-0 z-30 border-b border-gray-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
-              {userRole === "quanly" ? "Nhân viên · Ngày" : "Nhân viên"}
+              {userRole !== "admin" ? "Nhân viên · Ngày" : "Nhân viên"}
             </TableHead>
             <TableHead className="sticky top-0 z-20 border-b border-gray-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
-              {userRole === "quanly" ? "Dự án · Loại ngày" : "Loại ngày"}
+              {userRole !== "admin" ? "Dự án · Loại ngày" : "Loại ngày"}
             </TableHead>
             <TableHead className="sticky top-0 z-20 border-b border-gray-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               Ca làm · Trạng thái
@@ -141,7 +141,7 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
 interface GroupRowProps {
   group: EmployeeGroupedTimesheet;
   idx: number;
-  userRole: "admin" | "quanly";
+  userRole: "admin" | "giamdoc" | "quanly" | "ketoan";
   isExpanded: boolean;
   onToggle: () => void;
   onRowClick: (timesheet: Timesheet) => void;
@@ -197,7 +197,7 @@ const GroupRow = memo(function GroupRow({
             </TableCell>
             {/* [2] role-specific column */}
             <TableCell className="px-3 py-2.5">
-              {userRole === "quanly" ? (
+              {userRole !== "admin" ? (
                 <PartnerGroupColumn group={group} />
               ) : (
                 <span className="inline-flex items-center gap-1 px-2.5 h-6 rounded-full bg-utility-gray-100 text-xs font-semibold text-muted-foreground tabular-nums">
@@ -359,7 +359,7 @@ const ProjectSection = memo(function ProjectSection({
   project: ProjectTimesheetSection;
   showHeader: boolean;
   isFirstProject: boolean;
-  userRole: "admin" | "quanly";
+  userRole: "admin" | "giamdoc" | "quanly" | "ketoan";
   onRowClick: (timesheet: Timesheet) => void;
 }) {
   return (
@@ -410,7 +410,7 @@ interface EntryRowProps {
   entryIdx: number;
   showDate: boolean;
   startsAfterProjectHeader: boolean;
-  userRole: "admin" | "quanly";
+  userRole: "admin" | "giamdoc" | "quanly" | "ketoan";
   onClick: () => void;
 }
 
@@ -505,7 +505,7 @@ const EntryRow = memo(function EntryRow({ entry, entryIdx, showDate, startsAfter
           "text-xs tabular-nums",
           (!entry.payrate || entry.payrate === 0) ? "text-red-700 font-semibold" : "font-medium text-muted-foreground",
         )}>
-          {(!entry.payrate || entry.payrate === 0) && userRole === "quanly" ? (
+          {(!entry.payrate || entry.payrate === 0) && userRole !== "admin" ? (
             <span
               className="cursor-pointer hover:underline"
               onClick={(e) => {

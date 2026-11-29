@@ -69,7 +69,7 @@ var AuditMatrix = map[AuditAction]map[EntityType]string{
 		EntityTypeUser: "%s đã đăng xuất khỏi hệ thống",
 	},
 	AuditActionChangePassword: {
-		EntityTypeUser: "%s đã đổi mật khẩu",
+		EntityTypeUser: "%s đã đổi mật khẩu cho người dùng %s",
 	},
 	AuditActionExport: {
 		EntityTypeAsset:     "%s đã xuất dữ liệu ra tệp %s",

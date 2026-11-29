@@ -122,6 +122,10 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 	}
 	emailService := notification.NewEmailService(cfg.Notification, emailProvider, repos.Notification, repos.User, emailNotificationPublisher, assetService, logger)
 
+	// First-time password reset notices (reset-first-time-login-password job)
+	// reuse the same provider + history publisher as every other app mail.
+	userService.SetEmailNotifier(emailProvider, emailNotificationPublisher, constants.DefaultEmailSenderAddress)
+
 	// Sao kê statement service (PRD §5.8): workbook export, statement email
 	// and the persisted recipient list (ketoan/giamdoc surface).
 	saoKeService := billing.NewSaoKeService(repos.Timesheet, repos.Employee, repos.Project, settingsService, emailService, logger)

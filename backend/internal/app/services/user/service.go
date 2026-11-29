@@ -41,6 +41,12 @@ type UserService struct {
 	// instead of after that cache's TTL. Optional — nil skips the notification.
 	OnSessionsInvalidated func(ctx context.Context, userID uint)
 
+	// First-time password reset notices (the reset-first-time-login-password
+	// job). Set via SetEmailNotifier; nil sender disables sending (tests).
+	emailSender    domain.EmailDeliveryPort
+	emailPublisher domain.EmailEventPublisher
+	fromEmail      string
+
 	// Logger
 	logger *slog.Logger
 }
@@ -94,6 +100,17 @@ func NewUserService(
 		"hash_parallelism", hashConfig.Parallelism)
 
 	return service
+}
+
+// SetEmailNotifier wires the delivery port and history publisher used by the
+// first-time password reset job to notify users whose password it reset.
+// Mirrors passwordreset.NewService's pair: the shared emailProvider (Resend in
+// production, sandbox otherwise) plus the email-sent history publisher. A nil
+// sender disables sending — reset runs then report notices as skipped.
+func (s *UserService) SetEmailNotifier(sender domain.EmailDeliveryPort, publisher domain.EmailEventPublisher, fromEmail string) {
+	s.emailSender = sender
+	s.emailPublisher = publisher
+	s.fromEmail = fromEmail
 }
 
 // GetUserSummary returns user statistics summary for admin dashboard

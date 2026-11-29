@@ -152,6 +152,111 @@ func (s *EmployeePermissionService) RequestEmployeeAccess(ctx context.Context, e
 	return false, nil
 }
 
+// ClaimProjectEmployees gives the requesting quanly management of every
+// actively assigned employee of a project in one action (PAYSUB-90): all of
+// the project's employees enter "Nhân viên của tôi" with no approval step.
+// Idempotent — already-managed employees (own creations and existing grants)
+// are counted, not re-granted.
+func (s *EmployeePermissionService) ClaimProjectEmployees(ctx context.Context, projectID, userID uint, requesterRole string) (claimed, alreadyManaged int, err error) {
+	if requesterRole != string(domain.RoleQuanly) {
+		return 0, 0, domain.NewValidationError(constants.MsgOnlyPartnerCanRequestEmployeeAccessVN)
+	}
+
+	assignments, err := s.projectEmployeeRepo.GetByProject(ctx, projectID)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	for _, assignment := range assignments {
+		employee, err := s.employeeRepo.GetByID(ctx, assignment.EmployeeID)
+		if err != nil {
+			return claimed, alreadyManaged, err
+		}
+
+		// The creator already manages their own employee.
+		if employee.CreatedBy == userID {
+			alreadyManaged++
+			continue
+		}
+
+		// Idempotency: already-claimed employees succeed without a duplicate row.
+		existing, err := s.employeeUserRepo.GetByEmployeeAndUser(ctx, assignment.EmployeeID, userID)
+		if err != nil {
+			return claimed, alreadyManaged, err
+		}
+		if existing != nil {
+			alreadyManaged++
+			continue
+		}
+
+		if err := s.employeeUserRepo.Create(ctx, &domain.EmployeeUser{
+			EmployeeID: assignment.EmployeeID,
+			UserID:     userID,
+			// Self-grant: the requester is both grantee and granter, auditable as such.
+			GrantedBy: userID,
+		}); err != nil {
+			return claimed, alreadyManaged, err
+		}
+		claimed++
+
+		if s.eventBus != nil {
+			employeeName := strings.TrimSpace(employee.Fullname)
+			actorFullName := audit.GetActorFullName(ctx, s.userRepo, userID)
+			event := domain.NewEmployeeAccessGrantedEvent(ctx, assignment.EmployeeID, employeeName, "", 0, requesterRole, userID, actorFullName)
+			if err := s.eventBus.Publish(ctx, event); err != nil {
+				observability.GetLogger().Error("failed to publish EmployeeAccessGrantedEvent", "error", err)
+			}
+		}
+	}
+
+	return claimed, alreadyManaged, nil
+}
+
+// ReleaseProjectEmployees removes the requesting quanly's claims on every
+// employee of a project (PAYSUB-90 mirror of ClaimProjectEmployees): the
+// project's employees leave "Nhân viên của tôi". Claims on employees of
+// other projects are untouched.
+func (s *EmployeePermissionService) ReleaseProjectEmployees(ctx context.Context, projectID, userID uint, requesterRole string) (released int, err error) {
+	if requesterRole != string(domain.RoleQuanly) {
+		return 0, domain.NewValidationError(constants.MsgOnlyPartnerCanRequestEmployeeAccessVN)
+	}
+
+	assignments, err := s.projectEmployeeRepo.GetByProject(ctx, projectID)
+	if err != nil {
+		return 0, err
+	}
+
+	for _, assignment := range assignments {
+		existing, err := s.employeeUserRepo.GetByEmployeeAndUser(ctx, assignment.EmployeeID, userID)
+		if err != nil {
+			return released, err
+		}
+		if existing == nil {
+			continue
+		}
+
+		if err := s.employeeUserRepo.Delete(ctx, assignment.EmployeeID, userID); err != nil {
+			return released, err
+		}
+		released++
+
+		if s.eventBus != nil {
+			employee, err := s.employeeRepo.GetByID(ctx, assignment.EmployeeID)
+			if err != nil {
+				return released, err
+			}
+			employeeName := strings.TrimSpace(employee.Fullname)
+			actorFullName := audit.GetActorFullName(ctx, s.userRepo, userID)
+			event := domain.NewEmployeeAccessRevokedEvent(ctx, assignment.EmployeeID, employeeName, "", 0, userID, userID, actorFullName)
+			if err := s.eventBus.Publish(ctx, event); err != nil {
+				observability.GetLogger().Error("failed to publish EmployeeAccessRevokedEvent", "error", err)
+			}
+		}
+	}
+
+	return released, nil
+}
+
 // RevokeEmployeeAccess revokes employee access from a user
 func (s *EmployeePermissionService) RevokeEmployeeAccess(ctx context.Context, employeeID, userID, revokedBy uint, revokerRole string) error {
 	employee, err := s.employeeRepo.GetByID(ctx, employeeID)

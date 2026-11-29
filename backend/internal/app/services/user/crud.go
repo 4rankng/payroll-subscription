@@ -500,7 +500,9 @@ func getUnderlyingError(err error) string {
 // ResetFirstTimeLoginPasswords resets passwords for all users who have never
 // logged in (last_login IS NULL). Processes users in pages (default 500/page)
 // so memory stays bounded regardless of how many never-logged-in users exist.
-func (s *UserService) ResetFirstTimeLoginPasswords(ctx context.Context, defaultPassword string) (*dto.ResetFirstTimeLoginPasswordResponse, error) {
+// progress, when non-nil, is called after every page with (processed, total)
+// so the job status endpoint can report tiến độ while the run is going.
+func (s *UserService) ResetFirstTimeLoginPasswords(ctx context.Context, defaultPassword string, progress func(processed, total int)) (*dto.ResetFirstTimeLoginPasswordResponse, error) {
 	s.logger.Info("Admin resetting passwords for first-time users (last_login IS NULL)")
 
 	// Extended-timeout context: the HTTP context may expire, but the bulk job
@@ -519,6 +521,9 @@ func (s *UserService) ResetFirstTimeLoginPasswords(ctx context.Context, defaultP
 	affectedCount := 0
 	failedCount := 0
 	updatedUsernames := make([]string, 0, totalFound)
+	emailedCount := 0
+	skippedNoEmailCount := 0
+	noticeFailedCount := 0
 
 	// Iterate in pages. We re-query each page rather than holding a single
 	// cursor, which is fine because the writes (Update password) mutate a column
@@ -557,6 +562,21 @@ func (s *UserService) ResetFirstTimeLoginPasswords(ctx context.Context, defaultP
 			}
 			affectedCount++
 			updatedUsernames = append(updatedUsernames, user.Username)
+
+			// Notify the user their first-login password was reset. No address
+			// on file (or no notifier wired in tests) is a skip, not a failure.
+			switch {
+			case user.Email == nil || strings.TrimSpace(*user.Email) == "" || s.emailSender == nil:
+				skippedNoEmailCount++
+			case s.sendResetNotice(user):
+				emailedCount++
+			default:
+				noticeFailedCount++
+			}
+		}
+
+		if progress != nil {
+			progress(affectedCount+failedCount, int(totalFound))
 		}
 
 		if len(users) < pageSize {
@@ -564,10 +584,13 @@ func (s *UserService) ResetFirstTimeLoginPasswords(ctx context.Context, defaultP
 		}
 	}
 
-	s.logger.Info("Completed resetting first-time login passwords", "affected_count", affectedCount, "failed_count", failedCount, "total_found", totalFound)
+	s.logger.Info("Completed resetting first-time login passwords", "affected_count", affectedCount, "failed_count", failedCount, "total_found", totalFound, "emailed", emailedCount, "skipped_no_email", skippedNoEmailCount, "notice_failed", noticeFailedCount)
 
 	return &dto.ResetFirstTimeLoginPasswordResponse{
-		Total:     affectedCount,
-		Usernames: updatedUsernames,
+		Total:          affectedCount,
+		Usernames:      updatedUsernames,
+		Emailed:        emailedCount,
+		SkippedNoEmail: skippedNoEmailCount,
+		Failed:         failedCount + noticeFailedCount,
 	}, nil
 }

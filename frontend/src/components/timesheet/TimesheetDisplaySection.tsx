@@ -16,7 +16,7 @@ interface TimesheetDisplaySectionProps {
   onAddTimesheet?: () => void;
   onBulkApprove?: () => void;
   bulkTransferPercentage?: number;
-  userRole?: 'admin' | 'quanly';
+  userRole?: 'admin' | 'giamdoc' | 'quanly' | 'ketoan';
   onExportExcel?: () => void;
   onPaymentHistory?: () => void;
   isExportLoading?: boolean;

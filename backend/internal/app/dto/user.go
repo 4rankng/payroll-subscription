@@ -219,11 +219,18 @@ type UserActivityDetailResponse struct {
 type ResetFirstTimeLoginPasswordResponse struct {
 	Total     int      `json:"Total"`
 	Usernames []string `json:"Usernames"`
+	// Emailed counts reset users notified by email; SkippedNoEmail counts
+	// reset users with no address on file; Failed counts users the job could
+	// not fully process (password update or notice delivery).
+	Emailed        int `json:"Emailed"`
+	SkippedNoEmail int `json:"SkippedNoEmail"`
+	Failed         int `json:"Failed"`
 }
 
 // PasswordResetJobStatusResponse represents the status of the password reset job
 type PasswordResetJobStatusResponse struct {
 	Status    JobStatus `json:"status"`
+	Processed int       `json:"processed"`
 	Total     *int      `json:"total,omitempty"`
 	Usernames []string  `json:"usernames,omitempty"`
 }

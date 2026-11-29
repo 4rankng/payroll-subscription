@@ -57,14 +57,15 @@ func NewUserDeletedEvent(ctx context.Context, userID uint, username, fullname st
 	}
 }
 
-// NewPasswordChangedEvent creates a PasswordChangedEvent
+// NewPasswordChangedEvent creates a PasswordChangedEvent. The audit message
+// names the acting user and the account whose password changed; method travels
+// in the event metadata only, so it must not be passed to the template.
 func NewPasswordChangedEvent(ctx context.Context, userID uint, targetName, method string, actorUserID uint, actorFullName string) PasswordChangedEvent {
 	auditMessage := BuildEventAuditMessage(
 		AuditActionChangePassword,
 		EntityTypeUser,
 		actorFullName,
 		targetName,
-		method,
 	)
 
 	return PasswordChangedEvent{

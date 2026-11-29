@@ -251,7 +251,7 @@ class TimesheetService {
   async approveTimesheet(id: number): Promise<Timesheet> {
     // Validate approval permissions
     if (!canApproveTimesheet()) {
-      throw new Error('Chỉ Admin mới có thể phê duyệt timesheet');
+      throw new Error('Chỉ Admin và Giám đốc mới có thể phê duyệt timesheet');
     }
 
     const response = await apiClient.put<Timesheet>(
@@ -269,7 +269,7 @@ class TimesheetService {
   async rejectTimesheet(id: number, data: RejectTimesheetData): Promise<Timesheet> {
     // Validate rejection permissions
     if (!canApproveTimesheet()) {
-      throw new Error('Chỉ Admin mới có thể loại timesheet');
+      throw new Error('Chỉ Admin và Giám đốc mới có thể loại timesheet');
     }
 
     const response = await apiClient.put<Timesheet>(

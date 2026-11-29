@@ -318,12 +318,24 @@ func (h *UserHandler) GetPasswordResetJobStatus(c *gin.Context) {
 
 	if status == dto.JobStatusCompleted && result != nil {
 		responseData := dto.ResetFirstTimeLoginPasswordResponse{
-			Total:     result.Total,
-			Usernames: result.Usernames,
+			Total:          result.Total,
+			Usernames:      result.Usernames,
+			Emailed:        result.Emailed,
+			SkippedNoEmail: result.SkippedNoEmail,
+			Failed:         result.Failed,
 		}
 		response.Success(c, responseData, constants.MsgUserPasswordResetSuccessfullyVN)
 		return
 	}
 
-	response.Success(c, nil, constants.MsgUserPasswordResetProcessingVN)
+	// Still running: report tiến độ (processed/total) instead of an empty body.
+	processed, total := h.jobManager.GetProgress()
+	responseData := dto.PasswordResetJobStatusResponse{
+		Status:    dto.JobStatusProcessing,
+		Processed: processed,
+	}
+	if total > 0 {
+		responseData.Total = &total
+	}
+	response.Success(c, responseData, constants.MsgUserPasswordResetProcessingVN)
 }
