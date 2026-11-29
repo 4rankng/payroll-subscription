@@ -41,7 +41,7 @@ describe("EmployeeBankInfoCard", () => {
   });
 
   it("shows a clear empty account state without inventing verification", () => {
-    render(
+    const { container } = render(
       <EmployeeBankInfoCard
         profile={{ fullname: "Nguyễn Văn An" } as EmployeeProfile}
       />
@@ -50,6 +50,11 @@ describe("EmployeeBankInfoCard", () => {
     expect(screen.getByText("Chưa có thông tin ngân hàng")).toBeInTheDocument();
     expect(screen.getByText("Liên hệ quản lý để cập nhật")).toBeInTheDocument();
     expect(screen.queryByText("Đã xác minh")).not.toBeInTheDocument();
+
+    // PAYSUB-70: the empty state drops the tall decorative backdrop and any
+    // forced height — it is just the title and the two guidance lines.
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".employee-surface-card")?.className).not.toContain("min-h-");
   });
 
   it("keeps partial bank data in the incomplete state used by request eligibility", () => {

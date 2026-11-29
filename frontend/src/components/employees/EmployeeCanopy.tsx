@@ -66,8 +66,8 @@ export function EmployeeCanopy({
         // A tight, low-chroma range reads as payroll rather than consumer app;
         // bright mint (#10b981) is deliberately out of the ramp.
         background: "linear-gradient(168deg, #0a7a41 0%, #08783e 42%, #065c32 78%, #054d2a 100%)",
-        paddingTop: "calc(env(safe-area-inset-top, 0px) + 1rem)",
-        paddingBottom: wallet || periodSlot ? "1.5rem" : "1.25rem",
+        paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.5rem)",
+        paddingBottom: wallet || periodSlot ? "0.75rem" : "1.25rem",
       }}
       aria-label={wallet?.model.title ?? "Thông tin tài khoản"}
     >
@@ -88,7 +88,7 @@ export function EmployeeCanopy({
           <div className="min-w-0 flex-1">
             <p className="employee-type-header-date text-white/90">{todayLabel}</p>
             <h1
-              className="employee-type-header-name mt-0.5 break-words text-white"
+              className="employee-type-header-name break-words text-white"
               title={employeeName}
             >
               {employeeName || "bạn"}
@@ -159,9 +159,9 @@ export function EmployeeCanopy({
 
         {/* Wallet section */}
         {wallet && (
-          <div className="mt-6">
+          <div className="mt-3">
             <p className="employee-type-label text-white/90">{wallet.model.amountLabel}</p>
-            <div className="mt-2 flex items-end justify-between gap-3">
+            <div className="mt-1 flex items-end justify-between gap-3">
               <p className="employee-type-hero-amount min-w-0 break-words text-white tabular-nums">
                 {amountVisible ? wallet.model.amount : MASKED_AMOUNT}
               </p>
@@ -182,27 +182,29 @@ export function EmployeeCanopy({
             </div>
 
             {showProgress && (
-              <div className="mt-5">
+              <div className="mt-2">
                 {/* Progress bar with glass effect */}
-                <div className="relative h-2 overflow-hidden rounded-full bg-white/20">
+                <div className="relative h-1.5 overflow-hidden rounded-full bg-white/20">
                   <div
                     className="absolute inset-y-0 left-0 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.4)] transition-[width] duration-700 ease-out"
                     style={{ width: `${amountVisible ? progressPercent : 0}%` }}
                   />
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  <div className="min-w-0">
-                    <span className="employee-type-label block text-white/90">Đã nhận</span>
-                    <span className="employee-type-action mt-1 block break-words tabular-nums text-white">
+                {/* PAYSUB-70: paid/remaining share one compact row so the
+                    canopy stays under ~180px at 390px. */}
+                <div className="mt-1.5 grid grid-cols-2 gap-3">
+                  <p className="employee-type-label min-w-0 truncate text-white/90">
+                    Đã nhận{' '}
+                    <span className="employee-type-action text-white tabular-nums">
                       {amountVisible ? formatCurrency(paidAmount) : MASKED_AMOUNT}
                     </span>
-                  </div>
-                  <div className="min-w-0 text-right">
-                    <span className="employee-type-label block text-white/90">Còn lại</span>
-                    <span className="employee-type-action mt-1 block break-words tabular-nums text-white">
+                  </p>
+                  <p className="employee-type-label min-w-0 truncate text-right text-white/90">
+                    Còn lại{' '}
+                    <span className="employee-type-action text-white tabular-nums">
                       {amountVisible ? formatCurrency(remainingAmount) : MASKED_AMOUNT}
                     </span>
-                  </div>
+                  </p>
                 </div>
               </div>
             )}

@@ -18,6 +18,31 @@ export function EmployeeBankInfoCard({
   const accountOwner = profile.bank_account_name?.trim();
   const hasBankInfo = hasEmployeeBankInfo(profile);
 
+  // Empty state stays compact (PAYSUB-70): title plus the two guidance
+  // lines — the tall patterned backdrop is for real account data only.
+  if (!hasBankInfo) {
+    return (
+      <div
+        className={cn("employee-surface-card p-4 text-[var(--employee-text)]", className)}
+        style={style}
+        role="region"
+        aria-labelledby="employee-bank-title"
+      >
+        <h2 id="employee-bank-title" className="employee-type-card-title text-[var(--employee-text)]">
+          Tài khoản nhận tiền
+        </h2>
+        <div className="mt-2 flex flex-col items-center text-center">
+          <p className="employee-type-strong text-[var(--employee-text)]">
+            Chưa có thông tin ngân hàng
+          </p>
+          <p className="employee-type-body-sm mt-1 max-w-xs text-[var(--employee-text-secondary)]">
+            Liên hệ quản lý để cập nhật
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -41,40 +66,29 @@ export function EmployeeBankInfoCard({
           Tài khoản nhận tiền
         </h2>
 
-        {hasBankInfo ? (
-          <div className="mt-5 flex flex-1 flex-col sm:mt-6">
+        <div className="mt-5 flex flex-1 flex-col sm:mt-6">
+          <dl className="min-w-0">
+            <dt className="employee-type-label-caps text-[var(--employee-text)]">Số tài khoản</dt>
+            <dd className="employee-type-bank-value mt-1.5 min-w-0 break-all text-[var(--employee-text)] tabular-nums">
+              {profile.bank_account_number || "—"}
+            </dd>
+          </dl>
+
+          <div className="mt-auto grid grid-cols-2 gap-4 border-t border-[var(--employee-border)] pt-4">
             <dl className="min-w-0">
-              <dt className="employee-type-label-caps text-[var(--employee-text)]">Số tài khoản</dt>
-              <dd className="employee-type-bank-value mt-1.5 min-w-0 break-all text-[var(--employee-text)] tabular-nums">
-                {profile.bank_account_number || "—"}
+              <dt className="employee-type-label-caps text-[var(--employee-text)]">Ngân hàng</dt>
+              <dd className="employee-type-bank-value mt-1 break-words text-[var(--employee-text)]">
+                {profile.bank?.branch_name || "—"}
               </dd>
             </dl>
-
-            <div className="mt-auto grid grid-cols-2 gap-4 border-t border-[var(--employee-border)] pt-4">
-              <dl className="min-w-0">
-                <dt className="employee-type-label-caps text-[var(--employee-text)]">Ngân hàng</dt>
-                <dd className="employee-type-bank-value mt-1 break-words text-[var(--employee-text)]">
-                  {profile.bank?.branch_name || "—"}
-                </dd>
-              </dl>
-              <dl className="min-w-0 text-right">
-                <dt className="employee-type-label-caps text-[var(--employee-text)]">Chủ tài khoản</dt>
-                <dd className="employee-type-bank-value mt-1 break-words text-[var(--employee-text)]">
-                  {accountOwner || "—"}
-                </dd>
-              </dl>
-            </div>
+            <dl className="min-w-0 text-right">
+              <dt className="employee-type-label-caps text-[var(--employee-text)]">Chủ tài khoản</dt>
+              <dd className="employee-type-bank-value mt-1 break-words text-[var(--employee-text)]">
+                {accountOwner || "—"}
+              </dd>
+            </dl>
           </div>
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
-            <p className="employee-type-strong text-[var(--employee-text)]">
-              Chưa có thông tin ngân hàng
-            </p>
-            <p className="employee-type-body-sm mt-1 max-w-xs text-[var(--employee-text-secondary)]">
-              Liên hệ quản lý để cập nhật
-            </p>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );
