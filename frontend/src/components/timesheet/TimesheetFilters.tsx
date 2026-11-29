@@ -12,8 +12,13 @@ import { useIsMobile } from '@/hooks/useBreakpoint';
 import { useTimesheetContext } from '@/components/timesheet/TimesheetContext';
 import { cn } from '@/lib/utils';
 
+// Every timesheet_status bucket (approved/pending_approval/rejected — the DB
+// enum) plus the payment-side filters, so the dropdown can represent any
+// filter state a stat chip drives (PAYSUB-93: totals reconcile when every
+// bucket is reachable).
 const STATUS_OPTIONS = [
   { value: 'pending_approval', label: 'Chờ duyệt' },
+  { value: 'approved', label: 'Đã duyệt' },
   { value: 'pending_payment', label: 'Chờ TT' },
   { value: 'paid', label: 'Đã thanh toán' },
   { value: 'rejected', label: 'Bị loại' },

@@ -22,13 +22,16 @@ import {
 } from "@/hooks/api/useTimesheets";
 import { MobileTimesheetEntry } from "@/components/sheets/timesheet-entry/mobile/MobileTimesheetEntry";
 import { createProjectBulkApprovalContent } from "@/utils/timesheetBulkHelpers";
-import { parseTimesheetStatusFilter } from "@/utils/timesheetFilterHelpers";
+import { parseTimesheetStatusFilter, type TimesheetStatusFilter } from "@/utils/timesheetFilterHelpers";
 import type { Timesheet } from "@/types/api/timesheet.types";
 
 interface StatCell {
   label: string;
   value: number;
   accent?: boolean;
+  /** Amber pending semantics (PAYSUB-93): pending counts read as actionable
+   *  filter chips, not teal highlights. */
+  tone?: 'amber';
   isPressed?: boolean;
   onClick?: () => void;
 }
@@ -44,7 +47,11 @@ function StatsStrip({ cells }: { cells: StatCell[] }) {
             <span
               className={cn(
                 "w-full break-words text-center font-display text-[13px] font-extrabold tabular-nums leading-tight tracking-tight",
-                cell.accent ? "text-primary" : "text-foreground",
+                cell.tone === "amber"
+                  ? "text-amber-600 dark:text-amber-400"
+                  : cell.accent
+                    ? "text-primary"
+                    : "text-foreground",
               )}
             >
               {cell.value.toLocaleString("vi-VN")}
@@ -56,7 +63,15 @@ function StatsStrip({ cells }: { cells: StatCell[] }) {
         );
         const cellClassName = cn(
           "flex min-h-11 min-w-[88px] shrink-0 snap-start flex-col items-center justify-center gap-0.5 px-2 py-1.5 transition-colors",
-          cell.isPressed ? "bg-primary/10" : cell.accent ? "bg-primary/5" : "bg-card",
+          cell.tone === "amber"
+            ? cell.isPressed
+              ? "bg-amber-500/20"
+              : "bg-amber-500/[0.07]"
+            : cell.isPressed
+              ? "bg-primary/10"
+              : cell.accent
+                ? "bg-primary/5"
+                : "bg-card",
           cell.onClick && "cursor-pointer hover:bg-muted/50 active:bg-muted/80",
         );
         return cell.onClick ? (
@@ -333,7 +348,13 @@ export default function TimesheetPageMobile() {
 
   // PAYSUB-61: the two stat cards collapse into one horizontal strip — same
   // figures, same filter taps, one row of small type.
+  // PAYSUB-93: per-status cells are 1-tap filter chips with an active state,
+  // and the strip lists every status bucket so Đã duyệt + Chờ duyệt + Bị loại
+  // always equals Tổng công (the backend total is exactly that sum).
   const summary = timesheetStats.summary;
+  const statusFilter = timesheetManagement.statusFilter;
+  const toggleStatusFilter = (status: TimesheetStatusFilter) =>
+    timesheetManagement.setStatusFilter(statusFilter === status ? "all" : status);
   const showPendingStats =
     !!summary && (summary.pendingApproval > 0 || (summary.pendingEmployees ?? 0) > 0);
   const statCells: StatCell[] =
@@ -344,14 +365,11 @@ export default function TimesheetPageMobile() {
           {
             label: "Đã duyệt",
             value: summary.approvedEntries,
-            accent: timesheetManagement.statusFilter === "approved",
-            isPressed: timesheetManagement.statusFilter === "approved",
+            accent: statusFilter === "approved",
+            isPressed: statusFilter === "approved",
             onClick:
               summary.approvedEntries > 0
-                ? () =>
-                    timesheetManagement.setStatusFilter(
-                      timesheetManagement.statusFilter === "approved" ? "all" : "approved",
-                    )
+                ? () => toggleStatusFilter("approved")
                 : undefined,
           },
           ...(showPendingStats
@@ -359,24 +377,26 @@ export default function TimesheetPageMobile() {
                 {
                   label: "Chờ duyệt",
                   value: summary.pendingApproval,
-                  accent: true,
-                  onClick: () =>
-                    timesheetManagement.setStatusFilter(
-                      timesheetManagement.statusFilter === "pending_approval"
-                        ? "all"
-                        : "pending_approval",
-                    ),
+                  tone: "amber" as const,
+                  isPressed: statusFilter === "pending_approval",
+                  onClick: () => toggleStatusFilter("pending_approval"),
                 },
                 {
                   label: "Chờ thanh toán",
                   value: summary.pendingEmployees ?? 0,
-                  accent: true,
-                  onClick: () =>
-                    timesheetManagement.setStatusFilter(
-                      timesheetManagement.statusFilter === "pending_payment"
-                        ? "all"
-                        : "pending_payment",
-                    ),
+                  tone: "amber" as const,
+                  isPressed: statusFilter === "pending_payment",
+                  onClick: () => toggleStatusFilter("pending_payment"),
+                },
+              ]
+            : []),
+          ...(summary.rejectedEntries > 0
+            ? [
+                {
+                  label: "Bị loại",
+                  value: summary.rejectedEntries,
+                  isPressed: statusFilter === "rejected",
+                  onClick: () => toggleStatusFilter("rejected"),
                 },
               ]
             : []),
