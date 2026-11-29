@@ -555,8 +555,6 @@ function TimesheetEntrySheetComponent({
             endDate={dateRange.endDate}
             onStartDateChange={handleStartDateChange}
             onEndDateChange={handleEndDateChange}
-            minDate={useMemo(() => new Date(Date.now() - 14 * 24 * 60 * 60 * 1000), [])}
-            maxDate={useMemo(() => new Date(), [])}
           />
 
           <div className="min-w-6 flex-1" />

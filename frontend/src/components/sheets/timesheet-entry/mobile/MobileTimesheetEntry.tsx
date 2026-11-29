@@ -97,10 +97,6 @@ export function MobileTimesheetEntry({
     [projects, formData.projectId],
   );
   const isFlexibleProject = selectedProject?.is_flexible === true;
-  const dateBounds = useMemo(
-    () => ({ min: new Date(Date.now() - 14 * 86400000), max: new Date() }),
-    [],
-  );
 
   const dates = useMemo(() => {
     const list: string[] = [];
@@ -471,8 +467,6 @@ export function MobileTimesheetEntry({
             endDate={dateRange.endDate}
             onStartDateChange={handleStartDate}
             onEndDateChange={handleEndDate}
-            minDate={dateBounds.min}
-            maxDate={dateBounds.max}
           />
         </div>
 
