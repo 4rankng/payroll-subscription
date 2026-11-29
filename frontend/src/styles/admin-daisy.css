@@ -70,6 +70,17 @@
     padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
 
+  /* A rendered .mobile-page already reserves the fixed bottom-nav clearance
+     (base.css .mobile-page padding-bottom + the page's own bottom padding).
+     The frame's 7rem reserve stacks on top of it and leaves a dead scroll
+     zone above the nav (PAYSUB-68 measured 193px below the fee table's last
+     row against the ~68px nav clearance). Keep only the safe-area inset for
+     those surfaces. Tablet/desktop render no .mobile-page and keep the rule
+     above. */
+  [data-admin-ui] .admin-page-frame:has(.mobile-page) {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
   @media (min-width: 768px) {
     [data-admin-ui] .admin-page-frame {
       padding-right: 0;

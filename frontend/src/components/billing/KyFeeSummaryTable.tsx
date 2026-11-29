@@ -100,8 +100,15 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
 
   return (
     /* DASH-03: desktop variant fills the grid row height so both
-       summary cards share bottom edges; mobile keeps its natural height. */
-    <ConsolePanel className={cn('flex flex-col gap-3', !isMobile && 'h-full', className)}>
+       summary cards share bottom edges; mobile keeps its natural height.
+       Mobile also ends the panel at the footer row (body bottom flush) so
+       the page below the table is only the bottom-nav clearance — the
+       shared body padding would otherwise sit between the last row and
+       the page edge (PAYSUB-68). */
+    <ConsolePanel
+      className={cn('flex flex-col gap-3', !isMobile && 'h-full', className)}
+      bodyClassName={isMobile ? 'pb-0' : undefined}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className={cn('font-bold text-foreground', isMobile ? 'text-[13px]' : 'text-sm')}>
           NV theo kỳ trả và phí
