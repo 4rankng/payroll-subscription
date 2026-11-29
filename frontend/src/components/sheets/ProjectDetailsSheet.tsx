@@ -342,38 +342,38 @@ function ProjectDetailsSheet({
           {/* Sticky pill tab bar — breaks out of template's content padding, re-pads.
               'info' value kept for the overview tab so URL deep-links remain stable. */}
           <div className="-mx-4 sm:-mx-6 sticky top-0 z-10 bg-card border-b border-border/65 px-4 sm:px-6 pb-2 pt-0.5">
-            <TabsList className="bg-transparent p-0 h-auto w-full inline-flex gap-1 overflow-x-auto">
+            <TabsList className="bg-transparent p-0 h-auto w-full inline-flex gap-0.5 sm:gap-1">
               <TabsTrigger
                 value="overview"
-                className="min-h-11 sm:min-h-9 flex-1 gap-1.5 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="min-h-11 sm:min-h-9 min-w-0 flex-1 gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="text-xs font-semibold">Tổng quan</span>
+                <LayoutGrid className="hidden h-3.5 w-3.5 sm:block" />
+                <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">Tổng quan</span>
               </TabsTrigger>
               <TabsTrigger
                 value="employees"
-                className="min-h-11 sm:min-h-9 flex-1 gap-1.5 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="min-h-11 sm:min-h-9 min-w-0 flex-[1.35_1_0%] gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <Users className="h-3.5 w-3.5" />
-                <span className="text-xs font-semibold">Nhân viên</span>
-                <span className="ml-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-muted px-1.5 py-px text-xs font-bold tabular-nums leading-none">
+                <Users className="hidden h-3.5 w-3.5 sm:block" />
+                <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">Nhân viên</span>
+                <span className="ml-0.5 inline-flex min-w-3.5 items-center justify-center rounded-full bg-muted px-1 py-px text-[11px] font-bold tabular-nums leading-none sm:min-w-4 sm:px-1.5 sm:text-xs">
                   {activeEmployeesCount}
                 </span>
               </TabsTrigger>
               <TabsTrigger
                 value="payrates"
-                className="min-h-11 sm:min-h-9 flex-1 gap-1.5 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="min-h-11 sm:min-h-9 min-w-0 flex-1 gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <DollarSign className="h-3.5 w-3.5" />
-                <span className="text-xs font-semibold">Lương</span>
+                <DollarSign className="hidden h-3.5 w-3.5 sm:block" />
+                <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">Lương</span>
               </TabsTrigger>
               {canManageProjectAccess && (
                 <TabsTrigger
                   value="access"
-                  className="min-h-11 sm:min-h-9 flex-1 gap-1.5 rounded-lg px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="min-h-11 sm:min-h-9 min-w-0 flex-1 gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span className="text-xs font-semibold">Phân quyền</span>
+                  <ShieldCheck className="hidden h-3.5 w-3.5 sm:block" />
+                  <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">Phân quyền</span>
                 </TabsTrigger>
               )}
             </TabsList>
