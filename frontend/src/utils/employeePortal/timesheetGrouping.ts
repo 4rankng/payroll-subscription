@@ -175,7 +175,7 @@ export const groupTimesheetsByDay = (
     else if (d._total > 0 && d._paid > 0) paymentStatus = 'partial';
     else paymentStatus = 'unpaid';
     const { _paid, _unpaid, _pending, _total, _hasForcePayroll, ...rest } = d;
-    return { ...rest, paymentStatus, hasForcePayroll: _hasForcePayroll } as AggregatedDay;
+    return { ...rest, paymentStatus, hasForcePayroll: _hasForcePayroll, allRejected: d.rejectedCount > 0 && d.rejectedCount === _total } as AggregatedDay;
   });
   return days.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 };
