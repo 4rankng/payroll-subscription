@@ -103,6 +103,7 @@ describe('MissingMobileSection', () => {
     vi.mocked(useIsMobile).mockReturnValue(false);
     xlsxMocks.aoa = [];
     xlsxMocks.writeFile.mockClear();
+    window.localStorage.clear();
   });
 
   it('renders nothing while loading (no dead card)', () => {
@@ -393,5 +394,54 @@ describe('MissingMobileSection', () => {
       [2, 'Lê Văn Trùng Hai', '0912345678', 'Dùng chung với: Lê Văn Trùng Một — 2 nhân viên ngoài phạm vi'],
       [1, 'Phạm Thị Năm', '0987654321', '1 nhân viên ngoài phạm vi'],
     ]);
+  });
+
+  it('collapses to one compact line on phones, expanding shows the full alert (PAYSUB-58)', () => {
+    vi.mocked(useIsMobile).mockReturnValue(true);
+    render(
+      <MemoryRouter><MissingMobileSection /></MemoryRouter>,
+    );
+
+    // Collapsed: counts on one line, no description, no pills.
+    expect(screen.getByText('Thiếu SĐT 2 · Trùng 3')).toBeInTheDocument();
+    expect(screen.queryByText(/không thể đăng nhập bằng SĐT/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Thiếu số điện thoại/ })).not.toBeInTheDocument();
+
+    // "Xem" opens the full alert: description, pills and lists.
+    fireEvent.click(screen.getByRole('button', { name: 'Xem danh sách' }));
+    expect(screen.getByText(/không thể đăng nhập bằng SĐT/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Thiếu số điện thoại/ })).toBeInTheDocument();
+  });
+
+  it('hides on phones after dismissal and returns only when the counts change (PAYSUB-58)', () => {
+    vi.mocked(useIsMobile).mockReturnValue(true);
+    const first = render(
+      <MemoryRouter><MissingMobileSection /></MemoryRouter>,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ẩn cảnh báo cho đến khi số liệu thay đổi' }),
+    );
+    expect(screen.queryByText(/Thiếu SĐT/)).not.toBeInTheDocument();
+
+    // Same counts after a remount: the dismissal persists.
+    first.unmount();
+    const second = render(
+      <MemoryRouter><MissingMobileSection /></MemoryRouter>,
+    );
+    expect(screen.queryByText(/Thiếu SĐT/)).not.toBeInTheDocument();
+
+    // Counts changed: the warning comes back with the new figures.
+    vi.mocked(useDuplicateMobiles).mockReturnValue({
+      groups: duplicateGroups,
+      totalEmployees: 4,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    second.unmount();
+    render(
+      <MemoryRouter><MissingMobileSection /></MemoryRouter>,
+    );
+    expect(screen.getByText('Thiếu SĐT 2 · Trùng 4')).toBeInTheDocument();
   });
 });

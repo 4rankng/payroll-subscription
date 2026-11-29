@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { KeyboardEvent } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Download, Phone } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Download, Phone, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -72,6 +72,9 @@ function makeRowProps(
 
 const CLICKABLE_ROW_CLASS =
   'cursor-pointer transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-600';
+
+/** PAYSUB-58: phone-only "hide this warning" marker, keyed to the counts shown. */
+const DISMISS_STORAGE_KEY = 'payroll:missing-mobile-dismissed';
 
 /** Excel text mirror of the ProjectCell display: code name [schedule] [• position]. */
 function projectText(projects: CurrentProject[]): string {
@@ -173,6 +176,27 @@ export const MissingMobileSection = ({
     isLoading: duplicateLoading,
   } = useDuplicateMobiles();
 
+  // PAYSUB-58: phones collapse this alert to one line and can hide it until
+  // the situation changes — the dismissal is keyed to the counts shown.
+  const countsSignature = `${missingEmployees.length}:${duplicateTotal}`;
+  const [dismissedSignature, setDismissedSignature] = useState<string | null>(
+    () => {
+      try {
+        return window.localStorage.getItem(DISMISS_STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    },
+  );
+  const dismiss = useCallback(() => {
+    try {
+      window.localStorage.setItem(DISMISS_STORAGE_KEY, countsSignature);
+    } catch {
+      // Storage unavailable — the dismissal just won't survive a reload.
+    }
+    setDismissedSignature(countsSignature);
+  }, [countsSignature]);
+
   const toggle = useCallback(() => setIsExpanded(v => !v), []);
 
   // Excel exports mirror the rows on screen exactly (same order, same
@@ -216,13 +240,48 @@ export const MissingMobileSection = ({
   // partner with a healthy phone book never sees an empty warning shell.
   if (missingLoading || duplicateLoading) return null;
   if (missingEmployees.length === 0 && groups.length === 0) return null;
+  // Dismissed on phones: hidden until the counts change (PAYSUB-58).
+  if (isMobile && dismissedSignature === countsSignature) return null;
 
   return (
     <div className="overflow-hidden rounded-xl border border-amber-200 bg-card">
-      {/* Designed as the app's card + icon-chip component rather than a tinted
-          block: amber icon chip, foreground title, and counts as compact
-          colour-coded chips that read as data, not as controls. */}
-      <div className="flex items-start gap-2.5 px-3 py-2.5 sm:px-4 sm:py-3">
+      {isMobile && !isExpanded ? (
+        /* PAYSUB-58: phones see one compact line — the counts, a way to open
+           the lists, and a hide-until-the-numbers-change button. */
+        <div className="flex items-center gap-2 px-3 py-1.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <p className="min-w-0 flex-1 truncate text-xs font-semibold tabular-nums text-amber-900">
+            {[
+              missingEmployees.length > 0 && `Thiếu SĐT ${missingEmployees.length}`,
+              duplicateTotal > 0 && `Trùng ${duplicateTotal}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label="Xem danh sách"
+            className="min-h-11 rounded-lg px-2 text-xs font-semibold text-amber-700 outline-amber-600 hover:bg-amber-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            Xem
+          </button>
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label="Ẩn cảnh báo cho đến khi số liệu thay đổi"
+            className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-amber-600 hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        /* Designed as the app's card + icon-chip component rather than a tinted
+           block: amber icon chip, foreground title, and counts as compact
+           colour-coded chips that read as data, not as controls. */
+        <div className="flex items-start gap-2.5 px-3 py-2.5 sm:px-4 sm:py-3">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
           <AlertTriangle className="h-4 w-4" aria-hidden="true" />
         </div>
@@ -294,6 +353,16 @@ export const MissingMobileSection = ({
           </div>
         </div>
 
+        {isMobile && (
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label="Ẩn cảnh báo cho đến khi số liệu thay đổi"
+            className="-mr-1 -my-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -312,6 +381,7 @@ export const MissingMobileSection = ({
           </span>
         </Button>
       </div>
+      )}
 
       {/* Expanded list. Phones get card lists — a 760px-wide table cannot be
           read at 390px, it just scrolls sideways with cut columns. */}

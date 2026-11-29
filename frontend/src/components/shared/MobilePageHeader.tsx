@@ -30,6 +30,8 @@ interface MobilePageHeaderProps {
   bordered?: boolean;
   /** Optional class override */
   className?: string;
+  /** Tighter vertical padding for data-dense screens. */
+  dense?: boolean;
 }
 
 /**
@@ -52,6 +54,7 @@ export const MobilePageHeader = ({
   sticky = false,
   bordered = false,
   className,
+  dense = false,
 }: MobilePageHeaderProps) => {
   // Admin routes carry the toto theme toggle in the title row on phones — the
   // viewport corner belongs to the OS status bar there. Partner/employee
@@ -64,13 +67,16 @@ export const MobilePageHeader = ({
         sticky || bordered ? 'bg-card' : 'bg-transparent',
         bordered && 'border-b border-border',
         sticky && 'sticky top-0',
-        'px-4 pb-2 pt-2.5',
+        'px-4 pt-2.5',
+        dense ? 'pb-0.5' : 'pb-2',
         className,
       )}
       style={{
-        paddingTop: sticky
-          ? 'var(--mobile-header-top-padding, calc(env(safe-area-inset-top, 0px) + 1rem))'
-          : 'var(--mobile-nonsticky-header-top-padding, var(--mobile-header-top-padding, calc(env(safe-area-inset-top, 0px) + 1rem)))',
+        paddingTop: dense
+          ? 'calc(env(safe-area-inset-top, 0px) + 0.125rem)'
+          : sticky
+            ? 'var(--mobile-header-top-padding, calc(env(safe-area-inset-top, 0px) + 1rem))'
+            : 'var(--mobile-nonsticky-header-top-padding, var(--mobile-header-top-padding, calc(env(safe-area-inset-top, 0px) + 1rem)))',
       }}
     >
       <div
@@ -109,7 +115,9 @@ export const MobilePageHeader = ({
             />
           )}
           <div className="min-w-0 flex-1">
-            {kicker && <p className="console-kicker mb-1">{kicker}</p>}
+            {kicker && (
+              <p className={cn('console-kicker', dense ? 'mb-0' : 'mb-1')}>{kicker}</p>
+            )}
             <h1 className="break-words font-display text-xl font-bold leading-tight tracking-tight text-foreground">
               {title}
             </h1>

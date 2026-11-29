@@ -140,7 +140,7 @@ const PartnerDashboardMobile = () => {
     <MobilePageShell className="space-y-2">
       <MobilePageHeader
         title="Tổng quan"
-        subtitle={periodLabel}
+        dense
         kicker={user?.role ? ROLE_EYEBROW[user.role] : undefined}
       />
       <TimesheetMonthSelector value={selectedMonth} onChange={handleMonthChange} />
