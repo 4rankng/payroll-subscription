@@ -431,6 +431,17 @@ func (h *Handler) UpdateEmployee(c *gin.Context) {
 	if req.Mobile != nil {
 		employee.Mobile = *req.Mobile
 	}
+	if req.Address != nil {
+		employee.Address = *req.Address
+	}
+	if req.DateOfBirth != nil {
+		parsed, parseErr := time.Parse("2006-01-02", *req.DateOfBirth)
+		if parseErr != nil {
+			response.BadRequest(c, constants.MsgInvalidDateFormatVN)
+			return
+		}
+		employee.DateOfBirth = &parsed
+	}
 
 	if err := h.employeeService.UpdateEmployee(c.Request.Context(), employee, userID.(uint)); err != nil {
 		logger := observability.GetLogger()

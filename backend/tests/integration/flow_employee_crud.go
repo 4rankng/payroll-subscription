@@ -240,6 +240,34 @@ func runEmployeeCRUDTests(client *APIClient, data *TestData, reporter *Reporter,
 		return AssertEqual("mobile", mobile, resp.Mobile)
 	})
 
+	// PAYSUB-105: address and date_of_birth must survive a PUT — the update
+	// endpoint used to report 200 while silently dropping both fields (false
+	// success reproducible by admin and giamdoc alike).
+	reporter.RunTest(flowEmployee, "Update employee address and birth date persist", func() error {
+		if testEmpID == 0 {
+			return fmt.Errorf("no test employee ID")
+		}
+		address := "Dia chi PAYSUB-105 " + prefix
+		dob := "1990-05-20"
+		body := UpdateEmployeeRequest{Address: &address, DateOfBirth: &dob}
+		if _, status, err := admin.Put(fmt.Sprintf("/api/v1/employees/%d", testEmpID), body); err != nil {
+			return fmt.Errorf("update address: %w", err)
+		} else if status >= 400 {
+			return fmt.Errorf("update address returned HTTP %d", status)
+		}
+		var resp EmployeeResponse
+		if _, err := admin.GetInto(fmt.Sprintf("/api/v1/employees/%d", testEmpID), &resp); err != nil {
+			return fmt.Errorf("get after address update: %w", err)
+		}
+		if err := AssertEqual("address", address, resp.Address); err != nil {
+			return err
+		}
+		if resp.DateOfBirth == nil {
+			return fmt.Errorf("date_of_birth: expected %s, got empty", dob)
+		}
+		return AssertEqual("date_of_birth", dob, *resp.DateOfBirth)
+	})
+
 	// --- Employee User Access ---
 
 	reporter.RunTest(flowEmployee, "Get employee users (empty)", func() error {

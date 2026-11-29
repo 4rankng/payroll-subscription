@@ -68,6 +68,10 @@ const defineAbilityFor = (role: string): AppAbility => {
   else if (role === 'giamdoc') {
     can(['read', 'update'], 'SelfAccount');
     can('read', ['Project', 'Employee', 'Notification']);
+    // KB ruling 29/11: giamdoc manages employees (edit + project assignment)
+    // — assignment is employee management, not project editing, so this is
+    // deliberately 'Employee' and NOT 'update Project'.
+    can('update', 'Employee');
     can('manage', 'User');
     cannot('create', 'User');
   }
@@ -218,8 +222,12 @@ export const MODAL_PERMISSIONS: Record<string, ModalPermission> = {
   },
   project_assignment: {
     modalId: 'project_assignment',
+    // Assigning a project updates the employee's assignments — the KB ruling
+    // (29/11) scopes it to employee management ('update Employee'). Keying it
+    // as 'update Project' would deny giamdoc, and SecureModalProvider would
+    // fire a spurious permission toast while the dialog opens (PAYSUB-105).
     action: 'update',
-    subject: 'Project',
+    subject: 'Employee',
     roles: ['admin', 'quanly', 'giamdoc']
   },
   add_employee_to_project: {

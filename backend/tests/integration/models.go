@@ -107,7 +107,9 @@ type EmployeeResponse struct {
 	Fullname          string                `json:"fullname"`
 	Email             *string               `json:"email"`
 	CCCD              string                `json:"cccd"`
+	Address           string                `json:"address"`
 	Mobile            string                `json:"mobile"`
+	DateOfBirth       *string               `json:"date_of_birth,omitempty"`
 	Bank              *EmployeeBankInfo     `json:"bank,omitempty"`
 	BankAccountNumber string                `json:"bank_account_number"`
 	BankAccountName   string                `json:"bank_account_name"`
