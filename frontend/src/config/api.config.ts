@@ -38,6 +38,7 @@ export const API_ENDPOINTS = {
     suspend: (id: number) => `/users/${id}/suspend`,
     activate: (id: number) => `/users/${id}/activate`,
     resetPassword: (id: number) => `/users/${id}/reset-password`,
+    resetFirstTimePasswords: '/users/reset-first-time-login-password',
   },
 
   // Employees
@@ -392,12 +393,6 @@ export const API_ENDPOINTS = {
     osUsers: '/metrics/os-stats/users',
     browserStats: '/metrics/browser-stats',
     browserUsers: '/metrics/browser-stats/users',
-  },
-
-  // Cron Health
-  cronHealth: {
-    jobs: '/cron-jobs',
-    toggle: (name: string) => `/cron-jobs/${name}/toggle`,
   },
 
   // Audit & Security

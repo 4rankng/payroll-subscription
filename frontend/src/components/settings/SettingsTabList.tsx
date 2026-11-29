@@ -1,15 +1,18 @@
+import { RefreshCw05 } from '@untitledui/icons';
 import { Settings } from 'lucide-react';
 
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export const SETTINGS_TABS = {
   general: 'general',
+  jobs: 'jobs',
 } as const;
 
 export const VALID_SETTINGS_TABS = new Set<string>(Object.values(SETTINGS_TABS));
 
 const tabs = [
   { value: SETTINGS_TABS.general, label: 'Trả lương', icon: Settings },
+  { value: SETTINGS_TABS.jobs, label: 'Job hệ thống', icon: RefreshCw05 },
 ] as const;
 
 /**

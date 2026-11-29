@@ -174,6 +174,54 @@ class UserService {
     );
     return { status: 'success' as const, message: 'Export started' };
   }
+
+  /**
+   * Start the first-time-login password reset job (admin). 409 Conflict when
+   * a run is already in flight — the caller surfaces the API message.
+   */
+  async startFirstTimePasswordReset(): Promise<void> {
+    await apiClient.post(API_ENDPOINTS.users.resetFirstTimePasswords, {});
+  }
+
+  /**
+   * Poll the first-time-login password reset job. Null when no job has ever
+   * run (the backend 404s). Two shapes share the endpoint: the running
+   * progress `{status, processed, total?}` and, once finished, the result
+   * `{Total, Usernames, Emailed, SkippedNoEmail, Failed}` (PAYSUB-65).
+   */
+  async getFirstTimePasswordResetStatus(): Promise<PasswordResetJobStatus | PasswordResetJobResult | null> {
+    try {
+      const response = await apiClient.get<
+        PasswordResetJobStatus | PasswordResetJobResult
+      >(API_ENDPOINTS.users.resetFirstTimePasswords);
+      return response.data ?? null;
+    } catch (error) {
+      if (isNotFoundError(error)) return null;
+      throw error;
+    }
+  }
+}
+
+export interface PasswordResetJobStatus {
+  status: string;
+  processed: number;
+  total?: number;
+}
+
+export interface PasswordResetJobResult {
+  Total: number;
+  Usernames?: string[];
+  Emailed: number;
+  SkippedNoEmail: number;
+  Failed: number;
+}
+
+function isNotFoundError(error: unknown): boolean {
+  const status = (error as { http_status?: number; response?: { status?: number } } | null)?.[
+    'http_status'
+  ];
+  const axiosStatus = (error as { response?: { status?: number } } | null)?.response?.status;
+  return status === 404 || axiosStatus === 404;
 }
 
 export const userService = new UserService();

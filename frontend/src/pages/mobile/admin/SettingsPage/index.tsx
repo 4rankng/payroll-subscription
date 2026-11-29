@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { useSettingsForm } from '@/hooks/settings/useSettingsForm';
 import { SettingsGeneralPanel } from '@/components/settings/SettingsGeneralPanel';
+import { PasswordResetJobPanel } from '@/components/settings/PasswordResetJobPanel';
 import {
   SETTINGS_TABS,
   SettingsTabList,
@@ -90,6 +91,10 @@ const SettingsPageMobile = () => {
 
           <TabsContent value={SETTINGS_TABS.general} className="mt-0">
             <SettingsGeneralPanel form={form} />
+          </TabsContent>
+
+          <TabsContent value={SETTINGS_TABS.jobs} className="mt-0">
+            <PasswordResetJobPanel />
           </TabsContent>
         </Tabs>
       </div>
