@@ -68,7 +68,8 @@ describe('Select contract', () => {
 
     const content = screen.getByRole('listbox');
     expect(content).toHaveClass(
-      'bg-popover',
+      'bg-white',
+      'dark:bg-popover',
       'rounded-lg',
       'ring-1',
       'ring-utility-gray-200',

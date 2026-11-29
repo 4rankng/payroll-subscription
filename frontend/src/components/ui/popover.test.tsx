@@ -11,7 +11,8 @@ describe('popover UU surface (W5)', () => {
       </Popover>,
     );
     expect(screen.getByText('Nội dung bộ lọc')).toHaveClass(
-      'bg-popover',
+      'bg-white',
+      'dark:bg-popover',
       'border-utility-gray-200',
       'rounded-xl',
       'shadow-lg',

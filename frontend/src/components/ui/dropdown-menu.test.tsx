@@ -48,7 +48,8 @@ describe('DropdownMenu contract', () => {
 
     const menu = screen.getByRole('menu');
     expect(menu).toHaveClass(
-      'bg-popover',
+      'bg-white',
+      'dark:bg-popover',
       'rounded-lg',
       'ring-1',
       'ring-utility-gray-200',

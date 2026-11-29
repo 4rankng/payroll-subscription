@@ -96,26 +96,26 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
             remaining columns without a horizontal rail. */}
         <TableHeader>
           <TableRow className="bg-muted/30 hover:bg-muted/30 border-b border-border/60">
-            <TableHead className="sticky top-0 z-20 bg-muted/30 p-0"><span className="sr-only">Trạng thái</span></TableHead>
-            <TableHead className="sticky left-0 top-0 z-30 border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 bg-white dark:bg-card p-0"><span className="sr-only">Trạng thái</span></TableHead>
+            <TableHead className="sticky left-0 top-0 z-30 border-b border-border/60 bg-white dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               {userRole !== "admin" ? "Nhân viên · Ngày" : "Nhân viên"}
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-white dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               {userRole !== "admin" ? "Dự án · Loại ngày" : "Loại ngày"}
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-white dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               Ca làm · Trạng thái
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-l border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 border-b border-l border-border/60 bg-white dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               Giờ
             </TableHead>
-            <TableHead className="sticky top-0 z-20 hidden border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap lg:table-cell" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 hidden border-b border-border/60 bg-white dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap lg:table-cell" style={{ letterSpacing: "0.03em" }}>
               {userRole === "admin" ? "Dự án · Đơn giá" : "Đơn giá"}
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-muted/30 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
+            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-white dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               Thành tiền
             </TableHead>
-            <TableHead className="sticky top-0 z-20 bg-muted/30 border-b border-border/60 px-2 py-2"><span className="sr-only">Chi tiết</span></TableHead>
+            <TableHead className="sticky top-0 z-20 bg-white dark:bg-card border-b border-border/60 px-2 py-2"><span className="sr-only">Chi tiết</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

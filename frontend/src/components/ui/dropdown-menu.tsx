@@ -4,7 +4,8 @@ import { Check, ChevronRight, Circle } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-// UU PRO restyle (W6): popper surface = bg-popover + ring-1 ring-utility-gray-200
+// UU PRO restyle (W6): popper surface = solid bg-white (PAYSUB-125 bleed fix;
+// dark keeps the themed surface) + ring-1 ring-utility-gray-200
 // + rounded-lg (ring replaces the border; ring composes with the existing
 // shadow-sm token). Items keep the Radix DOM-focus hook (pointer hover focuses
 // items too, so hover/focus collapse into one surface) restyled to
@@ -51,7 +52,7 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(
-      "z-40 min-w-[8rem] overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-sm ring-1 ring-utility-gray-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+      "z-40 min-w-[8rem] overflow-hidden rounded-lg bg-white dark:bg-popover p-1 text-popover-foreground shadow-sm ring-1 ring-utility-gray-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
       className
     )}
     {...props}
@@ -69,7 +70,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "z-40 min-w-[8rem] overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-sm ring-1 ring-utility-gray-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        "z-40 min-w-[8rem] overflow-hidden rounded-lg bg-white dark:bg-popover p-1 text-popover-foreground shadow-sm ring-1 ring-utility-gray-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         className
       )}
       {...props}
