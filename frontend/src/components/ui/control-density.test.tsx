@@ -51,8 +51,8 @@ describe('shared control density', () => {
     expect(screen.getByLabelText('Ô nhập chung')).toHaveClass('h-11', 'sm:h-9');
     expect(screen.getByRole('combobox', { name: 'Bộ chọn chung' })).toHaveClass('h-11', 'sm:h-9');
     expect(screen.getByRole('textbox', { name: 'Tìm kiếm chung' }).parentElement).toHaveClass(
-      'min-h-11',
-      'sm:min-h-9',
+      'h-11',
+      'sm:h-9',
     );
     // FilterPill renders a non-modal menu trigger (Radix DropdownMenu) rather
     // than a combobox, so outside clicks are never swallowed while it is open.

@@ -160,7 +160,7 @@ export const TimesheetFilters = () => {
           searchTerm={searchTerm}
           onSearchChange={onSearchChange}
           placeholder="Tìm nhân viên, dự án..."
-          className="w-52 sm:min-h-8 sm:text-xs"
+          className="w-52 sm:h-8 sm:text-xs"
         />
       )}
 
