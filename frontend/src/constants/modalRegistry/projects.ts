@@ -124,7 +124,7 @@ export const projectModals: Record<ProjectModalId, ProjectModalMetadata> = {
     description: 'Phân công nhân viên vào dự án',
     category: 'project',
     requiresAuth: true,
-    roles: ['admin', 'quanly'],
+    roles: ['admin', 'quanly', 'giamdoc'],
     componentPath: 'ProjectAssignmentSheet',
     hasParams: true,
     schema: PROJECT_MODAL_IDS.PROJECT_ASSIGNMENT,

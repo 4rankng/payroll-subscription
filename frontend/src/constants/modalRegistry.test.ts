@@ -12,3 +12,14 @@ describe('timesheet_entry modal gate', () => {
     expect(metadata!.roles).toEqual(expect.arrayContaining(['admin', 'quanly', 'giamdoc']));
   });
 });
+
+// The Gán dự án dialog opens through this gate (useModalNavigation role
+// check); giamdoc manages employee project assignments per the KB ruling and
+// must not be bounced with "Không có quyền truy cập".
+describe('project_assignment modal gate', () => {
+  it('grants the assign dialog to admin, quanly and giamdoc', () => {
+    const metadata = getModalMetadata(MODAL_IDS.PROJECT_ASSIGNMENT);
+    expect(metadata).not.toBeNull();
+    expect(metadata!.roles).toEqual(expect.arrayContaining(['admin', 'quanly', 'giamdoc']));
+  });
+});

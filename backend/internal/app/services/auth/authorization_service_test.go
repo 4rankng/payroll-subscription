@@ -366,8 +366,10 @@ func TestApproveRejectTimesheets_RoleMatrix(t *testing.T) {
 
 // TestFinanceRoles_ProjectSubresourceRead asserts ketoan/giamdoc hold READ
 // access to project subresources (detail, current payrate, assignments) so the
-// timesheet detail modal and project inspection work for the read-only
-// finance roles, while every write on those subresources stays denied.
+// timesheet detail modal and project inspection work for the oversight roles.
+// Writes on those subresources stay denied except employee assignment — giamdoc
+// manages employee records and project assignments (KB "Vai trò & phân quyền"),
+// which TestGiamdocRole_EmployeeManagement pins.
 func TestFinanceRoles_ProjectSubresourceRead(t *testing.T) {
 	svc := newTestAuthorizationService(t)
 
@@ -382,7 +384,6 @@ func TestFinanceRoles_ProjectSubresourceRead(t *testing.T) {
 		method string
 	}{
 		{"/api/v1/projects/1/payrate", "POST"},
-		{"/api/v1/projects/1/employees", "POST"},
 		{"/api/v1/projects/1", "PUT"},
 		{"/api/v1/projects/1", "DELETE"},
 	}
@@ -396,6 +397,47 @@ func TestFinanceRoles_ProjectSubresourceRead(t *testing.T) {
 			assert.False(t, svc.CanAccess(role, tc.path, tc.method),
 				"%s should be DENIED %s %s", role, tc.method, tc.path)
 		}
+	}
+
+	assert.False(t, svc.CanAccess("ketoan", "/api/v1/projects/1/employees", "POST"),
+		"ketoan should be DENIED POST /projects/:id/employees (read-only oversight)")
+}
+
+// TestGiamdocRole_EmployeeManagement asserts giamdoc's employee management
+// matrix: edit employee records, update an assignment, assign and unassign
+// projects — while creating/deleting employees and other project writes stay
+// denied, and ketoan keeps full read-only.
+func TestGiamdocRole_EmployeeManagement(t *testing.T) {
+	svc := newTestAuthorizationService(t)
+
+	manageAllow := []struct {
+		path   string
+		method string
+	}{
+		{"/api/v1/employees/5", "PUT"},
+		{"/api/v1/employees/5/projects", "PUT"},
+		{"/api/v1/projects/1/employees", "POST"},
+		{"/api/v1/projects/1/employees/remove", "POST"},
+	}
+	for _, tc := range manageAllow {
+		assert.True(t, svc.CanAccess("giamdoc", tc.path, tc.method),
+			"giamdoc should be allowed %s %s (employee management)", tc.method, tc.path)
+		assert.False(t, svc.CanAccess("ketoan", tc.path, tc.method),
+			"ketoan should be DENIED %s %s (read-only oversight)", tc.method, tc.path)
+	}
+
+	stayDenied := []struct {
+		path   string
+		method string
+	}{
+		{"/api/v1/employees", "POST"},
+		{"/api/v1/employees/5", "DELETE"},
+		{"/api/v1/projects/1/payrate", "POST"},
+		{"/api/v1/projects/1", "PUT"},
+	}
+	for _, tc := range stayDenied {
+		assert.False(t, svc.CanAccess("giamdoc", tc.path, tc.method),
+			"giamdoc should stay DENIED %s %s (outside employee edit/assign)", tc.method, tc.path)
 	}
 }
 

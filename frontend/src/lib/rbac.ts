@@ -32,6 +32,10 @@ export type Capability =
   | "employees:view"
   // Claim employee management (yêu cầu quản lý).
   | "employees:claim"
+  // Manage employee records and project assignments (sửa/gán/xóa phân công).
+  // KB "Vai trò & phân quyền" (phán quyết 29/11): Nhân viên is not read-only
+  // for giamdoc — full employee management alongside admin/quanly.
+  | "employees:manage"
   // User directory management: create, edit, reset password, delete
   // (PRD §5.3: admin AND giamdoc).
   | "users:manage";
@@ -51,6 +55,7 @@ export const ROLE_CAPABILITIES: Record<AppRole, readonly Capability[]> = {
     "projects:manage",
     "employees:view",
     "employees:claim",
+    "employees:manage",
     "users:manage",
   ],
   // PRD §4: quanly — "dự án, nhân viên, bảng công" (manages entries;
@@ -61,12 +66,13 @@ export const ROLE_CAPABILITIES: Record<AppRole, readonly Capability[]> = {
     "projects:manage",
     "employees:view",
     "employees:claim",
+    "employees:manage",
   ],
   // PRD §4: ketoan — "Quyền đọc rộng như giamdoc ... KHÔNG duyệt bảng công".
   ketoan: ["employees:view"],
   // PRD §4: giamdoc — "Duyệt bảng công" + user directory full control
-  // (PRD §5.3).
-  giamdoc: ["timesheet:approve", "employees:view", "users:manage"],
+  // (PRD §5.3) + employee management per KB "Vai trò & phân quyền" (29/11).
+  giamdoc: ["timesheet:approve", "employees:view", "employees:manage", "users:manage"],
   // PRD §4: nhanvien — "Chỉ xem lịch sử trả lương của chính mình".
   nhanvien: [],
 };

@@ -82,6 +82,12 @@ p, giamdoc, /api/v1/timesheets/:id/reject, PUT, allow
 p, giamdoc, /api/v1/timesheets/bulk-reject, POST, allow
 p, giamdoc, /api/v1/projects, GET, allow
 p, giamdoc, /api/v1/employees, GET, allow
+# Employee management (sửa/gán/xóa phân công dự án) per KB "Vai trò & phân
+# quyền" (phán quyết 29/11): trang Nhân viên không phải read-only với Giám
+# đốc. PUT /employees/* also covers the assignment update sub-route.
+p, giamdoc, /api/v1/employees/*, PUT, allow
+p, giamdoc, /api/v1/projects/*/employees, POST, allow
+p, giamdoc, /api/v1/projects/*/employees/remove, POST, allow
 # Read-only project subresources (detail, current payrate, assignments): the
 # timesheet detail modal and project inspection need these for oversight roles.
 p, giamdoc, /api/v1/projects/*, GET, allow

@@ -217,7 +217,7 @@ export const MODAL_REGISTRY: Record<ModalId, ModalMetadata> = {
     description: 'Phân công nhân viên vào dự án',
     category: 'project',
     requiresAuth: true,
-    roles: ['admin', 'quanly'],
+    roles: ['admin', 'quanly', 'giamdoc'],
     componentPath: '/src/components/sheets/ProjectAssignmentSheet',
     hasParams: true,
     paramSchema: 'projectAssignment'

@@ -169,11 +169,10 @@ export function EmployeeDetailsSheet({
   // partner doesn't manage; hide all mutating actions and offer the one
   // action that makes sense: request management.
   const isPreviewOnly = !isAdmin && employee?.is_accessible === false;
-  // PRD §4: chỉ admin/quanly sửa thông tin nhân viên và gán dự án —
-  // giamdoc/ketoan là vai trò giám sát (employees:view). Casbin trả 403 cho
-  // PUT /employees/:id của giamdoc, nên ẩn các nút thay vì để bấm hụt
-  // (PAYSUB-105).
-  const canManageEmployees = useCan('employees:claim');
+  // KB "Vai trò & phân quyền" (phán quyết 29/11): trang Nhân viên không phải
+  // read-only với Giám đốc — admin/quanly/giamdoc sửa thông tin và quản lý
+  // phân công dự án; ketoan giữ nguyên chỉ xem (employees:view).
+  const canManageEmployees = useCan('employees:manage');
   const requestAccess = useRequestEmployeeAccess();
   const handleClaimAccess = useCallback(() => {
     if (!employee) return;

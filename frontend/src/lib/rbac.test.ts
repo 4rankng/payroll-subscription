@@ -18,6 +18,7 @@ describe("ROLE_CAPABILITIES (PRD §4 matrix)", () => {
     expect(holds("admin", "projects:manage")).toBe(true);
     expect(holds("admin", "employees:view")).toBe(true);
     expect(holds("admin", "employees:claim")).toBe(true);
+    expect(holds("admin", "employees:manage")).toBe(true);
     expect(holds("admin", "users:manage")).toBe(true);
   });
 
@@ -27,6 +28,7 @@ describe("ROLE_CAPABILITIES (PRD §4 matrix)", () => {
     expect(holds("quanly", "projects:manage")).toBe(true);
     expect(holds("quanly", "employees:view")).toBe(true);
     expect(holds("quanly", "employees:claim")).toBe(true);
+    expect(holds("quanly", "employees:manage")).toBe(true);
     // PAYSUB-86: PRD §4 — approval belongs to giamdoc, not quanly.
     expect(holds("quanly", "timesheet:approve")).toBe(false);
     expect(holds("quanly", "timesheet:admin-ops")).toBe(false);
@@ -40,12 +42,18 @@ describe("ROLE_CAPABILITIES (PRD §4 matrix)", () => {
     expect(holds("ketoan", "timesheet:edit")).toBe(false);
     expect(holds("ketoan", "timesheet:admin-ops")).toBe(false);
     expect(holds("ketoan", "users:manage")).toBe(false);
+    expect(holds("ketoan", "employees:manage")).toBe(false);
   });
 
-  it("giamdoc duyệt bảng công and manages the user directory", () => {
+  it("giamdoc duyệt bảng công, manages users and employee records", () => {
     expect(holds("giamdoc", "timesheet:approve")).toBe(true);
     expect(holds("giamdoc", "users:manage")).toBe(true);
     expect(holds("giamdoc", "employees:view")).toBe(true);
+    // KB "Vai trò & phân quyền" (phán quyết 29/11): Nhân viên is not read-only
+    // for giamdoc — employee records and project assignments are theirs to
+    // manage. Claim/request-access ("yêu cầu quản lý") stays admin/quanly.
+    expect(holds("giamdoc", "employees:manage")).toBe(true);
+    expect(holds("giamdoc", "employees:claim")).toBe(false);
     // Oversight role — no entry management, no destructive ops.
     expect(holds("giamdoc", "timesheet:edit")).toBe(false);
     expect(holds("giamdoc", "timesheet:admin-ops")).toBe(false);

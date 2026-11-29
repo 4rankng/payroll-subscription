@@ -386,7 +386,7 @@ export const modalConfig: ModalConfig = {
   permissions: {
     action: 'update',
     subject: 'Project',
-    roles: ['admin', 'quanly'],
+    roles: ['admin', 'quanly', 'giamdoc'],
   },
   deeplink: {
     enabled: true,

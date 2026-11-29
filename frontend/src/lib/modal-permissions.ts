@@ -217,7 +217,7 @@ export const MODAL_PERMISSIONS: Record<string, ModalPermission> = {
     modalId: 'project_assignment',
     action: 'update',
     subject: 'Project',
-    roles: ['admin', 'quanly']
+    roles: ['admin', 'quanly', 'giamdoc']
   },
   add_employee_to_project: {
     modalId: 'add_employee_to_project',
