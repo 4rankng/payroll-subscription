@@ -59,6 +59,7 @@ type Services struct {
 	BillingReport           *billing.BillingReportService
 	PaymentHistory          *billing.PaymentHistoryService
 	SaoKe                   *billing.SaoKeService
+	BulkTransfer            *billing.BulkTransferService
 	Settings                *config.SettingsService
 	SettingsConfig          *config.SettingsConfigService
 	ExcelConverter          *reporting.ExcelConverterService
@@ -101,6 +102,7 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 	billingService := billing.NewTransferUploadService(repos.TransferUpload, repos.EmployeePayCycle, repos.Timesheet, repos.Employee, transactionManager, assetService, notificationService, logger)
 	billingReportService := billing.NewBillingReportService(repos.BillingReport, repos.EmployeePayCycle, repos.Timesheet, repos.Employee, repos.Project, settingsConfigService, assetService, notificationService, logger)
 	paymentHistoryService := billing.NewPaymentHistoryService(repos.Timesheet, repos.Employee, repos.Project, repos.EmployeePayCycle, repos.TransferUpload, repos.ProjectEmployee, logger)
+	bulkTransferService := billing.NewBulkTransferService(repos.Timesheet, repos.Employee, logger)
 
 	// Step 4: Create domain services using infrastructure ports
 	timesheetService := timesheet.NewTimesheetService(repos.Timesheet, repos.Employee, repos.Project, repos.ProjectEmployee, repos.Payrate, transactionManager, cachePort, eventBus)
@@ -270,6 +272,7 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 		BillingReport:           billingReportService,
 		PaymentHistory:          paymentHistoryService,
 		SaoKe:                   saoKeService,
+		BulkTransfer:            bulkTransferService,
 		Settings:                settingsService,
 		SettingsConfig:          settingsConfigService,
 		ExcelConverter:          excelConverterService,

@@ -54,5 +54,6 @@ func setupPaymentHistoryRoutes(v1 *gin.RouterGroup, container *Container) {
 	{
 		payrolls.GET("/bank-transfer-histories", container.Middleware.Authorization.Authorize(), container.Handlers.PaymentHistory.List)
 		payrolls.GET("/bank-transfer-histories/export", container.Middleware.Authorization.Authorize(), container.Handlers.PaymentHistory.Export)
+		payrolls.POST("/bulk-transfer-export", container.Middleware.Authorization.Authorize(), container.Handlers.BulkTransfer.Export)
 	}
 }

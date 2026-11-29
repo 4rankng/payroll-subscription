@@ -130,6 +130,9 @@ func main() {
 	// Phase 9.6: sao kê — Sổ cái export/recipients/email
 	runSaoKeTests(client, testData, reporter)
 
+	// Phase 9.7: chuyển lô — MBank bank-file export from the timesheet page
+	runBulkTransferTests(client, testData, reporter)
+
 	// Phase 10: Read-only flows
 	runNotificationTests(client, testData, reporter, cfg)
 	runDashboardTests(client, testData, reporter, cfg)

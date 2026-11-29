@@ -64,6 +64,7 @@ type Handlers struct {
 	Billing         *handlers.BillingHandler
 	PaymentHistory  *handlers.PaymentHistoryHandler
 	SaoKe           *handlers.SaoKeHandler
+	BulkTransfer    *handlers.BulkTransferHandler
 	Asset           *handlers.AssetHandler
 	Cache           *handlers.CacheHandler
 	Email           *handlers.EmailHandler
@@ -218,6 +219,7 @@ func initHandlers(services *bootstrapServices.Services, repos *bootstrapRepos.Re
 		Billing:         handlers.NewBillingHandler(services.Billing, services.BillingReport),
 		PaymentHistory:  handlers.NewPaymentHistoryHandler(services.PaymentHistory, services.Audit),
 		SaoKe:           handlers.NewSaoKeHandler(services.SaoKe, services.Audit),
+		BulkTransfer:    handlers.NewBulkTransferHandler(services.BulkTransfer, services.Audit),
 		Asset:           handlers.NewAssetHandler(services.Asset),
 		EmployeeImport:  employeeImportHandler,
 		Cache:           handlers.NewCacheHandler(services.Cache, logger),

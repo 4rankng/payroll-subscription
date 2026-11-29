@@ -33,6 +33,7 @@ const ENDPOINTS = {
   saokeExport: '/billing/saoke/export',
   saokeSummary: '/billing/saoke/summary',
   saokeSendEmail: '/billing/saoke/email',
+  bulkTransferExport: '/payrolls/bulk-transfer-export',
 } as const;
 
 export interface TransferUploadResult {
@@ -126,6 +127,15 @@ export interface SendSaokeEmailParams {
   work_month: string; // YYYY-MM — kỳ lương month
   to: string[];
   cc?: string[];
+}
+
+/** Chuyển lô export window: inclusive date range + optional Bộ lọc nâng cao. */
+export interface BulkTransferExportParams {
+  from_date: string; // YYYY-MM-DD
+  to_date: string; // YYYY-MM-DD, inclusive
+  cycle: 'weekly' | 'monthly';
+  project_ids?: number[];
+  employee_ids?: number[];
 }
 
 /** One project's row of the sao kê statement summary. */
@@ -256,6 +266,16 @@ class BillingService {
   async exportSaoke(workMonth: string): Promise<void> {
     const qs = new URLSearchParams({ work_month: workMonth });
     await apiClient.download(`${ENDPOINTS.saokeExport}?${qs}`, `sao_ke_tt_${workMonth}.xlsx`);
+  }
+
+  /**
+   * Download the Chuyển lô MBank bank file for one payment window: every
+   * approved-but-unpaid timesheet row inside [from_date, to_date] grouped per
+   * employee. The server's Content-Disposition carries the
+   * MBank_<cycle>_<uuid>.xlsx filename.
+   */
+  async exportBulkTransfer(params: BulkTransferExportParams): Promise<void> {
+    await apiClient.downloadPost(ENDPOINTS.bulkTransferExport, params);
   }
 
   /** Per-project sao kê summary for one kỳ lương month (Xem trước). */

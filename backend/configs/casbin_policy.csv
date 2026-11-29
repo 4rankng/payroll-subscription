@@ -228,3 +228,6 @@ p, ketoan, /api/v1/payrolls/bank-transfer-histories, GET, allow
 p, ketoan, /api/v1/payrolls/bank-transfer-histories/export, GET, allow
 p, giamdoc, /api/v1/payrolls/bank-transfer-histories, GET, allow
 p, giamdoc, /api/v1/payrolls/bank-transfer-histories/export, GET, allow
+p, quanly, /api/v1/payrolls/bulk-transfer-export, POST, allow
+p, ketoan, /api/v1/payrolls/bulk-transfer-export, POST, allow
+p, giamdoc, /api/v1/payrolls/bulk-transfer-export, POST, allow

@@ -4,7 +4,7 @@ import { MobilePageHeader } from '@/components/shared/MobilePageHeader';
 import { getConsoleKicker } from '@/lib/console';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Plus, Settings2, CheckSquare, X, FileUp, FileSpreadsheet, Trash2, Undo2 } from 'lucide-react';
+import { Plus, Settings2, CheckSquare, X, FileUp, FileSpreadsheet, Trash2, Undo2, Banknote } from 'lucide-react';
 
 interface TimesheetPageHeaderMobileProps {
   onAddTimesheet: () => void;
@@ -14,6 +14,8 @@ interface TimesheetPageHeaderMobileProps {
   onBccHistory?: () => void;
   onBccUpload?: () => void;
   onRejectUnpaid?: () => void;
+  /** Chuyển lô — MBank bank-file export from the timesheet page. */
+  onChuyenLo?: () => void;
   userRole?: 'admin' | 'quanly';
   monthValue: string;
   onMonthChange: (value: string) => void;
@@ -26,6 +28,7 @@ export function TimesheetPageHeaderMobile({
   onBccHistory,
   onBccUpload,
   onRejectUnpaid,
+  onChuyenLo,
   userRole = 'admin',
   monthValue,
   onMonthChange,
@@ -97,6 +100,17 @@ export function TimesheetPageHeaderMobile({
                   >
                     <FileUp className="h-5 w-5 text-muted-foreground shrink-0" />
                     <span className="text-sm font-medium">Tải lên BCC</span>
+                  </Button>
+                )}
+
+                {onChuyenLo && (
+                  <Button
+                    variant="ghost"
+                    className="w-full min-h-11 justify-start h-auto px-2 py-3"
+                    onClick={() => { onChuyenLo(); close(); }}
+                  >
+                    <Banknote className="h-5 w-5 text-muted-foreground shrink-0" />
+                    <span className="text-sm font-medium">Chuyển lô</span>
                   </Button>
                 )}
 

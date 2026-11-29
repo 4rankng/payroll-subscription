@@ -219,7 +219,8 @@ func resolveAccessibleEmployeeIDs(db *gorm.DB, userID uint) ([]uint, error) {
 func (b *EmployeeQueryBuilder) BuildGetByIDsQuery(ctx context.Context, ids []int64) *gorm.DB {
 	query := b.DB.Model(&domain.Employee{}).
 		Preload("Creator").
-		Preload("User")
+		Preload("User").
+		Preload("Bank")
 
 	if len(ids) == 0 {
 		return query.Where("1 = 0") // Return no results

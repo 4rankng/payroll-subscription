@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, FileUp, Plus, X } from "lucide-react";
-import { Clock, DotsVertical, Download01 } from "@untitledui/icons";
+import { Clock, DotsVertical, Download01, BankNote01 } from "@untitledui/icons";
+import { ChuyenLoDialog } from "@/components/timesheet/ChuyenLoDialog";
 import { TimesheetMonthSelector } from "@/components/timesheet/TimesheetMonthSelector";
 import { TimesheetFilters } from "@/components/timesheet/TimesheetFilters";
 import { TimesheetListTable } from "@/components/timesheet/TimesheetListTable";
@@ -162,6 +163,7 @@ export default function TimesheetPage() {
 
   const [bccUploadOpen, setBccUploadOpen] = useState(false);
   const [bccHistoryOpen, setBccHistoryOpen] = useState(false);
+  const [chuyenLoOpen, setChuyenLoOpen] = useState(false);
   const [bulkApproveOpen, setBulkApproveOpen] = useState(false);
   const [bulkRejectOpen, setBulkRejectOpen] = useState(false);
   const [bulkRejectReason, setBulkRejectReason] = useState("");
@@ -458,6 +460,12 @@ export default function TimesheetPage() {
                   </DropdownMenuItem>
                 )}
                 {!isAdmin && (
+                  <DropdownMenuItem onClick={() => setChuyenLoOpen(true)}>
+                    <BankNote01 className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Chuyển lô
+                  </DropdownMenuItem>
+                )}
+                {!isAdmin && (
                   <DropdownMenuItem
                     onClick={() => void timesheetManagement.handleExportExcel()}
                     disabled={timesheetManagement.isLoading}
@@ -631,6 +639,8 @@ export default function TimesheetPage() {
         onConfirm={handleBulkApprove}
         loading={timesheetManagement.isLoading}
       />
+
+      <ChuyenLoDialog open={chuyenLoOpen} onOpenChange={setChuyenLoOpen} />
 
       <ConfirmDialog
         open={bulkRejectOpen}
