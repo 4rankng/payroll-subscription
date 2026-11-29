@@ -14,7 +14,7 @@ const PRECACHE_MANIFEST = self.__WB_MANIFEST;
 
 // Cache name — bump version to force SW update when caching strategy changes.
 const CACHE_PREFIX = 'tingting-cache-';
-const CACHE_NAME = 'tingting-cache-v5';
+const CACHE_NAME = 'tingting-cache-v6';
 const IS_DEVELOPMENT = self.location.pathname.endsWith('/dev-sw.js');
 
 // Install event — precache assets
@@ -100,10 +100,19 @@ self.addEventListener('fetch', (event: FetchEvent) => {
   }
 
   // Static assets (Vite hashed files are immutable) — cache first, then network.
+  // A transient network failure must fall back to the cache before giving up:
+  // returning a hard 503 renders the asset broken until a hard reload
+  // (PAYSUB-120 — the sidebar logo bug after deploys).
   event.respondWith(
-    caches.open(CACHE_NAME).then((appCache) => appCache.match(event.request)).then((cached) => {
+    caches.open(CACHE_NAME).then(async (appCache) => {
+      const cached = await appCache.match(event.request);
       if (cached) return cached;
-      return fetch(event.request).catch(() => new Response('Offline', { status: 503, statusText: 'Service Unavailable' }));
+      try {
+        return await fetch(event.request);
+      } catch {
+        const retry = await appCache.match(event.request);
+        return retry ?? new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+      }
     })
   );
 });
