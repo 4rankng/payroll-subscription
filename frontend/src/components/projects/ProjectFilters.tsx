@@ -38,8 +38,6 @@ export const ProjectFilters = ({
         className="w-52"
       />
 
-      <div className="h-5 w-px bg-border/50 shrink-0 hidden sm:block" />
-
       <FilterPill
         value={monthFilter ?? 'all'}
         onChange={(v) => onMonthFilterChange(v === 'all' ? undefined : v)}

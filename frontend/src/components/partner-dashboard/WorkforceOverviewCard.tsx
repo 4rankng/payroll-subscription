@@ -110,21 +110,24 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
                 centreLabel="Tổng NV"
               />
               {/* 12px breakdown rows: label · count · share on one line each.
-                  flex-1 + min-w-0: take the width left after the donut and let
-                  truncate work — w-full overflowed the card edge (PAYSUB-98). */}
+                  flex-1 + min-w-0: take the width left after the donut;
+                  whole units wrap instead of clipping (PAYSUB-129). */}
               <div className="min-w-0 flex-1 space-y-1.5">
                 {segments.map((seg) => (
-                  <div key={seg.label} className="flex items-center gap-2">
+                  // PAYSUB-129: label and value stay whole — the label wraps
+                  // as a unit instead of truncating ("Nghỉ / không ho…"), and
+                  // the value keeps one line ("1.439 NV · 82%" never splits).
+                  <div key={seg.label} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span
                       className="size-2 shrink-0 rounded-full"
                       style={{ backgroundColor: seg.color }}
                       aria-hidden
                     />
-                    <span className="truncate text-xs text-muted-foreground" title={seg.label}>{seg.label}</span>
+                    <span className="whitespace-nowrap text-xs text-muted-foreground" title={seg.label}>{seg.label}</span>
                     <span className="mx-0.5 text-muted-foreground/60" aria-hidden>
                       ·
                     </span>
-                    <span className="ml-auto text-xs font-semibold tabular-nums text-foreground">
+                    <span className="ml-auto whitespace-nowrap text-xs font-semibold tabular-nums text-foreground">
                       {seg.display}
                     </span>
                   </div>

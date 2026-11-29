@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { SearchBar } from '@/components/shared/SearchBar';
+import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import { getCurrentMonthValue } from '@/utils/bankTransferHistoryHelpers';
 import type { PaymentHistoryFilters as FiltersType } from '@/types/api/payroll.types';
 
@@ -41,13 +42,15 @@ export const PaymentHistoryFilters = memo(function PaymentHistoryFilters({
     <div className="console-filter-bar flex-wrap">
       <label className="flex min-h-[36px] w-[calc(50%-3px)] shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted-foreground max-[359px]:w-full sm:w-auto">
         Tháng
-        <input
-          type="month"
+        {/* PAYSUB-129: native <input type=month> rendered browser-locale
+            labels ("November 2026") — swap for the Vietnamese TimesheetMonthSelector
+            (T11/2026 + MonthPicker), same pattern as the sào kê dialogs
+            (PAYSUB-122). Future months stay excluded like the old max attr. */}
+        <TimesheetMonthSelector
           value={filters.month ?? getCurrentMonthValue()}
-          onChange={(event) => set({ month: event.target.value || undefined })}
-          max={getCurrentMonthValue()}
-          className={`${SELECT_CLASS} min-w-0 flex-1 [color-scheme:light] tabular-nums sm:flex-none`}
-          aria-label="Chọn tháng đối chiếu"
+          onChange={(month) => set({ month: month > getCurrentMonthValue() ? getCurrentMonthValue() : month })}
+          allowAll={false}
+          className="min-w-0 flex-1 sm:flex-none"
         />
       </label>
 

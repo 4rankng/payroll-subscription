@@ -182,7 +182,9 @@ function ProjectTable({
         <table className="w-full min-w-[680px] border-collapse text-left">
           <thead className="sticky top-0 z-10">
             <tr className="border-b border-border bg-muted">
-              <th className={cn(TABLE_TH_CLASS, 'w-[76px] font-mono')}>Mã DA</th>
+              {/* PAYSUB-129: no font-mono/tracking on this header — the wide
+                  monospace space read as "Mã  DA" (two spaces). */}
+              <th className={cn(TABLE_TH_CLASS, 'w-[76px]')}>Mã DA</th>
               <th className={cn(TABLE_TH_CLASS, 'min-w-[200px]')}>Tên dự án</th>
               <th className={cn(TABLE_TH_CLASS, 'text-right')}>Nhân sự</th>
               <th className={cn(TABLE_TH_CLASS, 'text-right')}>Thao tác</th>
@@ -358,8 +360,6 @@ const ProjectsPage = () => {
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* View toggle: dense table vs. card grid */}
           <ViewToggle view={activeView} onChange={setViewMode} />
-
-          <div className="hidden md:block h-6 w-px bg-border mx-0.5" />
 
           {/* Search — shared SearchBar primitive (matches D3 Employees) */}
           <SearchBar
