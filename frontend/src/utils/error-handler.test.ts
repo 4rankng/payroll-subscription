@@ -39,4 +39,36 @@ describe("showErrorNotification", () => {
     );
     expect(options.closeButton).toBe(true);
   });
+
+  it("renders one line when the API message equals the custom title", () => {
+    showErrorNotification(
+      { status: "error", message: "Gửi email thất bại", http_status: 500 },
+      "Gửi email thất bại",
+    );
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    const options = vi.mocked(toast).mock.calls[0][0] as {
+      title: string;
+      description?: string;
+      closeButton?: boolean;
+    };
+    expect(options.title).toBe("Gửi email thất bại");
+    expect(options.description).toBeUndefined();
+    expect(options.closeButton).toBe(true);
+  });
+
+  it("keeps title and description when they carry different text", () => {
+    showErrorNotification(
+      { status: "error", message: "Máy chủ tạm thời không phản hồi", http_status: 500 },
+      "Gửi email thất bại",
+    );
+
+    expect(toast).toHaveBeenCalledTimes(1);
+    const options = vi.mocked(toast).mock.calls[0][0] as {
+      title: string;
+      description?: string;
+    };
+    expect(options.title).toBe("Gửi email thất bại");
+    expect(options.description).toBe("Máy chủ tạm thời không phản hồi");
+  });
 });

@@ -408,8 +408,10 @@ export const getErrorDetails = (error: unknown): ErrorDetails => {
 export const showErrorNotification = (error: unknown, customTitle?: string): void => {
   const details = getErrorDetails(error);
   const title = customTitle || details.title || 'Thất bại';
-  const description = details.message;
-  const duration = description.length <= 80 ? 3000 : 6000;
+  // One toast, one copy of the text: when the API message equals the title
+  // (e.g. "Gửi email thất bại"), render the line once instead of twice.
+  const description = details.message.trim() === title.trim() ? undefined : details.message;
+  const duration = (description ?? title).length <= 80 ? 3000 : 6000;
   // closeButton: a rejected upload (e.g. "Mẫu file chấm công không đúng") must
   // stay readable until the user dismisses it — the toast is the only surface
   // that carries the server's reason for a refused file.
