@@ -1,5 +1,6 @@
 // Utility functions for rate operations like copying rates between positions
 import type { PayrateStructure, DayType } from '../types';
+import { formatFullCurrency } from '@/utils/formatters';
 
 /**
  * Copy rates from one position to another
@@ -24,7 +25,7 @@ export const MAX_RATE_PER_HOUR = 10_000_000;
 export const RATE_INPUT_ERRORS = {
   notPositive: 'Mức lương phải lớn hơn 0',
   notInteger: 'Mức lương phải là số nguyên',
-  overCap: `Mức lương không được vượt quá ${MAX_RATE_PER_HOUR.toLocaleString('vi-VN')} ₫/giờ`,
+  overCap: `Mức lương không được vượt quá ${formatFullCurrency(MAX_RATE_PER_HOUR)}/giờ`,
 } as const;
 
 export type RateInputResult =

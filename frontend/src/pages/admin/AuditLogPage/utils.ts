@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { formatDateTimeFull } from '@/utils/formatters';
+import { formatDateTimeFull, formatFullCurrency } from '@/utils/formatters';
 import { VIETNAMESE_AUDIT_LABELS } from '@/types/api/audit.types';
 
 // ─── Action badge colours ────────────────────────────────────────────────────
@@ -193,7 +193,7 @@ export function extractLoginIdentifier(raw: string | null | undefined): string |
 export function formatVND(value: unknown): string {
   const num = typeof value === 'number' ? value : Number(value);
   if (isNaN(num)) return String(value);
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num);
+  return formatFullCurrency(num);
 }
 
 export function formatFieldName(key: string): string {

@@ -274,6 +274,7 @@ const AdminSidebar = () => {
   const unreadCount = unreadData?.count || 0;
 
   const [showProfile, setShowProfile] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const topItems = useMemo(() => {
@@ -505,7 +506,7 @@ const AdminSidebar = () => {
         <SidebarSeparator className="bg-card/[0.06] m-0 shrink-0" />
         <SidebarFooter className="p-2 shrink-0">
           <div className={cn("flex gap-2", isCollapsed ? "flex-col items-center" : "items-center")}>
-          <DropdownMenu>
+          <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
@@ -541,10 +542,10 @@ const AdminSidebar = () => {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
-                className="w-56 z-[9999]"
+                className="z-50 w-56"
                 side="top"
                 align={isCollapsed ? "center" : "end"}
-                sideOffset={8}
+                sideOffset={6}
               >
                 {user && (
                   <>
@@ -558,11 +559,14 @@ const AdminSidebar = () => {
                     <DropdownMenuSeparator />
                   </>
                 )}
-                <DropdownMenuItem onClick={() => setShowProfile(true)}>
+                {/* PAYSUB-130: close the account menu before its sheet/modal
+                    opens — a modal mounted in the same tick stacked under the
+                    still-open dropdown. */}
+                <DropdownMenuItem onClick={() => { setAccountMenuOpen(false); setTimeout(() => setShowProfile(true), 0); }}>
                   <UserCircle className="mr-2 h-4 w-4" aria-hidden="true" />
                   Thông tin cá nhân
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openModal(MODAL_IDS.CHANGE_PASSWORD)}>
+                <DropdownMenuItem onClick={() => { setAccountMenuOpen(false); setTimeout(() => openModal(MODAL_IDS.CHANGE_PASSWORD), 0); }}>
                   <Key01 className="mr-2 h-4 w-4" aria-hidden="true" />
                   Đổi mật khẩu
                 </DropdownMenuItem>

@@ -69,21 +69,6 @@ export function percentToBps(percent: number): number {
 }
 
 /**
- * Pre-configured formatter for VND so we avoid recreating Intl instances.
- */
-const VND_NUMBER_FORMATTER = new Intl.NumberFormat('vi-VN', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
-
-/**
- * Format currency in Vietnamese Dong using locale-aware grouping and a suffix.
- */
-export function formatVND(amount: number): string {
-  return `${VND_NUMBER_FORMATTER.format(amount)} ₫`;
-}
-
-/**
  * Format currency without currency symbol (just number with commas)
  */
 export function formatNumber(amount: number): string {

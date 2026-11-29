@@ -137,6 +137,7 @@ const PartnerSidebar = () => {
   const isCollapsed = getSidebarCollapsedState({ isMobile, open, openMobile });
 
   const [showProfile, setShowProfile] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const handleNavigate = useCallback(() => {
     if (isMobile) setOpenMobile(false);
@@ -254,7 +255,7 @@ const PartnerSidebar = () => {
               The squeeze concern lives on — the pill never shares its
               row. */}
           <div className={cn("flex", isCollapsed ? "flex-col items-center" : "items-center")}>
-          <DropdownMenu>
+          <DropdownMenu open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
@@ -283,10 +284,10 @@ const PartnerSidebar = () => {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              className="w-56 z-[9999]"
+              className="z-50 w-56"
               side="top"
               align={isCollapsed ? "center" : "end"}
-              sideOffset={8}
+              sideOffset={6}
             >
               {user && (
                 <>
@@ -300,11 +301,14 @@ const PartnerSidebar = () => {
                   <DropdownMenuSeparator />
                 </>
               )}
-              <DropdownMenuItem onClick={() => setShowProfile(true)}>
+              {/* PAYSUB-130: close the account menu before its sheet/modal
+                  opens — a modal mounted in the same tick stacked under the
+                  still-open dropdown. */}
+              <DropdownMenuItem onClick={() => { setAccountMenuOpen(false); setTimeout(() => setShowProfile(true), 0); }}>
                 <UserCircle className="mr-2 h-4 w-4" aria-hidden="true" />
                 Thông tin cá nhân
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openModal(MODAL_IDS.CHANGE_PASSWORD)}>
+              <DropdownMenuItem onClick={() => { setAccountMenuOpen(false); setTimeout(() => openModal(MODAL_IDS.CHANGE_PASSWORD), 0); }}>
                 <Key01 className="mr-2 h-4 w-4" aria-hidden="true" />
                 Đổi mật khẩu
               </DropdownMenuItem>

@@ -57,7 +57,7 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed z-[60] flex flex-col gap-4 overflow-hidden border border-utility-gray-200 bg-white dark:bg-card shadow-2xl",
+          "fixed z-[60] flex flex-col gap-4 overflow-hidden border border-utility-gray-200 bg-white dark:bg-card shadow-lg",
           contentPadding === 'default' && "p-4 sm:p-6",
           isMobile
             ? /* Mobile: bottom sheet */

@@ -73,7 +73,7 @@ describe('Select contract', () => {
       'rounded-lg',
       'ring-1',
       'ring-utility-gray-200',
-      'shadow-sm',
+      'shadow-lg',
     );
 
     // Popper contract: the listbox spans at least the trigger width.

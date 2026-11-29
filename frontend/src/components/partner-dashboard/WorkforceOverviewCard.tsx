@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { formatFullCurrency } from '@/utils/formatters';
+import { formatFullCurrency, formatInt } from '@/utils/formatters';
 import { ConsoleDonut } from '@/components/shared/console-charts';
 import { ConsolePanel } from '@/components/shared/console-panel';
 import { useDashboardSummary } from '@/hooks/api/useDashboard';
@@ -12,7 +12,7 @@ interface WorkforceOverviewCardProps {
 
 /**
  * DASH-03: left summary card. Compact donut + 12px two-row
- * breakdown (label · count · share, dot-separated) and a full-width
+ * breakdown (label left, whole "NV %" figure right) and a full-width
  * two-column financial footer that always fills the panel height.
  */
 export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
@@ -45,7 +45,7 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
         {
           label: 'Đang làm việc',
           value: working,
-          display: `${working.toLocaleString('vi-VN')} NV · ${share(working)}`,
+          display: `${formatInt(working)} NV ${share(working)}`,
           // High-contrast pair — emerald for active, neutral slate for
           // inactive; chart tokens 1/2 were near-identical greens.
           color: '#059669',
@@ -53,7 +53,7 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
         {
           label: 'Nghỉ / không hoạt động',
           value: inactive,
-          display: `${inactive.toLocaleString('vi-VN')} NV · ${share(inactive)}`,
+          display: `${formatInt(inactive)} NV ${share(inactive)}`,
           color: '#94A3B8',
         },
       ],
@@ -90,14 +90,14 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
                already carries — phones get one summary line instead. */
             <p className="break-words text-xs leading-5 text-foreground">
               <span className="font-semibold tabular-nums">
-                {totalEmployees.toLocaleString('vi-VN')}
+                {formatInt(totalEmployees)}
               </span>
               {' NV ('}
-              <span className="tabular-nums">{working.toLocaleString('vi-VN')}</span>
+              <span className="tabular-nums">{formatInt(working)}</span>
               {' đang làm việc · '}
               <span className="tabular-nums">{workingShare}</span>
               {' / '}
-              <span className="tabular-nums">{inactive.toLocaleString('vi-VN')}</span>
+              <span className="tabular-nums">{formatInt(inactive)}</span>
               {' nghỉ · '}
               <span className="tabular-nums">{inactiveShare}</span>
               {')'}
@@ -106,28 +106,28 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-5">
               <ConsoleDonut
                 segments={segments}
-                centreValue={totalEmployees.toLocaleString('vi-VN')}
+                centreValue={formatInt(totalEmployees)}
                 centreLabel="Tổng NV"
               />
-              {/* 12px breakdown rows: label · count · share on one line each.
+              {/* 12px breakdown rows: label left, whole "1.439 NV 82%" figure
+                  right (PAYSUB-130: justify-between gap-2, no dot separator).
                   flex-1 + min-w-0: take the width left after the donut;
                   whole units wrap instead of clipping (PAYSUB-129). */}
               <div className="min-w-0 flex-1 space-y-1.5">
                 {segments.map((seg) => (
-                  // PAYSUB-129: label and value stay whole — the label wraps
+                  // PAYSUB-129/130: label and value stay whole — the label wraps
                   // as a unit instead of truncating ("Nghỉ / không ho…"), and
-                  // the value keeps one line ("1.439 NV · 82%" never splits).
-                  <div key={seg.label} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: seg.color }}
-                      aria-hidden
-                    />
-                    <span className="whitespace-nowrap text-xs text-muted-foreground" title={seg.label}>{seg.label}</span>
-                    <span className="mx-0.5 text-muted-foreground/60" aria-hidden>
-                      ·
+                  // the value keeps one line ("1.439 NV 82%" never splits).
+                  <div key={seg.label} className="flex items-center justify-between gap-2 text-[12px]">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: seg.color }}
+                        aria-hidden
+                      />
+                      <span className="text-muted-foreground" title={seg.label}>{seg.label}</span>
                     </span>
-                    <span className="ml-auto whitespace-nowrap text-xs font-semibold tabular-nums text-foreground">
+                    <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-foreground">
                       {seg.display}
                     </span>
                   </div>

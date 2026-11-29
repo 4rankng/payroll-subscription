@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatVND } from '@/utils/loanHelpers';
+import { formatFullCurrency } from '@/utils/formatters';
 
 interface FormFieldProps {
   label: string;
@@ -56,7 +56,7 @@ export function FormField({
         disabled={disabled}
       />
       {formatAsVND && value && Number(value) > 0 && (
-        <p className="typography-body-small text-muted-foreground">{formatVND(Number(value))}</p>
+        <p className="typography-body-small text-muted-foreground">{formatFullCurrency(Number(value))}</p>
       )}
       {error && <p className="typography-body-small text-financial-negative mt-1">{error}</p>}
     </div>

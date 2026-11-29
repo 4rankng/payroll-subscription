@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { formatFullCurrency } from '@/utils/formatters';
 import { Info } from 'lucide-react';
 
 interface RatePreviewCardProps {
@@ -14,9 +15,9 @@ export const RatePreviewCard = memo(({ ratePreview, hoursWorked }: RatePreviewCa
     <Alert>
       <Info className="h-4 w-4" />
       <AlertDescription>
-        Mức lương dự kiến: <strong>{ratePreview.toLocaleString('vi-VN')} ₫/giờ</strong>
+        Mức lương dự kiến: <strong>{formatFullCurrency(ratePreview)}/giờ</strong>
         {hoursWorked > 0 && (
-          <span> → Tổng: <strong>{(ratePreview * hoursWorked).toLocaleString('vi-VN')} ₫</strong></span>
+          <span> → Tổng: <strong>{formatFullCurrency(ratePreview * hoursWorked)}</strong></span>
         )}
       </AlertDescription>
     </Alert>

@@ -50,9 +50,9 @@ describe('responsive dialog width', () => {
 });
 
 describe('UU surface (W5)', () => {
-  it('renders the UU card surface with the utility-gray border and heavy elevation', () => {
+  it('renders the UU card surface with the utility-gray border and shadow-lg elevation', () => {
     render(<Dialog open><DialogContent title="Chuyển tiền" /></Dialog>);
-    expect(screen.getByRole('dialog')).toHaveClass('bg-white', 'dark:bg-card', 'border-utility-gray-200', 'shadow-2xl');
+    expect(screen.getByRole('dialog')).toHaveClass('bg-white', 'dark:bg-card', 'border-utility-gray-200', 'shadow-lg');
   });
 
   it('omits the default padding for contentPadding="none"', () => {

@@ -53,7 +53,7 @@ describe('DropdownMenu contract', () => {
       'rounded-lg',
       'ring-1',
       'ring-utility-gray-200',
-      'shadow-sm',
+      'shadow-lg',
     );
     // tailwindcss-animate hooks bound to Radix data-* states survive.
     expect(menu).toHaveClass('data-[state=open]:animate-in', 'data-[state=closed]:animate-out');

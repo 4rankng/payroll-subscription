@@ -357,7 +357,7 @@ export function DataTable<TData, TValue>({
         >
           <Table variant={variant} className="w-full">
               {caption && <caption className="sr-only">{caption}</caption>}
-              <TableHeader className="sticky top-0 bg-white dark:bg-card z-10">
+              <TableHeader className="sticky top-0 bg-slate-50 dark:bg-card z-20">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id} className="border-b hover:bg-transparent">
                     {headerGroup.headers.map((header, headerIndex) => {
@@ -374,10 +374,10 @@ export function DataTable<TData, TValue>({
                           className={cn(
                             "whitespace-nowrap text-left typography-label-medium text-muted-foreground border-0",
                             align === "right" && "text-right",
-                            isDense && "h-9 text-[11px] uppercase tracking-wide font-semibold",
+                            isDense && "h-9 text-[11px] font-semibold uppercase leading-[1.35] tracking-[0.03em]",
                             headerPadding,
                             isFirstColumn &&
-                              "sticky left-0 z-20 bg-white dark:bg-card"
+                              "sticky left-0 z-20 bg-slate-50 dark:bg-card"
                           )}
                           style={{
                             ...(colSize > 0 ? { width: colSize } : undefined),

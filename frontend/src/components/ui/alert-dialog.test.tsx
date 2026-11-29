@@ -40,7 +40,7 @@ describe('alert dialog contract', () => {
     render(<ConfirmDialog />);
     openConfirm();
     const dialog = screen.getByRole('alertdialog');
-    expect(dialog).toHaveClass('bg-card', 'text-card-foreground', 'border-utility-gray-200', 'shadow-2xl');
+    expect(dialog).toHaveClass('bg-card', 'text-card-foreground', 'border-utility-gray-200', 'shadow-lg');
     expect(dialog.className).not.toContain('ct-');
     expect(dialog.className).not.toContain('base-100');
   });

@@ -1,4 +1,5 @@
 import type { TimesheetEntry } from '@/components/sheets/timesheet-entry/types/multi-timesheet.types';
+import { formatFullCurrency } from '@/utils/formatters';
 
 export interface AmountDisplayOptions {
   calculatedAmount?: number | null;
@@ -30,11 +31,11 @@ export function calculateAmountDisplay(
 
   // If we have a calculated amount, format and return it
   if (calculatedAmount && calculatedAmount > 0) {
-    const formattedAmount = calculatedAmount.toLocaleString(locale) + ' ₫';
+    const formattedAmount = formatFullCurrency(calculatedAmount);
     const result: AmountDisplayResult = { text: formattedAmount, formattedAmount, shouldDisplay: true };
 
     if (calculatedRate && calculatedRate > 0) {
-      result.formattedRate = `@${calculatedRate.toLocaleString(locale)} ₫/giờ`;
+      result.formattedRate = `@${formatFullCurrency(calculatedRate)}/giờ`;
     }
 
     return result;
@@ -52,7 +53,7 @@ export function calculateAmountDisplay(
   }
 
   // Default to zero if no hours worked but employee is selected
-  return { text: '0 ₫', shouldDisplay: true };
+  return { text: formatFullCurrency(0), shouldDisplay: true };
 }
 
 export function getAmountDisplayText(

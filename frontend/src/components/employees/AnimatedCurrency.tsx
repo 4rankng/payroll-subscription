@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { animate } from "animejs";
+import { formatCurrency } from "@/utils/formatters";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,14 +11,6 @@ const prefersReducedMotion =
   typeof window !== "undefined"
     ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
     : false;
-
-/** Single shared VND formatter — matches `formatCurrency`'s default output. */
-const VND_FORMAT = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-});
-
-const formatVND = (value: number) => VND_FORMAT.format(value);
 
 interface AnimatedCurrencyProps {
   /** Target amount in VND (whole dong). Animates from the previously shown value. */
@@ -55,14 +48,14 @@ export function AnimatedCurrency({
 
     // Reduced motion or no-op change: snap to the target, no tween.
     if (prefersReducedMotion || from === to) {
-      el.textContent = formatVND(to);
+      el.textContent = formatCurrency(to);
       fromRef.current = to;
       return;
     }
 
     // Snap the start value before paint so the tween reads as a clean count-up
     // rather than a flash of the final value.
-    el.textContent = formatVND(from);
+    el.textContent = formatCurrency(from);
 
     const target = { value: from };
     animate(target, {
@@ -71,7 +64,7 @@ export function AnimatedCurrency({
       duration,
       ease: "outExpo",
       onUpdate: () => {
-        el.textContent = formatVND(target.value);
+        el.textContent = formatCurrency(target.value);
       },
       onComplete: () => {
         fromRef.current = to;
@@ -81,7 +74,7 @@ export function AnimatedCurrency({
 
   return (
     <span ref={spanRef} className={cn("tabular-nums", className)}>
-      {formatVND(amount)}
+      {formatCurrency(amount)}
     </span>
   );
 }

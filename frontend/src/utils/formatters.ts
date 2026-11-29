@@ -4,6 +4,13 @@ import { VN_TIMEZONE } from '@/utils/vn-time';
 
 const DEFAULT_CURRENCY_CODE = 'VND';
 
+/** Cached VND formatter — the only currency the app renders. Per-call
+ *  Intl.NumberFormat construction is wasteful on hot paths (animated money). */
+const vndCurrencyFormatter = new Intl.NumberFormat('vi-VN', {
+  style: 'currency',
+  currency: DEFAULT_CURRENCY_CODE,
+});
+
 export interface CurrencyDisplayParts {
   amount: string;
   unit?: string;
@@ -57,6 +64,9 @@ export const formatCurrency = (amount: number | null | undefined, currency: stri
     return '- ₫';
   }
   const normalizedCurrency = normalizeCurrencyCode(currency);
+  if (normalizedCurrency === DEFAULT_CURRENCY_CODE) {
+    return vndCurrencyFormatter.format(amount);
+  }
   return new Intl.NumberFormat('vi-VN', {
     style: 'currency',
     currency: normalizedCurrency

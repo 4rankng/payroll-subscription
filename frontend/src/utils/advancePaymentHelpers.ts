@@ -16,6 +16,7 @@ import {
   REQUEST_METHOD_LABELS,
   ADVANCE_PAYMENT_CONSTANTS,
 } from '@/types/api/advance-payment.types';
+import { formatFullCurrency } from '@/utils/formatters';
 
 /**
  * Convert advance payment status to Vietnamese
@@ -472,13 +473,13 @@ export function validateAdvancePaymentAmount(
   minAmount: number = ADVANCE_PAYMENT_CONSTANTS.MIN_AMOUNT
 ): string | null {
   if (amount < minAmount) {
-    return `Số tiền tối thiểu là ${minAmount.toLocaleString('vi-VN')} ₫`;
+    return `Số tiền tối thiểu là ${formatFullCurrency(minAmount)}`;
   }
   if (amount % 5000 !== 0) {
     return `Số tiền phải là bội số của 5.000 ₫`;
   }
   if (amount > remainingAmount) {
-    return `Số tiền không được vượt quá ${remainingAmount.toLocaleString('vi-VN')} ₫`;
+    return `Số tiền không được vượt quá ${formatFullCurrency(remainingAmount)}`;
   }
   return null;
 }

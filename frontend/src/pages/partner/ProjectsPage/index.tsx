@@ -180,11 +180,8 @@ function ProjectTable({
           lists; horizontal scroll preserves the dense column layout. */}
       <div className="max-h-[65dvh] overflow-auto">
         <table className="w-full min-w-[680px] border-collapse text-left">
-          <thead className="sticky top-0 z-10">
-            <tr className="border-b border-border bg-muted">
-              {/* PAYSUB-129: no font-mono/tracking on this header — the wide
-                  monospace space read as "Mã  DA" (two spaces). */}
-              <th className={cn(TABLE_TH_CLASS, 'w-[76px]')}>Mã DA</th>
+          <thead className="sticky top-0 z-20">
+            <tr className="border-b border-border bg-slate-50">
               <th className={cn(TABLE_TH_CLASS, 'min-w-[200px]')}>Tên dự án</th>
               <th className={cn(TABLE_TH_CLASS, 'text-right')}>Nhân sự</th>
               <th className={cn(TABLE_TH_CLASS, 'text-right')}>Thao tác</th>
@@ -198,9 +195,6 @@ function ProjectTable({
                   onClick={() => onOpen(project)}
                   className="cursor-pointer transition-colors hover:bg-muted/40"
                 >
-                  <td className="px-3 py-2 font-mono text-[12px] font-semibold tabular-nums text-muted-foreground align-middle">
-                    {project.code || '—'}
-                  </td>
                   <td className="min-w-[200px] max-w-[280px] px-3 py-2 align-middle">
                     <button
                       type="button"

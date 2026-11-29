@@ -467,10 +467,6 @@ html.partner-route-active :is([role="menu"], [role="listbox"]) {
   letter-spacing: 0.03em;
 }
 
-[data-partner-ui] .console-table thead th {
-  letter-spacing: 0.03em;
-}
-
 [data-partner-ui] [data-slot="page-header-meta"] {
   font-family: var(--font-family-display);
   font-size: 12px;

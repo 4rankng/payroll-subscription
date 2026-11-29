@@ -27,6 +27,7 @@ export const UserAvatarDropdown = ({ className }: UserAvatarDropdownProps) => {
   const { mutate: logout } = useLogout();
   const { openModal } = useModalNavigation();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (!user) return null;
 
@@ -38,12 +39,16 @@ export const UserAvatarDropdown = ({ className }: UserAvatarDropdownProps) => {
     return 'Nhân viên';
   };
 
+  // PAYSUB-130: the profile menu closes before its sheet/modal opens — a
+  // modal mounted in the same tick stacked under the still-open dropdown.
   const handleViewProfile = () => {
-    setIsProfileOpen(true);
+    setMenuOpen(false);
+    setTimeout(() => setIsProfileOpen(true), 0);
   };
 
   const handleChangePassword = () => {
-    openModal(MODAL_IDS.CHANGE_PASSWORD);
+    setMenuOpen(false);
+    setTimeout(() => openModal(MODAL_IDS.CHANGE_PASSWORD), 0);
   };
 
   const handleLogout = () => {
@@ -52,7 +57,7 @@ export const UserAvatarDropdown = ({ className }: UserAvatarDropdownProps) => {
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
@@ -73,9 +78,10 @@ export const UserAvatarDropdown = ({ className }: UserAvatarDropdownProps) => {
         </DropdownMenuTrigger>
 
         <DropdownMenuContent
-          className="w-56 max-h-[80vh] overflow-y-auto z-[9999]"
+          className="z-50 w-56 max-h-[80vh] overflow-y-auto"
           align="end"
-          sideOffset={8}
+          side="bottom"
+          sideOffset={6}
           avoidCollisions={false}
           forceMount
         >
