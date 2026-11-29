@@ -107,6 +107,24 @@ func (r *EmployeeRepository) GetByCCCD(ctx context.Context, cccd string) (*domai
 	return &employee, nil
 }
 
+// GetByBankAccountNumber resolves the employee owning a transferred bank
+// account — the matching key of the bank result formats. Account numbers are
+// unique per owner in practice; the lookup returns NotFound when none or the
+// column is blank.
+func (r *EmployeeRepository) GetByBankAccountNumber(ctx context.Context, accountNumber string) (*domain.Employee, error) {
+	var employee domain.Employee
+	err := r.queryBuilder.BuildGetByFieldWithoutUserQuery("bank_account_number", accountNumber).First(&employee).Error
+
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, domain.NewNotFoundError("employee not found")
+		}
+		return nil, err
+	}
+
+	return &employee, nil
+}
+
 // maxMobileMatchesPerLookup bounds the rows read by a mobile lookup. The bound
 // only needs to exceed 1 for GetByMobile to detect an ambiguous number.
 const maxMobileMatchesPerLookup = 10

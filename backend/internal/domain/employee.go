@@ -121,6 +121,10 @@ type EmployeeRepository interface {
 	GetByIDForUpdate(ctx context.Context, id uint) (*Employee, error)
 	GetByUserID(ctx context.Context, userID uint) (*Employee, error)
 	GetByCCCD(ctx context.Context, cccd string) (*Employee, error)
+	// GetByBankAccountNumber resolves a beneficiary by their transferred
+	// account number — the bank result formats (MBank statement, OnePay
+	// eMB_BulkPayment) carry no CCCD, so this is their matching key.
+	GetByBankAccountNumber(ctx context.Context, accountNumber string) (*Employee, error)
 	// ListByCCCDs returns employees whose CCCD is in the list. CCCD is globally
 	// unique (uq_employees_cccd), so each CCCD matches at most one row; the list
 	// shape keeps batch imports honest about that invariant without per-CCCD

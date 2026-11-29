@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, FileUp, Plus, X } from "lucide-react";
+import { Check, FileUp, FileSpreadsheet, Plus, X } from "lucide-react";
 import { Clock, DotsVertical, Download01, BankNote01 } from "@untitledui/icons";
 import { ChuyenLoDialog } from "@/components/timesheet/ChuyenLoDialog";
+import { NhapKQDialog } from "@/components/timesheet/NhapKQDialog";
 import { TimesheetMonthSelector } from "@/components/timesheet/TimesheetMonthSelector";
 import { TimesheetFilters } from "@/components/timesheet/TimesheetFilters";
 import { TimesheetListTable } from "@/components/timesheet/TimesheetListTable";
@@ -164,6 +165,7 @@ export default function TimesheetPage() {
   const [bccUploadOpen, setBccUploadOpen] = useState(false);
   const [bccHistoryOpen, setBccHistoryOpen] = useState(false);
   const [chuyenLoOpen, setChuyenLoOpen] = useState(false);
+  const [nhapKQOpen, setNhapKQOpen] = useState(false);
   const [bulkApproveOpen, setBulkApproveOpen] = useState(false);
   const [bulkRejectOpen, setBulkRejectOpen] = useState(false);
   const [bulkRejectReason, setBulkRejectReason] = useState("");
@@ -460,6 +462,12 @@ export default function TimesheetPage() {
                   </DropdownMenuItem>
                 )}
                 {!isAdmin && (
+                  <DropdownMenuItem onClick={() => setNhapKQOpen(true)}>
+                    <FileSpreadsheet className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Nhập KQ chuyển lô
+                  </DropdownMenuItem>
+                )}
+                {!isAdmin && (
                   <DropdownMenuItem onClick={() => setChuyenLoOpen(true)}>
                     <BankNote01 className="h-4 w-4 mr-2" aria-hidden="true" />
                     Chuyển lô
@@ -641,6 +649,7 @@ export default function TimesheetPage() {
       />
 
       <ChuyenLoDialog open={chuyenLoOpen} onOpenChange={setChuyenLoOpen} />
+      <NhapKQDialog open={nhapKQOpen} onOpenChange={setNhapKQOpen} />
 
       <ConfirmDialog
         open={bulkRejectOpen}

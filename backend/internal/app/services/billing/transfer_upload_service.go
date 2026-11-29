@@ -24,7 +24,8 @@ type BillingNotifier interface {
 // never block other rows).
 type RowFailure struct {
 	Row    int    `json:"row"`
-	CCCD   string `json:"cccd"`
+	CCCD   string `json:"cccd,omitempty"`
+	Account string `json:"account_number,omitempty"`
 	Reason string `json:"reason"`
 }
 
@@ -269,32 +270,49 @@ func (s *TransferUploadService) processRows(ctx context.Context, upload *domain.
 	now := clock.Now()
 	nowDate := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 
-	// One billing atom per (employee, Kỳ): duplicate CCCD rows in one file are
-	// an uploader data-entry error — every row after the first would find its
-	// timesheets already marked paid by the earlier row and roll the whole
-	// file back with a spurious conflict. Keep the first row per CCCD and
-	// flag the duplicates as per-row failures instead.
-	seenCCCD := make(map[string]struct{}, len(rows))
+	// One billing atom per (employee, Kỳ): duplicate identity rows in one
+	// file are an uploader data-entry error — every row after the first
+	// would find its timesheets already marked paid by the earlier row and
+	// roll the whole file back with a spurious conflict. Keep the first row
+	// per identity (CCCD for the CCCD convention, beneficiary account number
+	// for the bank formats) and flag the duplicates as per-row failures
+	// instead.
+	seenIdentity := make(map[string]struct{}, len(rows))
 	uniqueRows := make([]ParsedTransferRow, 0, len(rows))
 	for _, row := range rows {
-		if _, dup := seenCCCD[row.CCCD]; dup {
+		key := row.CCCD
+		if key == "" {
+			key = "tk:" + row.AccountNumber
+		}
+		if _, dup := seenIdentity[key]; dup {
 			result.Failures = append(result.Failures, RowFailure{
-				Row:    row.RowNumber,
-				CCCD:   row.CCCD,
-				Reason: "dòng trùng CCCD trong file — nhân viên này đã được đối soát ở dòng trước",
+				Row:     row.RowNumber,
+				CCCD:    row.CCCD,
+				Account: row.AccountNumber,
+				Reason:  "dòng trùng người thụ hưởng trong file — nhân viên này đã được đối soát ở dòng trước",
 			})
 			result.RowsFailed++
 			continue
 		}
-		seenCCCD[row.CCCD] = struct{}{}
+		seenIdentity[key] = struct{}{}
 		uniqueRows = append(uniqueRows, row)
 	}
 	rows = uniqueRows
 
 	for _, row := range rows {
-		employee, err := s.employees.GetByCCCD(ctx, row.CCCD)
+		var employee *domain.Employee
+		var err error
+		if row.CCCD != "" {
+			employee, err = s.employees.GetByCCCD(ctx, row.CCCD)
+		} else {
+			employee, err = s.employees.GetByBankAccountNumber(ctx, row.AccountNumber)
+		}
 		if err != nil || employee == nil {
-			result.Failures = append(result.Failures, RowFailure{Row: row.RowNumber, CCCD: row.CCCD, Reason: "không tìm thấy nhân viên theo CCCD"})
+			reason := "không tìm thấy nhân viên theo số tài khoản"
+			if row.CCCD != "" {
+				reason = "không tìm thấy nhân viên theo CCCD"
+			}
+			result.Failures = append(result.Failures, RowFailure{Row: row.RowNumber, CCCD: row.CCCD, Account: row.AccountNumber, Reason: reason})
 			result.RowsFailed++
 			continue
 		}
@@ -313,7 +331,7 @@ func (s *TransferUploadService) processRows(ctx context.Context, upload *domain.
 			}
 		}
 		if len(matched) == 0 {
-			result.Failures = append(result.Failures, RowFailure{Row: row.RowNumber, CCCD: row.CCCD, Reason: "không có timesheet đã duyệt chờ thanh toán trong kỳ"})
+			result.Failures = append(result.Failures, RowFailure{Row: row.RowNumber, CCCD: row.CCCD, Account: row.AccountNumber, Reason: "không có timesheet đã duyệt chờ thanh toán trong kỳ"})
 			result.RowsFailed++
 			continue
 		}

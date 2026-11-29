@@ -29,12 +29,10 @@ func NewBulkTransferHandler(bulk *billing.BulkTransferService, audit *infrastruc
 }
 
 // bulkTransferExportRequest is the Chuyển lô dialog payload: the inclusive
-// payment window (YYYY-MM-DD), the chu kỳ label for the filename and the
-// optional Bộ lọc nâng cao selections.
+// payment window (YYYY-MM-DD) and the optional Bộ lọc nâng cao selections.
 type bulkTransferExportRequest struct {
 	FromDate    string `json:"from_date" binding:"required"`
 	ToDate      string `json:"to_date" binding:"required"`
-	Cycle       string `json:"cycle"`
 	ProjectIDs  []uint `json:"project_ids"`
 	EmployeeIDs []uint `json:"employee_ids"`
 }
@@ -61,7 +59,6 @@ func (h *BulkTransferHandler) Export(c *gin.Context) {
 	data, err := h.bulk.Export(c.Request.Context(), billing.BulkTransferRequest{
 		FromDate:    from,
 		ToDate:      to,
-		CycleLabel:  req.Cycle,
 		ProjectIDs:  req.ProjectIDs,
 		EmployeeIDs: req.EmployeeIDs,
 	})

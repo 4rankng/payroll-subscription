@@ -16,6 +16,7 @@ import { useExportBulkTransfer } from '@/hooks/api/useBulkTransfer';
 import { useProjects } from '@/hooks/api/useProjects';
 import { useEmployees } from '@/hooks/api/useEmployees';
 import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
+import type { Employee } from '@/types/api/employee.types';
 import { cn } from '@/lib/utils';
 
 interface ChuyenLoDialogProps {
@@ -23,8 +24,7 @@ interface ChuyenLoDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-type CycleKind = 'weekly' | 'monthly';
-type RangeKey = 'k1' | 'k2' | 'k3' | 'k4' | 'month' | 'custom';
+type RangeKey = 'k1' | 'k2' | 'k3' | 'k4' | 'custom';
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
@@ -69,7 +69,6 @@ const currentRangeKey = (): RangeKey => {
  */
 export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
   const [workMonth, setWorkMonth] = useState(currentWorkMonth);
-  const [cycle, setCycle] = useState<CycleKind>('weekly');
   const [rangeKey, setRangeKey] = useState<RangeKey>(currentRangeKey);
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
@@ -82,22 +81,29 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
   const employeesQuery = useEmployees(open ? { pageSize: 500 } : undefined);
 
   const windows = useMemo(() => kyWindows(workMonth), [workMonth]);
-  const [year, month] = workMonth.split('-').map(Number);
-  const monthLast = new Date(year, month, 0).getDate();
+  const [, month, yearLabel] = workMonth.split('-');
 
   const effective = useMemo(() => {
-    if (cycle === 'monthly') {
-      return { from: `${workMonth}-01`, to: `${workMonth}-${pad2(monthLast)}` };
-    }
     const win = windows.find((w) => w.key === rangeKey);
     if (win) return { from: win.from, to: win.to };
     if (customFrom && customTo) return { from: customFrom, to: customTo };
     return null;
-  }, [cycle, workMonth, rangeKey, windows, customFrom, customTo, monthLast]);
+  }, [windows, rangeKey, customFrom, customTo]);
 
   const rangeValid = !!effective && effective.from <= effective.to;
   const projects = projectsQuery.data?.data ?? [];
-  const employees = employeesQuery.data?.data ?? [];
+  // The employees endpoint returns one row per project assignment — collapse
+  // to unique people so the filter list never shows the same name twice.
+  const employees = useMemo(() => {
+    const seen = new Set<number>();
+    const unique: Employee[] = [];
+    for (const e of employeesQuery.data?.data ?? []) {
+      if (seen.has(e.id)) continue;
+      seen.add(e.id);
+      unique.push(e);
+    }
+    return unique;
+  }, [employeesQuery.data]);
 
   const handleExport = async () => {
     if (!effective || !rangeValid) return;
@@ -105,7 +111,6 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
       await exportBulk.mutateAsync({
         from_date: effective.from,
         to_date: effective.to,
-        cycle,
         ...(projectIds.length > 0 ? { project_ids: projectIds } : {}),
         ...(employeeIds.length > 0 ? { employee_ids: employeeIds } : {}),
       });
@@ -115,18 +120,13 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
     }
   };
 
-  const pickCycle = (kind: CycleKind) => {
-    setCycle(kind);
-    setRangeKey(kind === 'monthly' ? 'month' : currentRangeKey());
-  };
-
   const toggleId = (list: number[], setList: (v: number[]) => void, id: number) => {
     setList(list.includes(id) ? list.filter((v) => v !== id) : [...list, id]);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg gap-0 overflow-hidden rounded-xl p-0 sm:max-w-lg">
+      <DialogContent className="max-w-lg gap-0 overflow-hidden rounded-xl p-0 sm:max-w-3xl">
         <div className="px-6 pt-5 pb-4">
           <DialogTitle className="text-base font-semibold text-foreground">Chuyển lô</DialogTitle>
           <DialogDescription className="mt-1 text-xs text-muted-foreground">
@@ -136,34 +136,12 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
 
         <div className="space-y-4 px-6 pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Label className="text-xs font-medium text-muted-foreground">Chu kỳ trả lương</Label>
-            <div className="inline-flex rounded-lg border border-border p-0.5">
-              {(['weekly', 'monthly'] as const).map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => pickCycle(kind)}
-                  className={cn(
-                    'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-                    cycle === kind ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {kind === 'weekly' ? 'Lương tuần' : 'Lương tháng'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
             <Label htmlFor="chuyen-lo-month" className="text-xs font-medium text-muted-foreground">
               Tháng
             </Label>
             <TimesheetMonthSelector
               value={workMonth}
-              onChange={(m) => {
-                setWorkMonth(m);
-                if (cycle === 'weekly') setRangeKey(currentRangeKey());
-              }}
+              onChange={(m) => setRangeKey(currentRangeKey())}
               allowAll={false}
               className="sm:w-auto"
             />
@@ -171,64 +149,35 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
 
           <div className="space-y-2">
             <Label className="text-xs font-medium text-muted-foreground">Khoảng thời gian</Label>
-            {cycle === 'weekly' ? (
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
-                {windows.map((w) => (
-                  <button
-                    key={w.key}
-                    type="button"
-                    onClick={() => setRangeKey(w.key)}
-                    className={cn(
-                      'rounded-lg border px-2 py-2 text-[11px] font-medium transition-colors',
-                      rangeKey === w.key
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {w.label}
-                  </button>
-                ))}
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+              {windows.map((w) => (
                 <button
+                  key={w.key}
                   type="button"
-                  onClick={() => setRangeKey('custom')}
+                  onClick={() => setRangeKey(w.key)}
                   className={cn(
                     'rounded-lg border px-2 py-2 text-[11px] font-medium transition-colors',
-                    rangeKey === 'custom'
+                    rangeKey === w.key
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  Tùy chỉnh
+                  {w.label}
                 </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setRangeKey('month')}
-                  className={cn(
-                    'rounded-lg border px-2 py-2 text-[11px] font-medium transition-colors',
-                    rangeKey === 'month'
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  Cả tháng {pad2(month)}/{year}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRangeKey('custom')}
-                  className={cn(
-                    'rounded-lg border px-2 py-2 text-[11px] font-medium transition-colors',
-                    rangeKey === 'custom'
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  Tùy chỉnh
-                </button>
-              </div>
-            )}
+              ))}
+              <button
+                type="button"
+                onClick={() => setRangeKey('custom')}
+                className={cn(
+                  'rounded-lg border px-2 py-2 text-[11px] font-medium transition-colors',
+                  rangeKey === 'custom'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border text-muted-foreground hover:text-foreground',
+                )}
+              >
+                Tùy chỉnh
+              </button>
+            </div>
             {rangeKey === 'custom' && (
               <div className="flex items-center gap-2">
                 <Input
@@ -260,10 +209,10 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
               <span>Bộ lọc nâng cao</span>
               <ChevronDown className={cn('h-4 w-4 transition-transform', filtersOpen && 'rotate-180')} />
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-3 pt-3">
-              <div>
+            <CollapsibleContent className="grid gap-4 pt-3 sm:grid-cols-2">
+              <div className="min-w-0">
                 <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">Dự án</p>
-                <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
+                <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
                   {projects.map((p) => (
                     <label key={p.id} className="flex items-center gap-2 text-xs text-foreground">
                       <Checkbox
@@ -278,9 +227,9 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
                   )}
                 </div>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">Nhân viên</p>
-                <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
+                <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
                   {employees.map((e) => (
                     <label key={e.id} className="flex items-center gap-2 text-xs text-foreground">
                       <Checkbox

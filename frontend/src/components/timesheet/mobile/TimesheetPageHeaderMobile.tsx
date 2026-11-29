@@ -16,6 +16,8 @@ interface TimesheetPageHeaderMobileProps {
   onRejectUnpaid?: () => void;
   /** Chuyển lô — MBank bank-file export from the timesheet page. */
   onChuyenLo?: () => void;
+  /** Nhập KQ chuyển lô — upload a bank transfer-result workbook. */
+  onNhapKQ?: () => void;
   userRole?: 'admin' | 'quanly';
   monthValue: string;
   onMonthChange: (value: string) => void;
@@ -29,6 +31,7 @@ export function TimesheetPageHeaderMobile({
   onBccUpload,
   onRejectUnpaid,
   onChuyenLo,
+  onNhapKQ,
   userRole = 'admin',
   monthValue,
   onMonthChange,
@@ -100,6 +103,17 @@ export function TimesheetPageHeaderMobile({
                   >
                     <FileUp className="h-5 w-5 text-muted-foreground shrink-0" />
                     <span className="text-sm font-medium">Tải lên BCC</span>
+                  </Button>
+                )}
+
+                {onNhapKQ && (
+                  <Button
+                    variant="ghost"
+                    className="w-full min-h-11 justify-start h-auto px-2 py-3"
+                    onClick={() => { onNhapKQ(); close(); }}
+                  >
+                    <FileSpreadsheet className="h-5 w-5 text-muted-foreground shrink-0" />
+                    <span className="text-sm font-medium">Nhập KQ chuyển lô</span>
                   </Button>
                 )}
 

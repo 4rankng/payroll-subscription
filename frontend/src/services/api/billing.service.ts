@@ -133,7 +133,6 @@ export interface SendSaokeEmailParams {
 export interface BulkTransferExportParams {
   from_date: string; // YYYY-MM-DD
   to_date: string; // YYYY-MM-DD, inclusive
-  cycle: 'weekly' | 'monthly';
   project_ids?: number[];
   employee_ids?: number[];
 }
@@ -271,8 +270,8 @@ class BillingService {
   /**
    * Download the Chuyển lô MBank bank file for one payment window: every
    * approved-but-unpaid timesheet row inside [from_date, to_date] grouped per
-   * employee. The server's Content-Disposition carries the
-   * MBank_<cycle>_<uuid>.xlsx filename.
+   * employee. Only weekly salary cycles exist, so the server always names the
+   * file MBank_weekly_<uuid>.xlsx via Content-Disposition.
    */
   async exportBulkTransfer(params: BulkTransferExportParams): Promise<void> {
     await apiClient.downloadPost(ENDPOINTS.bulkTransferExport, params);

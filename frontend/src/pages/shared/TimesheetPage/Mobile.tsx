@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { TimesheetPageHeaderMobile } from "@/components/timesheet/mobile/TimesheetPageHeaderMobile";
 import { ChuyenLoDialog } from "@/components/timesheet/ChuyenLoDialog";
+import { NhapKQDialog } from "@/components/timesheet/NhapKQDialog";
 import { TimesheetDisplaySection } from "@/components/timesheet/TimesheetDisplaySection";
 import { BCCUploadModal } from "@/components/timesheet/BCCUploadModal";
 import { UploadHistorySheet } from "@/components/timesheet/UploadHistorySheet";
@@ -105,6 +106,7 @@ export default function TimesheetPageMobile() {
   const [bccUploadOpen, setBccUploadOpen] = useState(false);
   const [bccHistoryOpen, setBccHistoryOpen] = useState(false);
   const [chuyenLoOpen, setChuyenLoOpen] = useState(false);
+  const [nhapKQOpen, setNhapKQOpen] = useState(false);
   // Admin-only global flows
   const [bulkApproveDialogOpen, setBulkApproveDialogOpen] = useState(false);
   const [resetAllDialogOpen, setResetAllDialogOpen] = useState(false);
@@ -412,6 +414,7 @@ export default function TimesheetPageMobile() {
         onBccUpload={() => setBccUploadOpen(true)}
         onBccHistory={() => setBccHistoryOpen(true)}
         onChuyenLo={() => setChuyenLoOpen(true)}
+        onNhapKQ={() => setNhapKQOpen(true)}
         onBulkApprove={isAdmin ? handleBulkApprove : undefined}
         onResetAll={isAdmin ? handleResetAll : undefined}
         onRejectUnpaid={isAdmin ? () => setRejectUnpaidDialogOpen(true) : undefined}
@@ -535,6 +538,7 @@ export default function TimesheetPageMobile() {
       />
 
       <ChuyenLoDialog open={chuyenLoOpen} onOpenChange={setChuyenLoOpen} />
+      <NhapKQDialog open={nhapKQOpen} onOpenChange={setNhapKQOpen} />
     </MobilePageShell>
   );
 }

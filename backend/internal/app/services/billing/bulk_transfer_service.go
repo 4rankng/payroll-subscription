@@ -20,8 +20,9 @@ import (
 // a payment window: every approved-but-unpaid timesheet in the window grouped
 // per employee, one data row per beneficiary, written into the bank's
 // eMB_BulkPayment template so the payer can import it straight into the
-// MBank app. Employees without a complete bank account are excluded and
-// reported back instead of silently dropped.
+// MBank app. Only weekly salary cycles exist here, so the filename is always
+// MBank_weekly_<uuid>.xlsx. Employees without a complete bank account are
+// excluded and reported back instead of silently dropped.
 type BulkTransferService struct {
 	timesheets domain.TimesheetRepository
 	employees  domain.EmployeeRepository
@@ -41,11 +42,9 @@ func NewBulkTransferService(
 
 // BulkTransferRequest is the validated window for one export. FromDate and
 // ToDate are calendar days in the canonical timezone; ToDate is inclusive.
-// CycleLabel only drives the MBank filename ("weekly"/"monthly").
 type BulkTransferRequest struct {
 	FromDate    time.Time
 	ToDate      time.Time
-	CycleLabel  string
 	ProjectIDs  []uint
 	EmployeeIDs []uint
 }
@@ -174,7 +173,7 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 		total += r.amountVnd
 	}
 	return &BulkTransferData{
-		Filename: bulkTransferFilename(req.CycleLabel),
+		Filename: bulkTransferFilename(),
 		RowCount: len(rows),
 		TotalVnd: total,
 		Skipped:  skipped,
@@ -182,19 +181,11 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 	}, nil
 }
 
-// bulkTransferFilename mirrors the bank's own export naming
-// MBank_{cycle}_{uuid}.xlsx; an unknown cycle label degrades to "payment".
-func bulkTransferFilename(cycle string) string {
-	switch strings.ToLower(strings.TrimSpace(cycle)) {
-	case pkgConstants.CycleWeekly:
-		cycle = pkgConstants.CycleWeekly
-	case pkgConstants.CycleMonthly:
-		cycle = pkgConstants.CycleMonthly
-	default:
-		cycle = "payment"
-	}
+// bulkTransferFilename mirrors the bank's own export naming:
+// MBank_weekly_<uuid>.xlsx (only weekly salary cycles exist).
+func bulkTransferFilename() string {
 	hex := strings.ReplaceAll(uuid.NewString(), "-", "")
-	return fmt.Sprintf("%s_%s_%s.xlsx", pkgConstants.MBankPrefix, cycle, hex)
+	return fmt.Sprintf("%s_%s_%s.xlsx", pkgConstants.MBankPrefix, pkgConstants.CycleWeekly, hex)
 }
 
 // buildMBankTransferWorkbook opens the bank's static eMB_BulkPayment
