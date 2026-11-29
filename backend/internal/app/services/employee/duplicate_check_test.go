@@ -128,16 +128,16 @@ func TestCheckDuplicatesByEmailLowercased(t *testing.T) {
 	projectEmployeeRepo := mocks.NewMockProjectEmployeeRepository(ctrl)
 	service := &EmployeeService{EmployeeRepo: employeeRepo, ProjectEmployeeRepo: projectEmployeeRepo}
 
-	email := "contact@tingting.vip"
+	email := "contact@pay.tingtingsoft.vn"
 	employee := &domain.Employee{ID: 33, Fullname: "Lê Văn C", Email: &email}
 
-	employeeRepo.EXPECT().GetByEmail(gomock.Any(), "contact@tingting.vip").Return(employee, nil)
+	employeeRepo.EXPECT().GetByEmail(gomock.Any(), "contact@pay.tingtingsoft.vn").Return(employee, nil)
 	projectEmployeeRepo.EXPECT().GetByEmployee(gomock.Any(), uint(33)).Return(nil, nil)
 
-	matches, err := service.CheckDuplicates(context.Background(), DuplicateCheckParams{Email: "  Contact@TingTing.vip "})
+	matches, err := service.CheckDuplicates(context.Background(), DuplicateCheckParams{Email: "  Contact@Pay.TingtingSoft.vn "})
 	require.NoError(t, err)
 	require.Len(t, matches, 1)
-	require.Equal(t, "c******@tingting.vip", matches[0].EmailMasked)
+	require.Equal(t, "c******@pay.tingtingsoft.vn", matches[0].EmailMasked)
 	require.Equal(t, []string{"email"}, matches[0].MatchedOn)
 }
 

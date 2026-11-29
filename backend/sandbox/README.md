@@ -109,7 +109,7 @@ Reuses the real `ONEPAY_PARTNER_ID` / `ONEPAY_PARTNER_KEY` /
 ## Signing gotcha
 
 OnePay's IPN canonical URI is a **hardcoded internal gateway URL**
-(`http://localhost/payout-merchants/https/tingting.vip/443/api/v1/webhooks/disbursement/1pay`),
+(`http://localhost/payout-merchants/https/pay.tingtingsoft.vn/443/api/v1/webhooks/disbursement/1pay`),
 mirrored in both the production signer (`internal/infra/disbursement/onepay/signing.go`)
 and this mock (`onepay/ipn.go`). Both sides use the same constant, so
 signature verification passes — but if you ever retarget the webhook host, you

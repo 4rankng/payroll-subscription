@@ -42,8 +42,8 @@ func setupCORS(router *gin.Engine, cfg *config.Config) {
 			"http://127.0.0.1:3000",
 			"http://localhost:5173",
 			"http://127.0.0.1:5173",
-			"https://tingting.vip",
-			"https://www.tingting.vip",
+			"https://pay.tingtingsoft.vn",
+			"https://www.pay.tingtingsoft.vn",
 		}
 	}
 	corsConfig.AllowCredentials = true

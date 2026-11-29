@@ -251,7 +251,6 @@ function ProjectTable({
             <tr className="border-b border-border bg-muted">
               <th className={cn(TABLE_TH_CLASS, 'w-[76px] font-mono')}>Mã DA</th>
               <th className={cn(TABLE_TH_CLASS, 'min-w-[200px]')}>Tên dự án</th>
-              <th className={TABLE_TH_CLASS}>Trạng thái</th>
               <th className={cn(TABLE_TH_CLASS, 'text-right')}>Nhân sự</th>
               <th className={cn(TABLE_TH_CLASS, 'text-right')}>Thao tác</th>
             </tr>
@@ -287,12 +286,6 @@ function ProjectTable({
                         {project.client_name}
                       </p>
                     )}
-                  </td>
-                  <td className="px-3 py-2 align-middle">
-                    <span className={cn(STATUS_PILL_CLASS, status.pill)}>
-                      <StatusIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      {status.label}
-                    </span>
                   </td>
                   <td className="px-3 py-2 text-right text-[12px] tabular-nums text-foreground align-middle">
                     {project.employee_count}

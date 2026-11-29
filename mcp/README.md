@@ -33,7 +33,7 @@ Claude Code / chatbot runner):
       "args": ["/Volumes/LexarSSD/projects/payroll/mcp/server.mjs"],
       "env": {
         "PAYROLL_API_KEY": "<key>",
-        "PAYROLL_BASE_URL": "https://tingting.vip/api/v1"
+        "PAYROLL_BASE_URL": "https://pay.tingtingsoft.vn/api/v1"
       }
     }
   }

@@ -20,17 +20,17 @@ func TestEmailServiceResolveFromAddressUsesApprovedIdentities(t *testing.T) {
 		if err != nil {
 			t.Fatalf("resolve default sender: %v", err)
 		}
-		if address.Name != "TingTing Soft" || address.Address != "marketing@tingting.vip" {
+		if address.Name != "TingTing Soft" || address.Address != "marketing@pay.tingtingsoft.vn" {
 			t.Fatalf("unexpected default sender: %#v", address)
 		}
 	})
 
 	t.Run("uses canonical approved sender", func(t *testing.T) {
-		address, err := service.resolveFromAddress("marketing@tingting.vip")
+		address, err := service.resolveFromAddress("marketing@pay.tingtingsoft.vn")
 		if err != nil {
 			t.Fatalf("resolve approved sender: %v", err)
 		}
-		if address.Name != "TingTing Soft" || address.Address != "marketing@tingting.vip" {
+		if address.Name != "TingTing Soft" || address.Address != "marketing@pay.tingtingsoft.vn" {
 			t.Fatalf("unexpected sender: %#v", address)
 		}
 	})
@@ -56,7 +56,7 @@ func TestEmailServiceSendGenericEmailUsesSelectedSenderAndBranding(t *testing.T)
 	)
 
 	_, err := service.SendGenericEmail(context.Background(), &dto.SendEmailRequest{
-		From:       "marketing@tingting.vip",
+		From:       "marketing@pay.tingtingsoft.vn",
 		Recipients: []string{"recipient@example.com"},
 		Subject:    "Thông báo",
 		HTMLBody:   "<p>Nội dung email</p>",
@@ -69,10 +69,10 @@ func TestEmailServiceSendGenericEmailUsesSelectedSenderAndBranding(t *testing.T)
 	if captured == nil || captured.Message == nil {
 		t.Fatal("expected captured email")
 	}
-	if captured.Message.From.Address != "marketing@tingting.vip" {
+	if captured.Message.From.Address != "marketing@pay.tingtingsoft.vn" {
 		t.Fatalf("unexpected sender: %#v", captured.Message.From)
 	}
-	if !strings.Contains(captured.Message.HTMLBody, "tingting.vip/email-banner.jpg") {
+	if !strings.Contains(captured.Message.HTMLBody, "pay.tingtingsoft.vn/email-banner.jpg") {
 		t.Fatalf("expected TingTing banner in generic email: %q", captured.Message.HTMLBody)
 	}
 }
@@ -87,7 +87,7 @@ func TestEmailServiceAvailableSendersReturnsApprovedIdentities(t *testing.T) {
 	if len(senders) != 1 {
 		t.Fatalf("expected 1 sender, got %#v", senders)
 	}
-	if senders[0].Name != "TingTing Soft" || senders[0].Address != "marketing@tingting.vip" {
+	if senders[0].Name != "TingTing Soft" || senders[0].Address != "marketing@pay.tingtingsoft.vn" {
 		t.Fatalf("unexpected sender: %#v", senders)
 	}
 }

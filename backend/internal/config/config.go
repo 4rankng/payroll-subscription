@@ -80,7 +80,7 @@ type PasswordResetConfig struct {
 	Enabled          bool          // PASSWORD_RESET_ENABLE (default true — low-risk self-service)
 	TokenTTL         time.Duration // PASSWORD_RESET_TOKEN_TTL (default 30m)
 	RateLimitPerHour int           // PASSWORD_RESET_RATE_LIMIT (default 3, per normalized email)
-	ResetURL         string        // PASSWORD_RESET_URL (default "https://tingting.vip/reset-password")
+	ResetURL         string        // PASSWORD_RESET_URL (default "https://pay.tingtingsoft.vn/reset-password")
 }
 
 // ZaloConfig backs the Zalo-OTP password-reset feature for employees. These are
@@ -180,7 +180,7 @@ type NotificationConfig struct {
 	SendTimeout       time.Duration
 	VAPIDPublicKey    string
 	VAPIDPrivateKey   string
-	VAPIDSubject      string // e.g. "mailto:admin@tingting.vip"
+	VAPIDSubject      string // e.g. "mailto:admin@pay.tingtingsoft.vn"
 }
 
 type WebSocketConfig struct {
@@ -340,7 +340,7 @@ func Load() (*Config, error) {
 	storageBaseURL := "http://localhost:8080/uploads"
 	if env == "production" {
 		storagePath = "/app/uploads"
-		storageBaseURL = "https://tingting.vip/uploads"
+		storageBaseURL = "https://pay.tingtingsoft.vn/uploads"
 	}
 
 	cfg := &Config{
@@ -396,7 +396,7 @@ func Load() (*Config, error) {
 			// localhost:5173 = vite dev server. Needed for the cookie session:
 			// the dev FE calls the API on :8080 cross-origin, and credentialed
 			// CORS requires an exact origin match.
-			AllowOrigins:     parseStringSlice(getEnv("CORS_ALLOW_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,https://tingting.vip,https://www.tingting.vip")),
+			AllowOrigins:     parseStringSlice(getEnv("CORS_ALLOW_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,https://pay.tingtingsoft.vn,https://www.pay.tingtingsoft.vn")),
 			AllowCredentials: parseBool(getEnv("CORS_ALLOW_CREDENTIALS", "true")),
 		},
 		Notification: NotificationConfig{
@@ -408,7 +408,7 @@ func Load() (*Config, error) {
 			SendTimeout:       parseDuration(getEnv("EMAIL_SEND_TIMEOUT", "30s")),
 			VAPIDPublicKey:    getEnv("VAPID_PUBLIC_KEY", ""),
 			VAPIDPrivateKey:   getEnv("VAPID_PRIVATE_KEY", ""),
-			VAPIDSubject:      getEnv("VAPID_SUBJECT", "mailto:admin@tingting.vip"),
+			VAPIDSubject:      getEnv("VAPID_SUBJECT", "mailto:admin@pay.tingtingsoft.vn"),
 		},
 		WebSocket: WebSocketConfig{
 			Enabled:      parseBool(getEnv("WEBSOCKET_ENABLED", "true")),
@@ -445,7 +445,7 @@ func Load() (*Config, error) {
 			Enabled:          parseBool(getEnv("PASSWORD_RESET_ENABLE", "true")),
 			TokenTTL:         parseDuration(getEnv("PASSWORD_RESET_TOKEN_TTL", "30m")),
 			RateLimitPerHour: parseInt(getEnv("PASSWORD_RESET_RATE_LIMIT", "3")),
-			ResetURL:         getEnv("PASSWORD_RESET_URL", "https://tingting.vip/reset-password"),
+			ResetURL:         getEnv("PASSWORD_RESET_URL", "https://pay.tingtingsoft.vn/reset-password"),
 		},
 		Zalo: ZaloConfig{
 			Enabled:                parseBool(getEnv("ZALO_RESET_ENABLE", "false")),

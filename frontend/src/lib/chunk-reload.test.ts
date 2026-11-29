@@ -5,14 +5,14 @@ describe('isChunkLoadError', () => {
   it('matches Chrome/Edge "Failed to fetch dynamically imported module" signature', () => {
     expect(
       isChunkLoadError(
-        new Error('Failed to fetch dynamically imported module: https://tingting.vip/assets/index.dQkRnl5W.js'),
+        new Error('Failed to fetch dynamically imported module: https://pay.tingtingsoft.vn/assets/index.dQkRnl5W.js'),
       ),
     ).toBe(true);
   });
 
   it('matches Firefox "Error loading dynamically imported module" signature', () => {
     expect(
-      isChunkLoadError(new Error('Error loading dynamically imported module: https://tingting.vip/assets/index.abc.js')),
+      isChunkLoadError(new Error('Error loading dynamically imported module: https://pay.tingtingsoft.vn/assets/index.abc.js')),
     ).toBe(true);
   });
 
@@ -45,7 +45,7 @@ describe('reloadForFreshChunk', () => {
   it('reloads the page on the first call within a tab', () => {
     const reload = vi.fn();
     Object.defineProperty(window, 'location', {
-      value: { reload, href: 'https://tingting.vip/admin' },
+      value: { reload, href: 'https://pay.tingtingsoft.vn/admin' },
       writable: true,
     });
 
@@ -56,7 +56,7 @@ describe('reloadForFreshChunk', () => {
   it('refuses to reload again inside the guard window to prevent loops', () => {
     const reload = vi.fn();
     Object.defineProperty(window, 'location', {
-      value: { reload, href: 'https://tingting.vip/admin' },
+      value: { reload, href: 'https://pay.tingtingsoft.vn/admin' },
       writable: true,
     });
 

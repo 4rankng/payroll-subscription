@@ -12,7 +12,7 @@ from datetime import datetime
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
-PROD = "root@tingting.vip"
+PROD = "root@pay.tingtingsoft.vn"
 CONTAINER = "payroll-mysql"
 DB = "payroll_db"
 

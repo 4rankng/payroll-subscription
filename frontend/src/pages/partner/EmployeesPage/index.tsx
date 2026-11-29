@@ -213,8 +213,10 @@ const EmployeesPage = () => {
       {
         accessorKey: "fullname",
         header: "Nhân viên",
-        size: 260,
-        minSize: 220,
+        // Widths follow content (PAYSUB-99): no size hint → the browser's
+        // auto layout sizes the column to its values instead of a fixed
+        // oversized slot.
+        size: 0,
         cell: ({ row }) => {
           const employee = row.original;
           const pendingCount = employee.timesheet_summary?.pending_timesheets ?? 0;
@@ -293,8 +295,9 @@ const EmployeesPage = () => {
       {
         id: "project_info",
         header: "Dự án",
-        size: 320,
-        minSize: 240,
+        // Content-sized (PAYSUB-99) — the 320px hint made this column hog
+        // the slack while most values are a project code and a position.
+        size: 0,
         accessorFn: (row) => {
           const projects = getEmployeeProjects(row);
           return projects.length > 0 ? projects[0].name : "";
@@ -357,7 +360,9 @@ const EmployeesPage = () => {
       ...(poolView !== "global" ? [{
         id: "bank",
         header: "Ngân hàng",
-        size: 220,
+        // Content-sized (PAYSUB-99) — branch names are short; the fixed slot
+        // stole width from the neighbouring columns.
+        size: 0,
         accessorFn: (row) => row.bank?.branch_name || "",
         cell: ({ row }) => {
           const employee = row.original;

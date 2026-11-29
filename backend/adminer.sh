@@ -3,7 +3,7 @@
 # Adminer Access Control Script
 # Usage: ./adminer.sh --on|--off|--status
 
-SERVER="tingting.vip"
+SERVER="pay.tingtingsoft.vn"
 ADMINER_PORT="8081"
 
 show_usage() {

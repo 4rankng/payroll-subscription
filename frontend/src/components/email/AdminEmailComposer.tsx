@@ -42,7 +42,7 @@ export function AdminEmailComposer() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="email-reply-to">Nhận phản hồi tại (tuỳ chọn)</Label>
-              <Input id="email-reply-to" type="email" value={composer.replyTo} onChange={(event) => composer.setReplyTo(event.target.value)} placeholder="hotro@tingting.vip" disabled={composer.sendEmail.isPending} />
+              <Input id="email-reply-to" type="email" value={composer.replyTo} onChange={(event) => composer.setReplyTo(event.target.value)} placeholder="hotro@pay.tingtingsoft.vn" disabled={composer.sendEmail.isPending} />
             </div>
           </div>
           <div className="space-y-1.5">

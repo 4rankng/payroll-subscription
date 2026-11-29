@@ -44,7 +44,7 @@ push:
 	@echo "Building & pushing amd64 image with production environment variables: $(FULL_IMAGE_NAME)"
 	docker buildx build \
 		--platform linux/amd64 \
-		--build-arg VITE_API_BASE_URL=https://tingting.vip \
+		--build-arg VITE_API_BASE_URL= \
 		--build-arg VITE_API_VERSION=/api/v1 \
 		--build-arg VITE_API_TIMEOUT=30000 \
 		--tag $(FULL_IMAGE_NAME) \
@@ -62,8 +62,8 @@ deploy:
 	@echo "🧹 Cleaning up unused images..."
 	ssh root@146.190.90.27 "docker image prune -f"
 	@echo "✅ Frontend/backend deployment complete!"
-	@echo "🌐 Frontend: https://tingting.vip"
-	@echo "🔧 Backend API: https://tingting.vip/api"
+	@echo "🌐 Frontend: https://146.190.90.27"
+	@echo "🔧 Backend API: https://146.190.90.27/api"
 
 # Run unit tests
 .PHONY: test

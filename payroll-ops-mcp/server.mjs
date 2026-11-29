@@ -25,7 +25,7 @@ import { z } from "zod";
 
 // ── configuration ────────────────────────────────────────────────────────────
 
-const BASE_URL = (process.env.PAYROLL_BASE_URL ?? "https://tingting.vip/api/v1").replace(/\/+$/, "");
+const BASE_URL = (process.env.PAYROLL_BASE_URL ?? "https://pay.tingtingsoft.vn/api/v1").replace(/\/+$/, "");
 const KEY_FILE = process.env.PAYROLL_OPS_KEY_FILE ?? "";
 const AGENT_NAME = process.env.PAYROLL_OPS_AGENT_NAME ?? "";
 

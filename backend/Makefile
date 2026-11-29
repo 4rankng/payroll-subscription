@@ -9,7 +9,11 @@
 export
 
 COMPOSE_FILE := docker-compose.dev.yml
-PROD_SERVER := tingting.vip
+# Production server intentionally NOT configured here: that host belongs to
+# a different project and must never be a deploy target from this repo.
+# Deploy to staging with `make deploy-staging`; if a real payroll production
+# host is ever confirmed, set PROD_SERVER explicitly for that host only.
+PROD_SERVER :=
 
 define check-docker
 	@echo "🐳 Checking Docker status..."

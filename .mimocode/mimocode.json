@@ -3,7 +3,7 @@
   "mcp": {
     "folio": {
       "type": "remote",
-      "url": "https://book.tingting.vip/mcp",
+      "url": "https://book.pay.tingtingsoft.vn/mcp",
       "headers": {
         "Authorization": "Bearer {env:BOOK_API_KEY}"
       }

@@ -125,13 +125,13 @@ gives you structural context (callers, dependents, test coverage) that file sear
 4. Use `query_graph_tool` pattern="tests_for" to check coverage.
 <!-- /code-review-graph MCP tools -->
 
-## Board tickets — plan.tingting.vip (bắt buộc từ 24/10)
+## Board tickets — plan.pay.tingtingsoft.vn (bắt buộc từ 24/10)
 MỌI thay đổi code bắt nguồn từ request/complaint/feedback PHẢI có issue trên board TRƯỚC khi code; commit message cite ticket (vd PAYSUB-123).
 
 - TICKET = SHIPMATE SPEC (owner 24/10): mở ticket bằng skill **shipmate specify** (`/specify` / `shipmate:specify`) — spec ngắn đã validate (Problem / Objective / Acceptance Criteria / Out of Scope / Technical Notes) qua independent review; `create_issue` dùng description = spec đã approve. Không tự viết ticket spec ngoài luồng shipmate.
 
-- Board: https://plan.tingting.vip/tingtingsoft/PAYSUB
-- Quản lý qua MCP JSON-RPC: `POST https://plan.tingting.vip/mcp` với headers
+- Board: https://plan.pay.tingtingsoft.vn/tingtingsoft/PAYSUB
+- Quản lý qua MCP JSON-RPC: `POST https://plan.pay.tingtingsoft.vn/mcp` với headers
   `Authorization: Bearer $(cat ~/.hermes/profiles/dev/cache/scratch/ttplan-token.txt)`
   và `Accept: application/json, text/event-stream`.
   Flow: `initialize` (giữ header Mcp-Session-Id từ response) → `notifications/initialized` → `tools/call`.

@@ -96,7 +96,7 @@ func (s *ipnScheduler) deliver(body IPNBody) bool {
 	now := time.Now().UTC()
 	// OnePay's production IPN signer uses their internal gateway URL as
 	// the canonical URI, not the public callback URL.
-	const onepayIPNInternalURL = "http://localhost/payout-merchants/https/tingting.vip/443/api/v1/webhooks/disbursement/1pay"
+	const onepayIPNInternalURL = "http://localhost/payout-merchants/https/pay.tingtingsoft.vn/443/api/v1/webhooks/disbursement/1pay"
 	opDate, opExpires, opAuth := signOutboundOWS(
 		http.MethodPut, onepayIPNInternalURL, payload,
 		s.cfg.PartnerID, s.cfg.PartnerKey, now,

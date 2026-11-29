@@ -18,7 +18,7 @@ Payroll **subscription** platform for Vietnamese companies. Monorepo with a Go b
 | Frontend | React 18.3, Vite 6.4, TypeScript 5.8, TanStack Query 5, shadcn/ui, Tailwind 3.4, PWA |
 | Auth | JWT + Casbin RBAC (admin / quanly / giamdoc / nhanvien) |
 | Billing | Customer bank-transfer uploads (verified), subscription fee setting, D24 report export |
-| Infrastructure | Docker, Docker Compose, SSH deploy to `tingting.vip` |
+| Infrastructure | Docker, Docker Compose, SSH deploy to `pay.tingtingsoft.vn` |
 
 ## Repo Layout
 

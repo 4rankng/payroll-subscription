@@ -51,7 +51,7 @@ curl -X PUT /api/v1/admin/ops-api-keys/:id/scope \
 
 ```bash
 PAYROLL_OPS_KEY_FILE=~/.secrets/payroll-ops-hermes.key \
-PAYROLL_BASE_URL=https://tingting.vip/api/v1 \
+PAYROLL_BASE_URL=https://pay.tingtingsoft.vn/api/v1 \
 node server.mjs
 ```
 
@@ -60,7 +60,7 @@ Biến môi trường:
 | Biến | Ý nghĩa |
 |---|---|
 | `PAYROLL_OPS_KEY_FILE` | **bắt buộc** — file chứa khoá `pk_ops_*`, chế độ 600 (server từ chối file đọc được bởi group/other) |
-| `PAYROLL_BASE_URL` | mặc định `https://tingting.vip/api/v1` |
+| `PAYROLL_BASE_URL` | mặc định `https://pay.tingtingsoft.vn/api/v1` |
 | `PAYROLL_OPS_AGENT_NAME` | tên hiển thị (chỉ ghi log) |
 | `PAYROLL_OPS_MCP_DISABLED` | kill switch: `1`/`true` → mọi call trả lỗi cấu trúc, không chuyển tiếp |
 
@@ -77,7 +77,7 @@ Cấu hình MCP client (Claude Desktop / Claude Code / Paseo runner):
       "args": ["/path/to/payroll-ops-mcp/server.mjs"],
       "env": {
         "PAYROLL_OPS_KEY_FILE": "/Users/dev/.secrets/payroll-ops-hermes.key",
-        "PAYROLL_BASE_URL": "https://tingting.vip/api/v1"
+        "PAYROLL_BASE_URL": "https://pay.tingtingsoft.vn/api/v1"
       }
     }
   }

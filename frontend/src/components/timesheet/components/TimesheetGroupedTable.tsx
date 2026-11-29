@@ -166,7 +166,7 @@ const GroupRow = memo(function GroupRow({
           <TableRow
             onClick={onToggle}
             className={cn(
-              "group cursor-pointer transition-colors hover:bg-utility-gray-200/60",
+              "group cursor-pointer bg-card transition-colors hover:bg-utility-gray-200/60",
               idx !== 0 && "border-t border-utility-gray-200",
             )}
           >
@@ -175,8 +175,9 @@ const GroupRow = memo(function GroupRow({
             <TableCell className="p-0">
               <div className={cn("ml-[3px] h-full min-h-[44px] w-1 rounded-r-full transition-colors", groupStripBg)} />
             </TableCell>
-            {/* [1] employee — frozen pane */}
-            <TableCell className="sticky left-0 z-[15] bg-card px-3 py-2.5">
+            {/* [1] employee — frozen pane; joins the row hover so the frozen
+                column never reads as an un-highlighted strip */}
+            <TableCell className="sticky left-0 z-[15] bg-card group-hover:bg-utility-gray-200/60 px-3 py-2.5">
               <button
                 type="button"
                 className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 
-export const TINGTING_EMAIL_BANNER_URL = 'https://tingting.vip/email-banner.jpg?v=20261128';
+export const TINGTING_EMAIL_BANNER_URL = 'https://pay.tingtingsoft.vn/email-banner.jpg?v=20261128';
 
 export function parseEmailRecipients(value: string): string[] {
   return value
@@ -19,7 +19,7 @@ export function buildEmailPreviewDocument(html: string): string {
     ADD_ATTR: ['align', 'bgcolor', 'border', 'cellpadding', 'cellspacing', 'height', 'style', 'target', 'width'],
   });
   const document = new DOMParser().parseFromString(cleaned, 'text/html');
-  document.querySelectorAll('img[src*="tingting.vip/email-banner.jpg"]').forEach((image) => image.remove());
+  document.querySelectorAll('img[src*="pay.tingtingsoft.vn/email-banner.jpg"]').forEach((image) => image.remove());
   const normalizedContent = document.body.innerHTML;
   const banner = `<div style="max-width:640px;margin:0 auto 16px;"><img src="${TINGTING_EMAIL_BANNER_URL}" alt="TingTing Soft" width="640" style="display:block;width:100%;max-width:640px;height:auto;border:0;border-radius:16px;"></div>`;
 

@@ -36,7 +36,7 @@ func TestWithPublicEmailBannerDoesNotDuplicateExistingBanner(t *testing.T) {
 func TestWithPublicEmailBannerPreservesExistingBannerPlacement(t *testing.T) {
 	body := withPublicEmailBanner(
 		`<!doctype html><html><body><table><tr><td>`+
-			`<img src="https://tingting.vip/email-banner.jpg?v=old" alt="Old banner">`+
+			`<img src="https://pay.tingtingsoft.vn/email-banner.jpg?v=old" alt="Old banner">`+
 			`</td></tr><tr><td><p>Nội dung</p></td></tr></table></body></html>`,
 		"",
 	)
@@ -60,14 +60,14 @@ func TestWithPublicEmailBannerPreservesExistingBannerPlacement(t *testing.T) {
 
 func TestWithPublicEmailBannerReplacesDuplicateOrNonImageReferences(t *testing.T) {
 	body := withPublicEmailBanner(
-		`<img src="https://tingting.vip/email-banner.jpg?v=old"><img src='https://tingting.vip/email-banner.jpg?v=older'><a href="https://tingting.vip/email-banner.jpg">Tải banner</a><!-- tingting.vip/email-banner.jpg -->`,
+		`<img src="https://pay.tingtingsoft.vn/email-banner.jpg?v=old"><img src='https://pay.tingtingsoft.vn/email-banner.jpg?v=older'><a href="https://pay.tingtingsoft.vn/email-banner.jpg">Tải banner</a><!-- pay.tingtingsoft.vn/email-banner.jpg -->`,
 		"",
 	)
 
 	if count := strings.Count(body, publicEmailBannerURL); count != 1 {
 		t.Fatalf("expected exactly one canonical banner image, got %d in %q", count, body)
 	}
-	if !strings.Contains(body, `href="https://tingting.vip/email-banner.jpg"`) {
+	if !strings.Contains(body, `href="https://pay.tingtingsoft.vn/email-banner.jpg"`) {
 		t.Fatalf("expected non-image banner reference to remain untouched")
 	}
 }
@@ -111,7 +111,7 @@ func TestSandboxProviderCapturesMessageWithPublicBanner(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse recipient: %v", err)
 	}
-	from, err := domain.ParseEmailAddress("TingTing <marketing@tingting.vip>")
+	from, err := domain.ParseEmailAddress("TingTing <marketing@pay.tingtingsoft.vn>")
 	if err != nil {
 		t.Fatalf("parse sender: %v", err)
 	}

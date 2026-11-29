@@ -63,7 +63,7 @@ WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
 
 # Build arguments for environment variables
-ARG VITE_API_BASE_URL=https://tingting.vip
+ARG VITE_API_BASE_URL=https://pay.tingtingsoft.vn
 ARG VITE_API_VERSION=/api/v1
 ARG VITE_API_TIMEOUT=30000
 
