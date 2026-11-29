@@ -113,12 +113,25 @@ export default function PayrateEditPage() {
     return allPayRatesData?.data?.find(p => p.id === numPayrateId) ?? null;
   }, [allPayRatesData, isNew, numPayrateId]);
 
-  // Latest config = first row of the from_date DESC list. New versions must
-  // start strictly after it, and create pre-fills from it (carry-forward) so
-  // untouched positions keep their rates instead of silently disappearing.
+  // Latest config = the project's current_payrate pointer when present (the
+  // authoritative "which config is live" field), else the max (fromDate, id)
+  // row — the list API used to sort from_date DESC with no same-date
+  // tiebreak, so data[0] could be a same-date older config and lock the live
+  // one as "superseded" (PAYSUB-107). New versions must start strictly after
+  // it, and create pre-fills from it (carry-forward) so untouched positions
+  // keep their rates instead of silently disappearing.
   const latestPayrate = useMemo<PayRate | null>(() => {
-    return allPayRatesData?.data?.[0] ?? null;
-  }, [allPayRatesData]);
+    const rows = allPayRatesData?.data ?? [];
+    if (rows.length === 0) return null;
+    const currentId = projectData?.current_payrate?.id;
+    if (currentId != null) {
+      const current = rows.find(p => p.id === currentId);
+      if (current) return current;
+    }
+    return rows.reduce((a, b) =>
+      b.fromDate > a.fromDate || (b.fromDate === a.fromDate && b.id > a.id) ? b : a,
+    );
+  }, [allPayRatesData, projectData]);
 
   const editorMode: EditorMode = isNew ? 'create' : 'edit';
 

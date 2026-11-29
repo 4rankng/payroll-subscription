@@ -56,6 +56,14 @@ export interface Project {
   created_at: string;
   updated_at: string;
   employee_assignments?: EmployeeAssignments;
+  // Current active payrate on the detailed response (ProjectDetailedResponse):
+  // the authoritative "which config is live" pointer — the payrate list order
+  // carries no same-date tiebreak (PAYSUB-107).
+  current_payrate?: {
+    id: number;
+    fromDate: string;
+    status: string;
+  };
   // Optional finance / management fields (may not be returned by backend)
   budget?: number;
   priority?: string;

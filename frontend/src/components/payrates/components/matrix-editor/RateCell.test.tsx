@@ -69,4 +69,25 @@ describe('RateCell input gating', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(reportCellError).toHaveBeenLastCalledWith(CELL_KEY, null);
   });
+
+  // PAYSUB-106: committing each keystroke used to snap the display to the
+  // grouped form mid-typing ("3700" → "3.700"), so the next digit read
+  // "3.7000" and failed the grouped-integer regex. The typed digits must
+  // stay on screen while focused; grouping happens on blur.
+  it('keeps typed digits ungrouped mid-typing and groups only on blur', () => {
+    const { onChange } = renderCell();
+    const input = cellInput();
+
+    fireEvent.change(input, { target: { value: '3700' } });
+    expect(input).toHaveValue('3700');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: '37000' } });
+    expect(input).toHaveValue('37000');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(onChange).toHaveBeenLastCalledWith('phổ thông', 'ngày thường', 'ca ngày', '37000');
+
+    fireEvent.blur(input);
+    expect(input).toHaveValue('37.000');
+  });
 });

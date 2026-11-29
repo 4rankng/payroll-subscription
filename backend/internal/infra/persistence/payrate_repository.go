@@ -113,7 +113,7 @@ func (r *PayrateRepository) GetByProject(ctx context.Context, projectID uint) ([
 		Preload("Project").
 		Preload("CreatedUser").
 		Where("project_id = ?", projectID).
-		Order("from_date DESC").
+		Order("from_date DESC, id DESC").
 		Find(&payrates).Error
 	if err != nil {
 		return nil, err

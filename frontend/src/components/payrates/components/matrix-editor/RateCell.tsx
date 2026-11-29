@@ -93,15 +93,25 @@ export function RateCell({ position, dayType, hourType, rate, readOnly = false, 
           const next = e.target.value;
           const parsed = parseRateInput(next);
           if (parsed.kind === 'valid') {
-            // Commit only canonical digits — invalid text never reaches the
-            // rates model, so the previous value survives every bad edit.
-            setRaw(null);
+            // Keep the user's own text on screen while the cell is focused —
+            // snapping to the grouped form mid-typing injects a dot (3700
+            // becomes "3.700"), so the next keystroke reads "3.7000" and
+            // fails the grouped-integer regex (PAYSUB-106). The value still
+            // commits to the model; formatting happens on blur.
             reportCellError?.(cellKey, null);
             onChange(position, dayType, hourType, String(parsed.value));
           } else {
-            setRaw(next);
+            // Rejected input never reaches the rates model — the previous
+            // value survives every bad edit (PAYSUB-51).
             reportCellError?.(cellKey, parsed.error);
           }
+          setRaw(next);
+        }}
+        onBlur={() => {
+          // Leaving the cell snaps the display back to the grouped committed
+          // value and drops any draft text.
+          setRaw(null);
+          reportCellError?.(cellKey, null);
         }}
         placeholder="0"
         className={cn(
