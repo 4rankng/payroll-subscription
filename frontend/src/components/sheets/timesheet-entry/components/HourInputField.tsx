@@ -80,7 +80,7 @@ export const HourInputField = memo(
           onBlur={onBlur}
           onKeyDown={handleNumericInputKeyDown}
           className={cn(
-            "w-14 h-9 text-center text-base tabular-nums rounded-lg transition-all duration-150",
+            "w-14 h-9 text-center text-xs sm:text-base tabular-nums rounded-lg transition-all duration-150",
             "border bg-card",
             inputColor,
             "focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20",

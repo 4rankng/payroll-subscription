@@ -60,7 +60,8 @@ component renders bare.
   `MobilePageShell`, `MobileSearchInput`, `MobileStatStrip`,
   `MobilePagination`, …); shared sheets/detail overlays live in
   `components/**` and may serve both widths.
-- Touch targets must be at least 44px; inputs ≥16px (no iOS zoom); card rows
-  wrap — never hard-clip text.
+- Mobile is data dense like desktop: 11px labels/metadata, 12px values and
+  editable fields (iOS focus zoom is accepted, do not size inputs up to avoid
+  it); 44px touch targets; card rows wrap — never hard-clip text.
 - Navigation uses the bottom tab bar instead of the sidebar; fixed bottom
   chrome needs a content clearance rail so it never covers text/links.
