@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useChangePaymentSchedule, useUpdateEmployeeProjectAssignment } from "@/hooks/api/useProjectEmployees";
+import { useUpdateEmployeeProjectAssignment } from "@/hooks/api/useProjectEmployees";
 import { validateFullname, validateMobileNotCCCD } from "@/lib/validation";
 import { toast } from "@/components/ui/sonner";
 import type { Employee } from "@/types/api/employee.types";
@@ -30,6 +30,7 @@ const buildProjectUpdateData = (
   position?: string;
   start_date?: string;
   end_date?: string;
+  payment_schedule?: 'weekly' | 'monthly' | 'flexible';
 } => {
   const data: {
     project_id: number;
@@ -37,6 +38,7 @@ const buildProjectUpdateData = (
     position?: string;
     start_date?: string;
     end_date?: string;
+    payment_schedule?: 'weekly' | 'monthly' | 'flexible';
   } = { project_id: projectId };
 
   if (changes.assignmentId) {
@@ -51,6 +53,9 @@ const buildProjectUpdateData = (
   if (changes.end_date !== undefined) {
     data.end_date = changes.end_date;
   }
+  if (changes.payment_schedule !== undefined) {
+    data.payment_schedule = changes.payment_schedule;
+  }
   return data;
 };
 
@@ -58,7 +63,6 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
   const [isEditing, setIsEditing] = useState(false);
   const [projectChanges, setProjectChanges] = useState<Record<number, AssignmentChange>>({});
   const updateEmployeeProjectMutation = useUpdateEmployeeProjectAssignment();
-  const changeScheduleMutation = useChangePaymentSchedule();
 
   const [formData, setFormData] = useState<Partial<Employee>>({
     fullname: "",
@@ -139,9 +143,9 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
     }
 
     const { position, start_date, end_date, payment_schedule, assignmentId } = changes;
-    const hasAssignmentUpdates = position !== undefined || start_date !== undefined || end_date !== undefined;
+    const hasAssignmentUpdates = position !== undefined || start_date !== undefined || end_date !== undefined || payment_schedule !== undefined;
 
-    if (!hasAssignmentUpdates && payment_schedule === undefined) {
+    if (!hasAssignmentUpdates) {
       return;
     }
 
@@ -154,26 +158,16 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
       )?.project_employee_id;
     };
 
-    if (hasAssignmentUpdates) {
-      const projectUpdateData = buildProjectUpdateData(changes, projectId);
-
-      await updateEmployeeProjectMutation.mutateAsync({
-        employeeId: employee.id,
-        data: projectUpdateData
-      });
+    const projectUpdateData = buildProjectUpdateData(changes, projectId);
+    const resolvedAssignmentId = resolveAssignmentId();
+    if (!projectUpdateData.assignment_id && resolvedAssignmentId) {
+      projectUpdateData.assignment_id = resolvedAssignmentId;
     }
 
-    if (payment_schedule !== undefined) {
-      const resolvedAssignmentId = resolveAssignmentId();
-      if (resolvedAssignmentId) {
-        await changeScheduleMutation.mutateAsync({
-          assignmentId: resolvedAssignmentId,
-          data: {
-            new_schedule: payment_schedule
-          }
-        });
-      }
-    }
+    await updateEmployeeProjectMutation.mutateAsync({
+      employeeId: employee.id,
+      data: projectUpdateData
+    });
 
     setProjectChanges((prev) => {
       const { [projectId]: _removed, ...rest } = prev;
@@ -226,8 +220,8 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
         // Save project changes
         for (const [projectIdStr, changes] of Object.entries(projectChanges)) {
           const projectId = parseInt(projectIdStr);
-          const { position, start_date, payment_schedule, assignmentId } = changes;
-          const hasAssignmentUpdates = position !== undefined || start_date !== undefined;
+          const { position, start_date, payment_schedule } = changes;
+          const hasAssignmentUpdates = position !== undefined || start_date !== undefined || payment_schedule !== undefined;
 
           // Only call API if there are actual changes
           if (hasAssignmentUpdates) {
@@ -236,15 +230,6 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
             await updateEmployeeProjectMutation.mutateAsync({
               employeeId: employee.id,
               data: projectUpdateData
-            });
-          }
-
-          if (payment_schedule !== undefined && assignmentId) {
-            await changeScheduleMutation.mutateAsync({
-              assignmentId,
-              data: {
-                new_schedule: payment_schedule
-              }
             });
           }
         }

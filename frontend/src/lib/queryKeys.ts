@@ -117,13 +117,6 @@ export function employeeAssignmentStatsKey(employeeId: number) {
   return ['employees', employeeId, 'assignment-stats'] as const;
 }
 
-/**
- * Pending payment schedule changes query key
- */
-export function pendingScheduleChangesKey() {
-  return ['project-employees', 'pending-schedule-changes'] as const;
-}
-
 export function bankTransferHistoriesKey(filters: Record<string, unknown>) {
   return ['payrolls', 'bank-transfer-histories', filters] as const;
 }

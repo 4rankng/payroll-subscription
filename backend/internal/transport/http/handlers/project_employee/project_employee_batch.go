@@ -113,13 +113,19 @@ func (h *Handler) handleBatchAssignment(c *gin.Context, projectID uint, batchReq
 		// Set employee code, will use CCCD as fallback via BeforeCreate hook if empty
 		employeeCode := req.EmployeeCode
 
+		paymentSchedule := "weekly"
+		if req.PaymentSchedule != nil && *req.PaymentSchedule != "" {
+			paymentSchedule = *req.PaymentSchedule
+		}
+
 		assignment := &domain.ProjectEmployee{
-			ProjectID:    projectID,
-			EmployeeID:   req.EmployeeID,
-			EmployeeCode: employeeCode,
-			Position:     position,
-			StartDate:    startDate,
-			CreatedBy:    userID,
+			ProjectID:       projectID,
+			EmployeeID:      req.EmployeeID,
+			EmployeeCode:    employeeCode,
+			Position:        position,
+			StartDate:       startDate,
+			PaymentSchedule: paymentSchedule,
+			CreatedBy:       userID,
 		}
 
 		assignments = append(assignments, assignment)
@@ -153,15 +159,16 @@ func (h *Handler) handleBatchAssignment(c *gin.Context, projectID uint, batchReq
 	var assignmentResponses []dto.ProjectEmployeeAssignmentResponse
 	for _, assignment := range createdAssignments {
 		assignmentResponses = append(assignmentResponses, dto.ProjectEmployeeAssignmentResponse{
-			ID:           assignment.ID,
-			ProjectID:    assignment.ProjectID,
-			EmployeeID:   assignment.EmployeeID,
-			EmployeeCode: assignment.EmployeeCode,
-			Position:     assignment.Position,
-			StartDate:    assignment.StartDate,
-			CreatedBy:    assignment.CreatedBy,
-			CreatedAt:    assignment.CreatedAt,
-			UpdatedAt:    assignment.UpdatedAt,
+			ID:              assignment.ID,
+			ProjectID:       assignment.ProjectID,
+			EmployeeID:      assignment.EmployeeID,
+			EmployeeCode:    assignment.EmployeeCode,
+			Position:        assignment.Position,
+			StartDate:       assignment.StartDate,
+			PaymentSchedule: assignment.PaymentSchedule,
+			CreatedBy:       assignment.CreatedBy,
+			CreatedAt:       assignment.CreatedAt,
+			UpdatedAt:       assignment.UpdatedAt,
 		})
 	}
 
@@ -348,6 +355,9 @@ func (h *Handler) UpdateProjectEmployee(c *gin.Context) {
 	if req.Position != nil {
 		assignment.Position = *req.Position
 	}
+	if req.PaymentSchedule != nil && *req.PaymentSchedule != "" {
+		assignment.PaymentSchedule = *req.PaymentSchedule
+	}
 	if req.StartDate != nil && *req.StartDate != "" {
 		parsedDate, err := time.Parse("2006-01-02", *req.StartDate)
 		if err != nil {
@@ -375,15 +385,16 @@ func (h *Handler) UpdateProjectEmployee(c *gin.Context) {
 
 	// Return updated assignment
 	assignmentResponse := dto.ProjectEmployeeAssignmentResponse{
-		ID:           assignment.ID,
-		ProjectID:    assignment.ProjectID,
-		EmployeeID:   assignment.EmployeeID,
-		EmployeeCode: assignment.EmployeeCode,
-		Position:     assignment.Position,
-		StartDate:    assignment.StartDate,
-		CreatedBy:    assignment.CreatedBy,
-		CreatedAt:    assignment.CreatedAt,
-		UpdatedAt:    assignment.UpdatedAt,
+		ID:              assignment.ID,
+		ProjectID:       assignment.ProjectID,
+		EmployeeID:      assignment.EmployeeID,
+		EmployeeCode:    assignment.EmployeeCode,
+		Position:        assignment.Position,
+		StartDate:       assignment.StartDate,
+		PaymentSchedule: assignment.PaymentSchedule,
+		CreatedBy:       assignment.CreatedBy,
+		CreatedAt:       assignment.CreatedAt,
+		UpdatedAt:       assignment.UpdatedAt,
 	}
 
 	h.logger.InfoContext(c.Request.Context(), "Successfully updated project employee assignment",

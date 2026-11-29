@@ -307,56 +307,6 @@ export interface AssignmentValidationRules {
   max_future_assignment_days?: number;
 }
 
-// Payment schedule management types
-export interface ChangePaymentScheduleRequest {
-  new_schedule: "weekly" | "monthly" | "flexible";
-  effective_date?: string;
-}
-
-export interface ChangePaymentScheduleResponse {
-  status: "success";
-  data: {
-    id: number;
-    project_id: number;
-    employee_id: number;
-    payment_schedule: "weekly" | "monthly";
-    pending_payment_schedule: "weekly" | "monthly" | null;
-    schedule_effective_from: string | null;
-    message: string;
-  } | null;
-  message: string;
-}
-
-export interface CancelScheduleChangeResponse {
-  status: "success";
-  data: {
-    id: number;
-    project_id: number;
-    employee_id: number;
-    payment_schedule: "weekly" | "monthly";
-    pending_payment_schedule: null;
-    schedule_effective_from: null;
-  };
-  message: string;
-}
-
-export interface PendingScheduleChange {
-  id: number;
-  project_id: number;
-  project_name: string;
-  employee_id: number;
-  employee_name: string;
-  current_schedule: "weekly" | "monthly";
-  pending_schedule: "weekly" | "monthly";
-  effective_from: string;
-}
-
-export interface PendingScheduleChangesResponse {
-  status: "success";
-  data: PendingScheduleChange[];
-  message: string;
-}
-
 // Vietnamese translations
 export const VIETNAMESE_ASSIGNMENT_LABELS = {
   statuses: {

@@ -2,18 +2,16 @@ import { format } from "date-fns";
 import { useMemo, useState, useEffect, useCallback } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Building, Link, Unlink, Plus, Calendar, Clock, Repeat, AlertCircle, X, Pencil, Check } from "lucide-react";
+import { Building, Link, Unlink, Plus, Calendar, Clock, Repeat, X, Pencil, Check } from "lucide-react";
 import { useProjectModals } from "@/hooks/useModalNavigation";
 import { getEmployeeProjects, getEmployeeProjectCount } from "@/types/api/employee.types";
 import type { ProjectEmployeeAssignment } from "@/types/api/project-employee.types";
 import { useCurrentPayRate } from "@/hooks/api/usePayRates";
 import { extractPositionsFromPayrates } from "@/types/api/payrate.types";
-import { useCancelScheduleChange } from "@/hooks/api/useProjectEmployees";
 import { VIETNAMESE_ASSIGNMENT_LABELS } from "@/types/api/project-employee.types";
 import { CheckInToggle } from "@/components/project-employees/CheckInToggle";
 import { cn } from "@/lib/utils";
@@ -56,8 +54,6 @@ interface ProjectCardProps {
 interface ProjectPaymentScheduleControlProps {
   assignmentId?: number;
   currentSchedule?: 'weekly' | 'monthly' | 'flexible';
-  pendingSchedule?: 'weekly' | 'monthly' | 'flexible' | null;
-  effectiveFrom?: string | null;
   draftSchedule?: 'weekly' | 'monthly' | 'flexible';
   isEditing?: boolean;
   onScheduleChange?: (schedule: 'weekly' | 'monthly' | 'flexible') => void;
@@ -66,15 +62,11 @@ interface ProjectPaymentScheduleControlProps {
 function ProjectPaymentScheduleControl({
   assignmentId,
   currentSchedule = 'weekly',
-  pendingSchedule,
-  effectiveFrom,
   draftSchedule,
   isEditing = false,
   onScheduleChange
 }: ProjectPaymentScheduleControlProps) {
-  const baselineSchedule = pendingSchedule ?? currentSchedule;
-  const selectedSchedule = draftSchedule ?? baselineSchedule;
-  const cancelScheduleMutation = useCancelScheduleChange();
+  const selectedSchedule = draftSchedule ?? currentSchedule;
   const scheduleOptions = useMemo(
     () => [
       {
@@ -96,7 +88,6 @@ function ProjectPaymentScheduleControl({
     []
   );
 
-  const hasPendingChange = Boolean(pendingSchedule);
   const isSelectionDisabled = !assignmentId || !isEditing;
 
   const handleScheduleChange = useCallback(
@@ -108,20 +99,6 @@ function ProjectPaymentScheduleControl({
     },
     [isEditing, onScheduleChange]
   );
-
-  const handleCancelPending = useCallback(async () => {
-    if (!assignmentId) {
-      return;
-    }
-
-    try {
-      await cancelScheduleMutation.mutateAsync({
-        assignmentId
-      });
-    } catch (error) {
-      // Notification already handled in hook
-    }
-  }, [assignmentId, cancelScheduleMutation]);
 
   return (
     <div className="space-y-2">
@@ -151,34 +128,6 @@ function ProjectPaymentScheduleControl({
         ))}
       </ToggleGroup>
 
-      <div className="flex flex-wrap items-center gap-2 typography-label-small text-foreground/80">
-        {hasPendingChange && (
-          <Badge variant="outline" className="text-financial-pending border-warning flex items-center gap-1">
-            <AlertCircle className="h-3 w-3" />
-            Chờ: {pendingSchedule ? VIETNAMESE_ASSIGNMENT_LABELS.payment_schedule[pendingSchedule] : ''}
-          </Badge>
-        )}
-
-        {hasPendingChange && effectiveFrom && (
-          <span className="typography-label-small text-foreground/80">
-            từ {format(new Date(effectiveFrom), 'dd/MM/yyyy')}
-          </span>
-        )}
-
-        {hasPendingChange && assignmentId && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-11 w-11 p-0 sm:h-8 sm:w-8"
-            onClick={handleCancelPending}
-            disabled={cancelScheduleMutation.isPending}
-          >
-            <X className="h-3 w-3" />
-            <span className="sr-only">Hủy thay đổi chu kỳ</span>
-          </Button>
-        )}
-      </div>
-
       {!assignmentId && (
         <p className="typography-label-small text-foreground/80">
           Không thể đổi chu kỳ do thiếu mã phân công.
@@ -197,52 +146,14 @@ function ReadRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// Read-only projection of the pay schedule: plain text + pending badge/cancel,
-// so the drawer never shows a disabled ToggleGroup in view mode.
-function ProjectScheduleReadRow({ project, assignmentId }: { project: CurrentProject; assignmentId?: number }) {
-  const cancelScheduleMutation = useCancelScheduleChange();
-  const baselineSchedule = project.pending_payment_schedule ?? project.payment_schedule ?? 'weekly';
-  const hasPendingChange = Boolean(project.pending_payment_schedule);
-
-  const handleCancelPending = useCallback(async () => {
-    if (!assignmentId) {
-      return;
-    }
-    try {
-      await cancelScheduleMutation.mutateAsync({ assignmentId });
-    } catch (error) {
-      // Notification already handled in hook
-    }
-  }, [assignmentId, cancelScheduleMutation]);
+// Read-only projection of the pay schedule: plain text, so the drawer never
+// shows a disabled ToggleGroup in view mode.
+function ProjectScheduleReadRow({ project }: { project: CurrentProject }) {
+  const baselineSchedule = project.payment_schedule ?? 'weekly';
 
   return (
     <ReadRow label="Chu kỳ trả lương">
-      <span className="inline-flex items-center justify-end gap-1.5 flex-wrap">
-        <span>{VIETNAMESE_ASSIGNMENT_LABELS.payment_schedule[baselineSchedule]}</span>
-        {hasPendingChange && (
-          <Badge variant="outline" className="text-financial-pending border-warning flex items-center gap-1">
-            <AlertCircle className="h-3 w-3" />
-            Chờ: {project.pending_payment_schedule ? VIETNAMESE_ASSIGNMENT_LABELS.payment_schedule[project.pending_payment_schedule] : ''}
-          </Badge>
-        )}
-        {hasPendingChange && project.schedule_effective_from && (
-          <span className="typography-label-small text-foreground/80">
-            từ {format(new Date(project.schedule_effective_from), 'dd/MM/yyyy')}
-          </span>
-        )}
-        {hasPendingChange && assignmentId && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-11 w-11 p-0 sm:h-6 sm:w-6"
-            onClick={handleCancelPending}
-            disabled={cancelScheduleMutation.isPending}
-          >
-            <X className="h-3 w-3" />
-            <span className="sr-only">Hủy thay đổi chu kỳ</span>
-          </Button>
-        )}
-      </span>
+      <span>{VIETNAMESE_ASSIGNMENT_LABELS.payment_schedule[baselineSchedule]}</span>
     </ReadRow>
   );
 }
@@ -261,7 +172,7 @@ function ProjectCard({
   onApplyChanges
 }: ProjectCardProps) {
   const canRemoveProject = isProjectEditing || allowProjectLinking;
-  const baselineSchedule = project.pending_payment_schedule ?? project.payment_schedule ?? 'weekly';
+  const baselineSchedule = project.payment_schedule ?? 'weekly';
   const showCode = Boolean(project.code) && project.code !== project.name;
   const showClient = Boolean(project.client_name) && project.client_name !== project.name && project.client_name !== project.code;
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -454,8 +365,6 @@ function ProjectCard({
             <ProjectPaymentScheduleControl
               assignmentId={assignmentId}
               currentSchedule={project.payment_schedule}
-              pendingSchedule={project.pending_payment_schedule}
-              effectiveFrom={project.schedule_effective_from}
               draftSchedule={changes?.payment_schedule}
               isEditing={!isSubmitting}
               onScheduleChange={handleScheduleDraftChange}
@@ -556,7 +465,7 @@ function ProjectCard({
         </div>
       ) : (
         <div className="flex-1 space-y-1.5">
-          <ProjectScheduleReadRow project={project} assignmentId={assignmentId} />
+          <ProjectScheduleReadRow project={project} />
           {project.is_flexible && (
             <div className="flex items-center justify-between">
               <span className="typography-label-small text-muted-foreground shrink-0">Điểm danh</span>

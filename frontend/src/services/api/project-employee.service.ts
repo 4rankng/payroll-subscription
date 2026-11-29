@@ -12,10 +12,6 @@ import type {
   RemoveEmployeeResponse,
   RemoveEmployeeRequest,
   UpdateAssignmentResponse,
-  ChangePaymentScheduleRequest,
-  ChangePaymentScheduleResponse,
-  CancelScheduleChangeResponse,
-  PendingScheduleChangesResponse,
   CheckInConfigurationParams,
   CheckInConfigurationResponse,
   DisableInactiveCheckInEmployeesResponse,
@@ -129,6 +125,7 @@ export class ProjectEmployeeService {
       // backend's *string is nil on JSON null and the handler skips it — a
       // silent no-op.
       end_date?: string;
+      payment_schedule?: 'weekly' | 'monthly' | 'flexible';
     }
   ): Promise<UpdateAssignmentResponse> {
     const response = await apiClient.put<UpdateAssignmentResponse>(
@@ -139,49 +136,6 @@ export class ProjectEmployeeService {
   }
 
   // ========== ASSIGNMENT-BASED OPERATIONS ==========
-
-  // ========== PAYMENT SCHEDULE MANAGEMENT ==========
-
-  /**
-   * Request payment schedule change for an assignment
-   * POST /api/v1/project-employees/:id/payment-schedule
-   */
-  async changePaymentSchedule(
-    assignmentId: number,
-    data: ChangePaymentScheduleRequest
-  ): Promise<ChangePaymentScheduleResponse | null> {
-    const response = await apiClient.post<ChangePaymentScheduleResponse>(
-      `${this.baseUrl}/${assignmentId}/payment-schedule`,
-      data
-    );
-    // Backend returns data:null for this in-place mutation (handler calls
-    // response.Success(c, nil, ...)), so do not assert non-null — return the
-    // honest nullable value. Callers (useChangePaymentSchedule.onSuccess)
-    // intentionally ignore the payload and refresh via invalidateQueries.
-    return response.data ?? null;
-  }
-
-  /**
-   * Cancel pending payment schedule change
-   * DELETE /api/v1/project-employees/:id/payment-schedule
-   */
-  async cancelScheduleChange(assignmentId: number): Promise<CancelScheduleChangeResponse> {
-    const response = await apiClient.delete<CancelScheduleChangeResponse>(
-      `${this.baseUrl}/${assignmentId}/payment-schedule`
-    );
-    return response.data!;
-  }
-
-  /**
-   * Get all pending schedule changes (ADMIN only)
-   * GET /api/v1/project-employees/pending-schedule-changes
-   */
-  async getPendingScheduleChanges(): Promise<PendingScheduleChangesResponse> {
-    const response = await apiClient.get<PendingScheduleChangesResponse>(
-      `${this.baseUrl}/pending-schedule-changes`
-    );
-    return response.data!;
-  }
 
   // ========== CONVENIENCE METHODS ==========
 

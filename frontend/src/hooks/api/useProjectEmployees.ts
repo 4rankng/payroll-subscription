@@ -9,7 +9,6 @@ import {
   employeeAssignmentCheckKey,
   projectAssignmentStatsKey,
   employeeAssignmentStatsKey,
-  pendingScheduleChangesKey,
   shouldInvalidateForProjectEmployeeChange,
   checkInConfigurationKey,
   checkInConfigurationInfiniteKey,
@@ -23,10 +22,6 @@ import type {
   ProjectEmployeeListResponse,
   AssignEmployeeResponse,
   RemoveEmployeeResponse,
-  ChangePaymentScheduleRequest,
-  ChangePaymentScheduleResponse,
-  CancelScheduleChangeResponse,
-  PendingScheduleChangesResponse,
   CheckInConfigurationParams,
   CheckInStartMonth,
 } from '@/types/api/project-employee.types';
@@ -247,6 +242,7 @@ export function useUpdateEmployeeProjectAssignment() {
         start_date?: string;
         // Empty string clears the end date; null is a silent no-op server-side.
         end_date?: string;
+        payment_schedule?: 'weekly' | 'monthly' | 'flexible';
       }
     }) => projectEmployeeService.updateEmployeeProjectAssignment(employeeId, data),
     onSuccess: (updatedAssignment, { employeeId, data }) => {
@@ -343,92 +339,6 @@ export function useRemoveEmployeesFromProject() {
         queryKey: ['employees', 'search']
       });
     },
-  });
-}
-
-
-// ========== PAYMENT SCHEDULE MUTATIONS ==========
-
-/**
- * Hook to change payment schedule for an assignment
- */
-export function useChangePaymentSchedule() {
-  const queryClient = useQueryClient();
-
-  return useMutation<
-    ChangePaymentScheduleResponse,
-    Error,
-    { assignmentId: number; data: ChangePaymentScheduleRequest }
-  >({
-    mutationFn: ({ assignmentId, data }) =>
-      projectEmployeeService.changePaymentSchedule(assignmentId, data),
-
-    onSuccess: () => {
-      // Backend returns data:null for this in-place mutation; the mutationFn resolves
-      // to null, so we must not dereference it. Show a fixed success message (mirrors
-      // useCancelScheduleChange) and let the invalidations below refresh the UI.
-      showSuccessNotification('Cập nhật chu kỳ thanh toán thành công');
-
-      // Invalidate all queries that might be affected by this change
-      queryClient.invalidateQueries({
-        queryKey: ['project-employees']
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['projects']
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['employees']
-      });
-      queryClient.invalidateQueries({
-        queryKey: pendingScheduleChangesKey()
-      });
-    },
-  });
-}
-
-/**
- * Hook to cancel pending payment schedule change
- */
-export function useCancelScheduleChange() {
-  const queryClient = useQueryClient();
-
-  return useMutation<
-    CancelScheduleChangeResponse,
-    Error,
-    { assignmentId: number }
-  >({
-    mutationFn: ({ assignmentId }) =>
-      projectEmployeeService.cancelScheduleChange(assignmentId),
-
-    onSuccess: (response) => {
-      showSuccessNotification('Đã hủy thay đổi chu kỳ thanh toán');
-
-      // Invalidate all queries that might be affected by this change
-      queryClient.invalidateQueries({
-        queryKey: ['project-employees']
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['projects']
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['employees']
-      });
-      queryClient.invalidateQueries({
-        queryKey: pendingScheduleChangesKey()
-      });
-    },
-  });
-}
-
-/**
- * Hook to get pending payment schedule changes (ADMIN only)
- */
-export function usePendingScheduleChanges(enabled = true) {
-  return useQuery<PendingScheduleChangesResponse>({
-    queryKey: pendingScheduleChangesKey(),
-    queryFn: () => projectEmployeeService.getPendingScheduleChanges(),
-    enabled,
-    gcTime: 5 * 60 * 1000, // 5 minutes
   });
 }
 

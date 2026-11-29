@@ -167,17 +167,18 @@ func (h *Handler) ListProjectEmployees(c *gin.Context) {
 		var assignmentResponses []dto.ProjectEmployeeResponse
 		for _, assignment := range paginatedAssignments {
 			assignmentResponses = append(assignmentResponses, dto.ProjectEmployeeResponse{
-				ID:           assignment.ID,
-				ProjectID:    assignment.ProjectID,
-				EmployeeID:   assignment.EmployeeID,
-				EmployeeName: assignment.EmployeeName,
-				EmployeeCCCD: assignment.EmployeeCCCD,
-				EmployeeCode: assignment.EmployeeCode,
-				Position:     assignment.Position,
-				StartDate:    assignment.StartDate,
-				CreatedBy:    assignment.CreatedBy,
-				CreatedAt:    assignment.CreatedAt,
-				UpdatedAt:    assignment.UpdatedAt,
+				ID:              assignment.ID,
+				ProjectID:       assignment.ProjectID,
+				EmployeeID:      assignment.EmployeeID,
+				EmployeeName:    assignment.EmployeeName,
+				EmployeeCCCD:    assignment.EmployeeCCCD,
+				EmployeeCode:    assignment.EmployeeCode,
+				Position:        assignment.Position,
+				StartDate:       assignment.StartDate,
+				PaymentSchedule: assignment.PaymentSchedule,
+				CreatedBy:       assignment.CreatedBy,
+				CreatedAt:       assignment.CreatedAt,
+				UpdatedAt:       assignment.UpdatedAt,
 			})
 		}
 
@@ -240,17 +241,18 @@ func (h *Handler) ListProjectEmployees(c *gin.Context) {
 		}
 
 		assignmentResponses = append(assignmentResponses, dto.ProjectEmployeeResponse{
-			ID:           assignment.ID,
-			ProjectID:    assignment.ProjectID,
-			EmployeeID:   assignment.EmployeeID,
-			EmployeeName: employeeName,
-			EmployeeCCCD: employeeCCCD,
-			EmployeeCode: assignment.EmployeeCode,
-			Position:     assignment.Position,
-			StartDate:    assignment.StartDate,
-			CreatedBy:    assignment.CreatedBy,
-			CreatedAt:    assignment.CreatedAt,
-			UpdatedAt:    assignment.UpdatedAt,
+			ID:              assignment.ID,
+			ProjectID:       assignment.ProjectID,
+			EmployeeID:      assignment.EmployeeID,
+			EmployeeName:    employeeName,
+			EmployeeCCCD:    employeeCCCD,
+			EmployeeCode:    assignment.EmployeeCode,
+			Position:        assignment.Position,
+			StartDate:       assignment.StartDate,
+			PaymentSchedule: assignment.PaymentSchedule,
+			CreatedBy:       assignment.CreatedBy,
+			CreatedAt:       assignment.CreatedAt,
+			UpdatedAt:       assignment.UpdatedAt,
 		})
 	}
 

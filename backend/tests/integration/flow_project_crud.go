@@ -163,6 +163,42 @@ func runProjectCRUDTests(client *APIClient, data *TestData, reporter *Reporter, 
 		return nil
 	})
 
+	// PAYSUB-52: the payment cycle must persist through the assignment update
+	// and survive a fresh read — the exact gap QA retested (edit dialog saved
+	// the cycle nowhere).
+	reporter.RunTest(flowProject, "Update assignment payment_schedule", func() error {
+		if testProjectID == 0 || updateEmployee.ID == 0 {
+			return fmt.Errorf("missing test data")
+		}
+		body := map[string]any{
+			"project_id":       testProjectID,
+			"employee_id":      updateEmployee.ID,
+			"payment_schedule": "monthly",
+		}
+		var resp AssignmentResponse
+		if _, err := admin.PutInto(fmt.Sprintf("/api/v1/employees/%d/projects", updateEmployee.ID), body, &resp); err != nil {
+			return fmt.Errorf("update payment_schedule: %w", err)
+		}
+		if err := AssertEqual("payment_schedule (update response)", "monthly", resp.PaymentSchedule); err != nil {
+			return err
+		}
+		// Fresh read must echo the persisted value, not the weekly default.
+		var listed []ProjectEmployeeResponse
+		if _, err := admin.GetInto(fmt.Sprintf("/api/v1/projects/%d/employees", testProjectID), &listed); err != nil {
+			return fmt.Errorf("list assignments: %w", err)
+		}
+		for _, a := range listed {
+			if a.ID == updateAssignmentID {
+				if err := AssertEqual("payment_schedule (fresh read)", "monthly", a.PaymentSchedule); err != nil {
+					return err
+				}
+				fmt.Printf("    Updated payment_schedule to monthly (persisted)\n")
+				return nil
+			}
+		}
+		return fmt.Errorf("assignment %d not found in project listing", updateAssignmentID)
+	})
+
 	reporter.RunTest(flowProject, "Cleanup: remove update test employee", func() error {
 		if testProjectID == 0 || updateEmployee.ID == 0 {
 			return nil

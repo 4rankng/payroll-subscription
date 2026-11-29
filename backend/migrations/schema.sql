@@ -115,6 +115,7 @@ CREATE TABLE `project_employees` (
   `employee_code` varchar(255) DEFAULT NULL COMMENT '''Factory-assigned code, optional''',
   `position` varchar(100) NOT NULL DEFAULT 'phổ thông' COMMENT '''Employee position for payrate calculation''',
   `start_date` date NOT NULL,
+  `payment_schedule` varchar(20) NOT NULL DEFAULT 'weekly' COMMENT '''Customer salary payment schedule for this assignment: weekly, monthly, flexible''',
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,

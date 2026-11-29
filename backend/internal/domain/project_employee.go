@@ -16,6 +16,10 @@ type ProjectEmployee struct {
 	EmployeeCode string    `json:"employee_code" gorm:"type:varchar(255);comment:'Factory-assigned code, optional'"`
 	Position     string    `json:"position" gorm:"type:varchar(100);not null;default:'phổ thông';comment:'Employee position for payrate calculation'"`
 	StartDate    time.Time `json:"start_date" gorm:"type:date;not null"`
+	// PaymentSchedule is the customer salary payment schedule for this
+	// assignment: weekly, monthly or flexible. Defaults to weekly (the
+	// assignment UI's documented default).
+	PaymentSchedule string `json:"payment_schedule" gorm:"type:varchar(20);not null;default:'weekly';comment:'Customer salary payment schedule for this assignment: weekly, monthly, flexible'"`
 
 	CreatedBy uint      `json:"created_by" gorm:"not null;type:bigint unsigned"`
 	CreatedAt time.Time `json:"created_at"`

@@ -27,7 +27,7 @@ import { canPartnerManageProject } from "@/lib/permissions";
 import { formatPositionLabel } from "@/components/projects/details/shift-pay-summary";
 import { cn } from "@/lib/utils";
 import { useProjectEmployeeManagement } from "@/hooks/business/useProjectEmployeeManagement";
-import { useUpdateEmployeeProjectAssignment, useChangePaymentSchedule } from "@/hooks/api/useProjectEmployees";
+import { useUpdateEmployeeProjectAssignment } from "@/hooks/api/useProjectEmployees";
 import { useCurrentPayRate } from "@/hooks/api/usePayRates";
 import { extractPositionsFromPayrates } from "@/types/api/payrate.types";
 import { toast } from "@/components/ui/sonner";
@@ -92,12 +92,10 @@ export function ProjectEmployeesList({
     onEmployeeRemoved,
   });
 
-  // Assignment edit (PUT /employees/:id/projects): position + start date.
+  // Assignment edit (PUT /employees/:id/projects): position, start date and
+  // payment cycle — one call persists the whole edit (PAYSUB-52).
   const { mutateAsync: updateAssignment, isPending: isUpdatingAssignment } =
     useUpdateEmployeeProjectAssignment();
-  // Payment cycle changes go through their own in-place mutation (PAYSUB-52).
-  const { mutateAsync: changeSchedule, isPending: isChangingSchedule } =
-    useChangePaymentSchedule();
 
   // Positions come from the project's current payrate, same source as the
   // Thêm (assign) flow, so a re-position lands on a rate the payroll knows.
@@ -189,15 +187,9 @@ export function ProjectEmployeesList({
           assignment_id: assignment.id,
           position: editPosition.trim(),
           start_date: editStartDate || undefined,
+          payment_schedule: editSchedule,
         },
       });
-
-      if (editSchedule !== (assignment.payment_schedule ?? "weekly")) {
-        await changeSchedule({
-          assignmentId: assignment.id,
-          data: { new_schedule: editSchedule },
-        });
-      }
 
       toast({
         title: "Cập nhật phân công thành công",
@@ -211,7 +203,7 @@ export function ProjectEmployeesList({
       // Error toast comes from the API layer; keep the dialog open to retry.
       console.error("Failed to update assignment:", error);
     }
-  }, [editingAssignment, editPosition, editStartDate, editSchedule, project.id, project.name, updateAssignment, changeSchedule, closeEditDialog]);
+  }, [editingAssignment, editPosition, editStartDate, editSchedule, project.id, project.name, updateAssignment, closeEditDialog]);
 
   // Reset to page 1 when filter changes
   const handleCheckInFilterChange = useCallback((value: string) => {
@@ -616,7 +608,7 @@ export function ProjectEmployeesList({
             <Button
               type="button"
               onClick={handleSaveEdit}
-              disabled={isUpdatingAssignment || isChangingSchedule || !editPosition.trim()}
+              disabled={isUpdatingAssignment || !editPosition.trim()}
               className="min-h-11"
             >
               {isUpdatingAssignment ? "Đang lưu..." : "Lưu thay đổi"}
