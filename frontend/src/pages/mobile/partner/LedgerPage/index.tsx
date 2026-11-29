@@ -10,17 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useLedgerBatches } from '@/hooks/api/useSaoke';
 import { TransferFileLink } from '@/components/billing/TransferFileLink';
+import { ledgerBatchStatus } from '@/components/billing/ledgerBatchStatus';
 import { formatDateTime, formatFullCurrency } from '@/utils/formatters';
 
 const currentWorkMonth = (): string => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-};
-
-const STATUS_LABELS: Record<string, { label: string; className: string }> = {
-  verified: { label: 'Đã xác minh', className: 'bg-emerald-100 text-emerald-800' },
-  pending: { label: 'Chờ xử lý', className: 'bg-slate-100 text-slate-700' },
-  rejected: { label: 'Từ chối', className: 'bg-red-100 text-red-800' },
 };
 
 /**
@@ -86,20 +81,21 @@ const LedgerPageMobile = () => {
             {!isLoading &&
               !isError &&
               batches.map((batch) => {
-                const status = STATUS_LABELS[batch.status] ?? STATUS_LABELS.pending;
+                const status = ledgerBatchStatus(batch.status);
                 return (
                   <div key={batch.id} className="space-y-1.5 border-b border-border/70 pb-3 last:border-b-0 last:pb-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <TransferFileLink
-                        assetId={batch.asset_id}
-                        filename={batch.original_filename}
-                        className="text-sm font-semibold"
-                      />
-                      {batch.status !== 'verified' && (
-                        <Badge className={status.className}>{status.label}</Badge>
-                      )}
-                    </div>
+                    <TransferFileLink
+                      assetId={batch.asset_id}
+                      filename={batch.original_filename}
+                      className="text-sm font-semibold"
+                    />
                     <dl className="space-y-1 text-sm">
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-xs text-muted-foreground">Trạng thái</dt>
+                        <dd>
+                          <Badge variant={status.variant}>{status.label}</Badge>
+                        </dd>
+                      </div>
                       <div className="flex items-baseline justify-between gap-3">
                         <dt className="text-xs text-muted-foreground">Ngày tải lên</dt>
                         <dd className="text-right text-foreground">{formatDateTime(batch.created_at)}</dd>
