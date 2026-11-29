@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -35,19 +34,24 @@ export function ReportPanel({ workMonth, canGenerate }: ReportPanelProps) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <CardHeader className="flex flex-col items-start gap-2 space-y-0 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1.5">
           <CardTitle>Báo cáo phí tháng {workMonth}</CardTitle>
-          <CardDescription>
-            Tổng hợp số nhân viên distinct theo kỳ × đơn giá. File Excel dùng để gửi yêu cầu thanh
-            toán.
-          </CardDescription>
         </div>
-        {canGenerate && (
-          <Button onClick={() => generate.mutate()} disabled={generate.isPending}>
-            {generate.isPending ? 'Đang tạo...' : 'Tạo / cập nhật báo cáo'}
-          </Button>
-        )}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {report?.asset_id != null && (
+            <Button asChild size="sm" variant="outline">
+              <a href={`${import.meta.env.VITE_API_BASE_URL ?? ''}/api/v1/assets/${report.asset_id}/download`} download>
+                Tải Excel
+              </a>
+            </Button>
+          )}
+          {canGenerate && (
+            <Button onClick={() => generate.mutate()} disabled={generate.isPending}>
+              {generate.isPending ? 'Đang tạo...' : 'Tạo / cập nhật báo cáo'}
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         {report === null || report === undefined ? (
@@ -55,11 +59,8 @@ export function ReportPanel({ workMonth, canGenerate }: ReportPanelProps) {
         ) : (
           <div className="space-y-3">
             <div className="text-sm text-slate-600">
-              Tạo lúc {formatDateTime(report.generated_at)} — đơn giá{" "}
-              {formatCurrency(report.fee_per_employee_per_ky_vnd)}/nhân viên/kỳ
-              {report.excel_path !== null && report.excel_path !== "" && (
-                <span className="ml-2 font-mono text-xs">{report.excel_path}</span>
-              )}
+              Tạo lúc {formatDateTime(report.generated_at)} · Đơn giá{" "}
+              {formatCurrency(report.fee_per_employee_per_ky_vnd)}/NV/kỳ
               {report.asset_id != null && (
                 <Button asChild size="sm" variant="outline" className="ml-2">
                   <a href={`${import.meta.env.VITE_API_BASE_URL ?? ''}/api/v1/assets/${report.asset_id}/download`} download>
