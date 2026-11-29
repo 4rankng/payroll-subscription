@@ -1,25 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { TagInput } from '@/components/ui/tag-input';
 import {
   useSaokeRecipients,
   useSaokeSummary,
   useSendSaokeEmail,
-  useUpdateSaokeRecipients,
 } from '@/hooks/api/useSaoke';
-import { validateEmail } from '@/utils/validators';
-import { seedSaokeRecipients } from '@/utils/saoke';
+import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import { SaokePreviewPanel } from '@/components/dialogs/SaokePreviewPanel';
+import { SaokeRecipientsDialog } from '@/components/dialogs/SaokeRecipientsDialog';
 
 interface PayrollReportEmailDialogProps {
   open: boolean;
@@ -31,50 +27,45 @@ const currentWorkMonth = (): string => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 };
 
+/** Read-only chip row of the persisted recipient list. */
+function RecipientChips({ emails, empty }: { emails: string[]; empty: string }) {
+  if (emails.length === 0) {
+    return <p className="text-xs text-muted-foreground">{empty}</p>;
+  }
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {emails.map((email) => (
+        <span
+          key={email}
+          className="inline-flex h-7 max-w-full items-center rounded-md border border-border/60 bg-muted px-2 text-[13px] text-foreground"
+        >
+          <span className="truncate">{email}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
- * Gửi sao kê qua email: kỳ lương month (required), To (min 1) and CC chip
- * lists prefilled from the persisted recipients, preview, then send.
- * To/CC edited here persist as the default recipient list — the update
- * (PUT /billing/saoke/recipients) runs before the send, so this dialog is
- * the single config surface for the sao kê email recipients.
+ * Gửi sao kê qua email: pick the kỳ lương month, review the always-visible
+ * statement preview, then send to the persisted recipient list. The list is
+ * configured once via "Thiết lập" (SaokeRecipientsDialog) and saved in the
+ * backend DB — this dialog renders the saved values and never mutates them.
  */
 export function PayrollReportEmailDialog({ open, onOpenChange }: PayrollReportEmailDialogProps) {
   const [workMonth, setWorkMonth] = useState(currentWorkMonth);
-  const [to, setTo] = useState<string[]>([]);
-  const [cc, setCc] = useState<string[]>([]);
-  const [dirty, setDirty] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
+  const [configOpen, setConfigOpen] = useState(false);
 
   const recipientsQuery = useSaokeRecipients();
   const sendEmail = useSendSaokeEmail();
-  const updateRecipients = useUpdateSaokeRecipients();
-  const summaryQuery = useSaokeSummary(workMonth, showPreview && open);
+  const summaryQuery = useSaokeSummary(workMonth, open);
 
-  // Prefill To/CC from the persisted lists (seeded defaults on first run)
-  // until the user edits them for this email.
-  useEffect(() => {
-    if (!open) {
-      setDirty(false);
-      return;
-    }
-    if (dirty) return;
-    const seeded = seedSaokeRecipients(recipientsQuery.data);
-    setTo(seeded.to);
-    setCc(seeded.cc);
-  }, [open, dirty, recipientsQuery.data]);
-
-  const canSend =
-    workMonth.length > 0 &&
-    to.length > 0 &&
-    !sendEmail.isPending &&
-    !updateRecipients.isPending;
+  const to = recipientsQuery.data?.to ?? [];
+  const cc = recipientsQuery.data?.cc ?? [];
+  const canSend = to.length > 0 && !sendEmail.isPending;
 
   const handleSend = async () => {
     try {
-      // The dialog is the recipients config surface: persist the edited
-      // To/CC as the default list before sending. If the send then fails the
-      // saved list stays (intentional).
-      await updateRecipients.mutateAsync({ to, cc });
       await sendEmail.mutateAsync({
         work_month: workMonth,
         to,
@@ -89,93 +80,61 @@ export function PayrollReportEmailDialog({ open, onOpenChange }: PayrollReportEm
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg gap-0 overflow-hidden rounded-xl p-0 sm:max-w-lg">
-        {/* Header — bleeds to the rounded edges, white, hairline divider */}
-        <div className="flex flex-col items-start gap-1 border-b bg-card px-5 py-4">
+        <div className="px-6 pt-5 pb-4">
           <DialogTitle className="text-base font-semibold text-foreground">
             Gửi sao kê qua email
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Chọn kỳ lương và danh sách người nhận, xem trước rồi gửi.
+          <DialogDescription className="mt-1 text-xs text-muted-foreground">
+            Chọn kỳ lương, xem số tiền theo từng dự án rồi gửi cho người nhận đã lưu.
           </DialogDescription>
         </div>
 
-        {/* Body */}
-        <div className="space-y-4 px-5 py-4">
-          <div className="flex items-center gap-3">
-            <Label
-              htmlFor="saoke-email-work-month"
-              className="text-xs font-medium text-muted-foreground"
-            >
+        <div className="space-y-5 px-6 pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Label htmlFor="saoke-email-work-month" className="text-xs font-medium text-muted-foreground">
               Kỳ lương
             </Label>
-            <Input
-              id="saoke-email-work-month"
-              type="month"
+            <TimesheetMonthSelector
               value={workMonth}
-              onChange={(event) => {
-                setWorkMonth(event.target.value);
-                setShowPreview(false);
-              }}
-              className="h-9 w-40 tabular-nums"
-              required
+              onChange={setWorkMonth}
+              allowAll={false}
+              className="sm:w-auto"
             />
           </div>
 
           <div>
-            <Label
-              htmlFor="saoke-email-to"
-              className="mb-1.5 block text-xs font-medium text-muted-foreground"
-            >
-              Người nhận (To) {to.length > 0 && <span className="font-normal">· {to.length}</span>}
-            </Label>
-            <TagInput
-              id="saoke-email-to"
-              value={to}
-              onChange={(next) => {
-                setTo(next);
-                setDirty(true);
-              }}
-              validateToken={validateEmail}
-              invalidTokenMessage={(token) => `"${token}" không phải email hợp lệ`}
-              placeholder="Nhập email..."
-              disabled={sendEmail.isPending || updateRecipients.isPending}
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <Label className="text-xs font-medium text-muted-foreground">
+                Người nhận (To) {to.length > 0 && <span className="font-normal">· {to.length}</span>}
+              </Label>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-8 px-3 text-xs"
+                onClick={() => setConfigOpen(true)}
+              >
+                Thiết lập
+              </Button>
+            </div>
+            <RecipientChips
+              emails={to}
+              empty="Chưa có người nhận — bấm Thiết lập để thêm."
             />
-            {to.length === 0 && (
-              <p role="alert" className="mt-1.5 text-xs text-destructive">
-                Cần ít nhất 1 người nhận.
-              </p>
+
+            {cc.length > 0 && (
+              <div className="mt-3">
+                <Label className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                  Người nhận (CC) · {cc.length}
+                </Label>
+                <RecipientChips emails={cc} empty="" />
+              </div>
             )}
           </div>
 
-          <div>
-            <Label
-              htmlFor="saoke-email-cc"
-              className="mb-1.5 block text-xs font-medium text-muted-foreground"
-            >
-              Người nhận (CC) {cc.length > 0 && <span className="font-normal">· {cc.length}</span>}
-            </Label>
-            <TagInput
-              id="saoke-email-cc"
-              value={cc}
-              onChange={(next) => {
-                setCc(next);
-                setDirty(true);
-              }}
-              validateToken={validateEmail}
-              invalidTokenMessage={(token) => `"${token}" không phải email hợp lệ`}
-              placeholder="Nhập email..."
-              disabled={sendEmail.isPending || updateRecipients.isPending}
-            />
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              Danh sách To/CC được lưu làm mặc định cho lần gửi sau.
-            </p>
-          </div>
-
-          {showPreview && <SaokePreviewPanel summary={summaryQuery.data} isLoading={summaryQuery.isPending} />}
+          <SaokePreviewPanel summary={summaryQuery.data} isLoading={summaryQuery.isPending} />
         </div>
 
-        {/* Footer — Đóng separated left, actions grouped right */}
-        <DialogFooter className="justify-between border-t bg-muted/30 px-5 py-3">
+        <div className="flex items-center justify-between gap-2 border-t border-border/60 px-6 py-4">
           <Button
             type="button"
             variant="ghost"
@@ -184,15 +143,12 @@ export function PayrollReportEmailDialog({ open, onOpenChange }: PayrollReportEm
           >
             Đóng
           </Button>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" onClick={() => setShowPreview(true)}>
-              Xem sao kê
-            </Button>
-            <Button type="button" onClick={handleSend} disabled={!canSend}>
-              {sendEmail.isPending || updateRecipients.isPending ? 'Đang gửi...' : 'Gửi email'}
-            </Button>
-          </div>
-        </DialogFooter>
+          <Button type="button" onClick={handleSend} disabled={!canSend}>
+            {sendEmail.isPending ? 'Đang gửi...' : 'Gửi email'}
+          </Button>
+        </div>
+
+        <SaokeRecipientsDialog open={configOpen} onOpenChange={setConfigOpen} />
       </DialogContent>
     </Dialog>
   );

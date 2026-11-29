@@ -15,6 +15,10 @@ export interface TagInputProps {
   /** Message shown when a token is rejected. */
   invalidTokenMessage?: (token: string) => string;
   className?: string;
+  /** Fires when the user starts dragging one of this field's chips out. */
+  onTokenDragStart?: (token: string) => void;
+  /** Fires when a chip is dropped onto this field (e.g. moved from To to CC). */
+  onTokenDrop?: (token: string) => void;
 }
 
 /** Split pasted/typed text into candidate tokens (comma, semicolon, whitespace). */
@@ -39,6 +43,8 @@ export function TagInput({
   validateToken,
   invalidTokenMessage,
   className,
+  onTokenDragStart,
+  onTokenDrop,
 }: TagInputProps) {
   const [draft, setDraft] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
@@ -98,16 +104,48 @@ export function TagInput({
     <div className={cn('space-y-2', className)}>
       <div
         className={cn(
-          'flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card p-2 shadow-xs',
+          'flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card p-2 shadow-xs transition-colors',
           'focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand',
           error && 'border-utility-error-300',
           disabled && 'cursor-not-allowed opacity-50',
         )}
+        onDragOver={
+          onTokenDrop
+            ? (event) => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+              }
+            : undefined
+        }
+        onDrop={
+          onTokenDrop
+            ? (event) => {
+                const token = event.dataTransfer.getData('text/plain');
+                if (token.length > 0) {
+                  event.preventDefault();
+                  onTokenDrop(token);
+                }
+              }
+            : undefined
+        }
       >
         {value.map((token) => (
           <span
             key={token}
-            className="inline-flex h-7 max-w-full items-center gap-1 rounded-md border border-border/60 bg-muted px-2 py-0.5 text-[13px] font-medium text-foreground"
+            draggable={!disabled}
+            onDragStart={
+              onTokenDragStart
+                ? (event) => {
+                    event.dataTransfer.setData('text/plain', token);
+                    event.dataTransfer.effectAllowed = 'move';
+                    onTokenDragStart(token);
+                  }
+                : undefined
+            }
+            className={cn(
+              'inline-flex h-7 max-w-full items-center gap-1 rounded-md border border-border/60 bg-muted px-2 py-0.5 text-[13px] font-medium text-foreground',
+              onTokenDragStart && !disabled && 'cursor-grab active:cursor-grabbing',
+            )}
           >
             <span className="truncate">{token}</span>
             <button

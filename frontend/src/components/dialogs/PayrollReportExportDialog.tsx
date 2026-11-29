@@ -4,13 +4,12 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useExportSaoke, useSaokeSummary } from '@/hooks/api/useSaoke';
+import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import { SaokePreviewPanel } from '@/components/dialogs/SaokePreviewPanel';
 
 interface PayrollReportExportDialogProps {
@@ -24,15 +23,14 @@ const currentWorkMonth = (): string => {
 };
 
 /**
- * Xuất sao kê: pick the kỳ lương month, preview the per-project statement
- * summary, then download the Excel workbook. Each project contributes the
- * paid timesheets inside its own configured kỳ lương window.
+ * Xuất sao kê: pick the kỳ lương month and download the Excel workbook. The
+ * per-project statement preview is always visible — each project contributes
+ * the paid timesheets inside its own configured kỳ lương window.
  */
 export function PayrollReportExportDialog({ open, onOpenChange }: PayrollReportExportDialogProps) {
   const [workMonth, setWorkMonth] = useState(currentWorkMonth);
-  const [showPreview, setShowPreview] = useState(false);
   const exportSaoke = useExportSaoke();
-  const summaryQuery = useSaokeSummary(workMonth, showPreview && open);
+  const summaryQuery = useSaokeSummary(workMonth, open);
 
   const handleExport = async () => {
     try {
@@ -46,46 +44,32 @@ export function PayrollReportExportDialog({ open, onOpenChange }: PayrollReportE
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg gap-0 overflow-hidden rounded-xl p-0 sm:max-w-lg">
-        <div className="flex flex-col items-start gap-1 border-b bg-card px-5 py-4">
+        <div className="px-6 pt-5 pb-4">
           <DialogTitle className="text-base font-semibold text-foreground">
             Xuất sao kê
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
+          <DialogDescription className="mt-1 text-xs text-muted-foreground">
             Chọn kỳ lương và tải file sao kê Excel. Cửa sổ kỳ theo cấu hình từng dự án.
           </DialogDescription>
         </div>
 
-        <div>
-          <div className="flex items-center gap-3 px-5 py-4">
-            <Label
-              htmlFor="saoke-export-work-month"
-              className="text-xs font-medium text-muted-foreground"
-            >
+        <div className="space-y-5 px-6 pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Label htmlFor="saoke-export-work-month" className="text-xs font-medium text-muted-foreground">
               Kỳ lương
             </Label>
-            <Input
-              id="saoke-export-work-month"
-              type="month"
+            <TimesheetMonthSelector
               value={workMonth}
-              onChange={(event) => {
-                setWorkMonth(event.target.value);
-                setShowPreview(false);
-              }}
-              className="h-9 w-40 tabular-nums"
+              onChange={setWorkMonth}
+              allowAll={false}
+              className="sm:w-auto"
             />
           </div>
 
-          {showPreview && (
-            <div className="px-5 pb-4">
-              <SaokePreviewPanel
-                summary={summaryQuery.data}
-                isLoading={summaryQuery.isPending}
-              />
-            </div>
-          )}
+          <SaokePreviewPanel summary={summaryQuery.data} isLoading={summaryQuery.isPending} />
         </div>
 
-        <DialogFooter className="justify-between border-t bg-muted/30 px-5 py-3">
+        <div className="flex items-center justify-between gap-2 border-t border-border/60 px-6 py-4">
           <Button
             type="button"
             variant="ghost"
@@ -94,19 +78,14 @@ export function PayrollReportExportDialog({ open, onOpenChange }: PayrollReportE
           >
             Đóng
           </Button>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" onClick={() => setShowPreview(true)}>
-              Xem trước
-            </Button>
-            <Button
-              type="button"
-              onClick={handleExport}
-              disabled={exportSaoke.isPending || workMonth.length === 0}
-            >
-              {exportSaoke.isPending ? 'Đang xuất...' : 'Xuất Excel'}
-            </Button>
-          </div>
-        </DialogFooter>
+          <Button
+            type="button"
+            onClick={handleExport}
+            disabled={exportSaoke.isPending || workMonth.length === 0}
+          >
+            {exportSaoke.isPending ? 'Đang xuất...' : 'Xuất Excel'}
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

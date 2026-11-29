@@ -65,10 +65,6 @@ export function SaokePreviewPanel({ summary, isLoading }: SaokePreviewPanelProps
             </tfoot>
           </table>
           </div>
-          <p className="text-xs leading-4 text-muted-foreground">
-            Kỳ lương tháng {summary.work_month} — mỗi dự án theo cửa sổ kỳ lương của riêng dự án
-            đó.
-          </p>
         </>
       )}
     </div>
