@@ -172,10 +172,9 @@ p, ketoan, /api/v1/employees, GET, allow
 # timesheet detail modal needs the payrate matrix and project pay unit.
 p, ketoan, /api/v1/projects/*, GET, allow
 p, ketoan, /api/v1/billing/reports, GET, allow
-# FR-3 PAYSUB-4: ketoan is the billing operator — generate the month-end
-# report and download its workbook (and the Sổ cái transfer files) to send
-# to the customer.
-p, ketoan, /api/v1/billing/reports/generate, POST, allow
+# PRD §3.5 (QA ruling 29/11, PAYSUB-25): ketoan KHÔNG sinh báo cáo phí — chỉ
+# giamdoc sinh (tự động mùng 1 hoặc thủ công). Quyền TẢI file báo cáo/Sổ cái
+# chưa được PRD quyết — giữ hiện trạng tới khi có ruling.
 p, ketoan, /api/v1/assets/:id, GET, allow
 p, ketoan, /api/v1/assets/:id/download, GET, allow
 p, ketoan, /api/v1/billing/ky-paid-records, GET, allow

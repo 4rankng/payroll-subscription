@@ -119,15 +119,19 @@ func runRoleEnforcementTests(client *APIClient, data *TestData, reporter *Report
 		return nil
 	})
 
-	// PAYSUB-25: ketoan is the billing operator (FR-3 PAYSUB-4) — generating
-	// the month-end report and downloading its workbook must be allowed (both
-	// routes answered 403 before the policy fix).
+	// PAYSUB-25 (PRD §3.5, QA ruling 29/11): only giamdoc generates the manual
+	// month-end billing report — ketoan must be refused. Download of the
+	// generated workbook stays allowed for ketoan, pending PRD clarification
+	// of that half.
 	ketoanClient := NewAPIClient(client.BaseURL)
+	giamdocClient := NewAPIClient(client.BaseURL)
 	if _, err := ketoanClient.Login("ketoan", cfg.CommonPassword); err != nil {
-		reporter.Skip(flowRoleEnforcement, "RBAC allow: ketoan billing report pipeline", fmt.Sprintf("login ketoan: %v", err))
+		reporter.Skip(flowRoleEnforcement, "RBAC: ketoan billing report permissions", fmt.Sprintf("login ketoan: %v", err))
+	} else if _, err := giamdocClient.Login("giamdoc", cfg.CommonPassword); err != nil {
+		reporter.Skip(flowRoleEnforcement, "RBAC: ketoan billing report permissions", fmt.Sprintf("login giamdoc: %v", err))
 	} else {
-		reporter.RunTest(flowRoleEnforcement, "RBAC allow: ketoan generates billing report and downloads workbook", func() error {
-			// A scratch month with no payroll data proves the permission
+		reporter.RunTest(flowRoleEnforcement, "RBAC: ketoan cannot generate billing report (PRD §3.5) but can download the workbook", func() error {
+			// A scratch month with no payroll data proves the permissions
 			// without overwriting any real report.
 			const scratchMonth = "2020-01"
 			var gen struct {
@@ -135,11 +139,16 @@ func runRoleEnforcementTests(client *APIClient, data *TestData, reporter *Report
 					AssetID *uint64 `json:"asset_id"`
 				} `json:"report"`
 			}
-			if _, err := ketoanClient.PostInto("/api/v1/billing/reports/generate", map[string]string{"work_month": scratchMonth}, &gen); err != nil {
-				return fmt.Errorf("ketoan generate report: %w", err)
+			if _, err := giamdocClient.PostInto("/api/v1/billing/reports/generate", map[string]string{"work_month": scratchMonth}, &gen); err != nil {
+				return fmt.Errorf("giamdoc generate report: %w", err)
 			}
 			if gen.Report.AssetID == nil {
 				return fmt.Errorf("generated report carries no workbook asset")
+			}
+			if _, status, err := ketoanClient.Post("/api/v1/billing/reports/generate", map[string]string{"work_month": scratchMonth}); err != nil {
+				return fmt.Errorf("ketoan generate report: %w", err)
+			} else if status != http.StatusForbidden {
+				return fmt.Errorf("ketoan generate report: HTTP %d (want 403 per PRD §3.5)", status)
 			}
 			bin, _, status, err := ketoanClient.DownloadFile("GET", fmt.Sprintf("/api/v1/assets/%d/download", *gen.Report.AssetID), nil)
 			if err != nil {

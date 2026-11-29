@@ -70,11 +70,15 @@ export const FeeInsightsPageMobile = () => {
       <ReconStatusStrip workMonth={getCurrentMonthValue()} />
 
       {/* kept: sao kê report visibility (admin/giamdoc/ketoan) has no
-          matching matrix capability — ketoan is read-everything here. */}
+          matching matrix capability — ketoan is read-everything here.
+          PRD §3.5: ketoan xem/tải báo cáo phí nhưng KHÔNG sinh — chỉ admin/giamdoc sinh. */}
       {(authManager.getUserRole() === 'admin' ||
         authManager.getUserRole() === 'giamdoc' ||
         authManager.getUserRole() === 'ketoan') && (
-        <ReportPanel workMonth={format(subMonths(new Date(), 1), 'yyyy-MM')} canGenerate />
+        <ReportPanel
+          workMonth={format(subMonths(new Date(), 1), 'yyyy-MM')}
+          canGenerate={authManager.getUserRole() === 'admin' || authManager.getUserRole() === 'giamdoc'}
+        />
       )}
 
       <KyFeeSummaryTable variant="mobile" />

@@ -23,10 +23,10 @@ interface ReportPanelProps {
 }
 
 /**
- * FR-3/D24: month-end billing report. Generate (admin/giamdoc/ketoan — the
- * billing operator owns the customer send-off) then read the
- * per-Kỳ lines; the Excel file path comes back on the report row for the
- * export flow.
+ * FR-3/D24: month-end billing report. Generate (admin/giamdoc only per
+ * PRD §3.5) then read the per-Kỳ lines; the Excel file path comes back on
+ * the report row for the export flow. ketoan sees this panel read-only
+ * (view + download), pending PRD ruling on the download half.
  */
 export function ReportPanel({ workMonth, canGenerate }: ReportPanelProps) {
   const { data: report } = useBillingReport(workMonth);

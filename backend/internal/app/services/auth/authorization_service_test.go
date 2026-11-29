@@ -166,6 +166,12 @@ func TestExistingRoles_NotRegressed(t *testing.T) {
 	assert.False(t, svc.CanAccess("giamdoc", "/api/v1/timesheets", "POST"))
 	assert.False(t, svc.CanAccess("giamdoc", "/api/v1/employees", "POST"))
 
+	// PRD §3.5 (PAYSUB-25 QA ruling 29/11): ketoan does NOT generate the
+	// billing report — only giamdoc does. ketoan keeps reading reports and
+	// downloading workbooks (the download half awaits PRD clarification).
+	assert.False(t, svc.CanAccess("ketoan", "/api/v1/billing/reports/generate", "POST"))
+	assert.True(t, svc.CanAccess("ketoan", "/api/v1/billing/reports", "GET"))
+
 	// PRD §5.3: user management belongs to admin AND giamdoc — both have full
 	// control (create/edit/deactivate accounts, assign roles); quanly and
 	// ketoan have no access to the page.

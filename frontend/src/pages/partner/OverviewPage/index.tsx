@@ -255,7 +255,11 @@ const FeeInsightsPage = () => {
           {(authManager.getUserRole() === 'admin' ||
             authManager.getUserRole() === 'giamdoc' ||
             authManager.getUserRole() === 'ketoan') && (
-            <ReportPanel workMonth={format(subMonths(new Date(), 1), 'yyyy-MM')} canGenerate />
+            // PRD §3.5: ketoan xem/tải báo cáo phí nhưng KHÔNG sinh — chỉ admin/giamdoc sinh.
+            <ReportPanel
+              workMonth={format(subMonths(new Date(), 1), 'yyyy-MM')}
+              canGenerate={authManager.getUserRole() === 'admin' || authManager.getUserRole() === 'giamdoc'}
+            />
           )}
         </>
       )}
