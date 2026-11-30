@@ -41,7 +41,7 @@ function TopEmployeeRow({
       type="button"
       onClick={() => onOpen(String(item.employee_id))}
       aria-label={`Mở thông tin nhân viên ${item.employee_name}`}
-      className="flex w-full items-center gap-3 border-b border-border/30 py-3 text-left transition-colors last:border-0 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="flex w-full items-center gap-3 border-b border-border/30 py-2 text-left transition-colors last:border-0 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {/* Rank badge — podium tokens from the shared helper (DASH-07). */}
       <div
