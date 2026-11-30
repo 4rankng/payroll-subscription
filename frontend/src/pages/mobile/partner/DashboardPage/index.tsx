@@ -41,7 +41,7 @@ function TopEmployeeRow({
       type="button"
       onClick={() => onOpen(String(item.employee_id))}
       aria-label={`Mở thông tin nhân viên ${item.employee_name}`}
-      className="flex w-full items-center gap-3 border-b border-border/30 py-2 text-left transition-colors last:border-0 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="flex w-full items-center gap-3 border-b border-border/30 py-1.5 text-left transition-colors last:border-0 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {/* Rank badge — podium tokens from the shared helper (DASH-07). */}
       <div
@@ -153,8 +153,8 @@ const PartnerDashboardMobile = () => {
       <KyFeeSummaryTable variant="mobile" />
       <PaidSeriesSection month={apiMonth} layout="segmented" />
 
-      <MobileSurface className="p-4">
-        <div className="mb-3 flex items-baseline gap-2">
+      <MobileSurface className="p-3">
+        <div className="mb-2 flex items-baseline gap-2">
           <h2 className="console-kicker">Chi trả theo nhân viên</h2>
           <span className="text-[11px] text-muted-foreground">— {periodLabel}</span>
         </div>
