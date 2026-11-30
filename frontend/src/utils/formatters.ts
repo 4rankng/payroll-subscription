@@ -5,10 +5,12 @@ import { VN_TIMEZONE } from '@/utils/vn-time';
 const DEFAULT_CURRENCY_CODE = 'VND';
 
 /** Cached VND formatter — the only currency the app renders. Per-call
- *  Intl.NumberFormat construction is wasteful on hot paths (animated money). */
+ *  Intl.NumberFormat construction is wasteful on hot paths (animated money).
+ *  Decimal style + a literal ' ₫' keeps the sign deterministic: Intl's vi-VN
+ *  currency symbol is ICU-version dependent and renders "đ" on older engines
+ *  (owner ruling 29/11: ₫ is the only VND sign). */
 const vndCurrencyFormatter = new Intl.NumberFormat('vi-VN', {
-  style: 'currency',
-  currency: DEFAULT_CURRENCY_CODE,
+  maximumFractionDigits: 0,
 });
 
 export interface CurrencyDisplayParts {
@@ -65,7 +67,7 @@ export const formatCurrency = (amount: number | null | undefined, currency: stri
   }
   const normalizedCurrency = normalizeCurrencyCode(currency);
   if (normalizedCurrency === DEFAULT_CURRENCY_CODE) {
-    return vndCurrencyFormatter.format(amount);
+    return `${vndCurrencyFormatter.format(amount)} ₫`;
   }
   return new Intl.NumberFormat('vi-VN', {
     style: 'currency',

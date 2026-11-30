@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatFullCurrency, splitCurrencyDisplay } from './formatters';
+import { formatCurrency, formatCurrencyFromString, formatFullCurrency, splitCurrencyDisplay } from './formatters';
 import { formatProjectCurrency, formatBudgetDisplay } from './projectHelpers';
 import { formatVietnameseCurrency } from './vietnamese';
 
@@ -13,6 +13,15 @@ describe('formatFullCurrency', () => {
   it('supports negative values and symbol-free chart labels without abbreviations', () => {
     expect(formatFullCurrency(-1_250_000)).toBe('-1.250.000 ₫');
     expect(formatFullCurrency(1_100_000_000, { showSymbol: false })).toBe('1.100.000.000');
+  });
+});
+
+describe('formatCurrency', () => {
+  it('renders the VND sign as ₫ on every engine (owner ruling 29/11)', () => {
+    expect(formatCurrency(1_776_000)).toBe('1.776.000 ₫');
+    expect(formatCurrency(0)).toBe('0 ₫');
+    expect(formatCurrency(null)).toBe('- ₫');
+    expect(formatCurrencyFromString('296000')).toBe('296.000 ₫');
   });
 });
 
