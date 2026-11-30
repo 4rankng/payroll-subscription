@@ -65,7 +65,7 @@ export function EmployeeCanopy({
       }}
     >
     <section
-      className="relative isolate overflow-hidden rounded-b-[32px] text-white"
+      className="relative isolate z-40 overflow-hidden rounded-b-[32px] text-white"
       style={{
         // Anchored on the TingTing brand emerald (--employee-accent #08783e).
         // A tight, low-chroma range reads as payroll rather than consumer app;
