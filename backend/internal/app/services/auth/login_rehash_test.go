@@ -54,6 +54,7 @@ func TestLogin_RehashesLegacyBcryptPassword(t *testing.T) {
 			Fullname: "NV 478",
 			Role:     domain.RoleNhanvien,
 			Password: string(bcryptHash),
+			IsActive: true,
 		},
 	}
 
@@ -86,6 +87,7 @@ func TestLogin_WrongPasswordOnBcryptAccountDoesNotRehash(t *testing.T) {
 			Username: "nv548",
 			Role:     domain.RoleNhanvien,
 			Password: string(bcryptHash),
+			IsActive: true,
 		},
 	}
 
@@ -120,6 +122,7 @@ func TestLogin_Argon2idAccountIsNotRehashed(t *testing.T) {
 		Username: "admin",
 		Role:     domain.RoleNhanvien,
 		Password: hashed,
+		IsActive: true,
 	}
 
 	_, err = svc.Login(context.Background(), dto.LoginRequest{Username: "admin", Password: "Password123!"}, "", "")

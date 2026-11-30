@@ -213,6 +213,10 @@ func (s *UserService) UpdateUser(ctx context.Context, id uint, req dto.UpdateUse
 		user.Role = domain.UserRole(*req.Role)
 	}
 
+	if req.IsActive != nil {
+		user.IsActive = *req.IsActive
+	}
+
 	if user.Role != domain.RoleAdmin && user.Role != domain.RoleQuanly {
 		if req.Mobile != nil && *req.Mobile != "" {
 			return nil, domain.NewValidationError(constants.MsgUserMobileRoleRestrictedVN)
@@ -235,11 +239,13 @@ func (s *UserService) UpdateUser(ctx context.Context, id uint, req dto.UpdateUse
 		}
 	}
 
-	// A role change kills every existing session: the old role's tokens must
-	// not keep working after the switch (old tabs are forced to re-login). The
-	// save and the invalidation commit together, and the auth layer's cached
-	// token verdict is dropped so the rejection lands on the next request.
-	if user.Role != originalUser.Role {
+	// A role change or a deactivation kills every existing session: the old
+	// role's, or the disabled account's, tokens must not keep working (old
+	// tabs are forced to re-login). The save and the invalidation commit
+	// together, and the auth layer's cached token verdict is dropped so the
+	// rejection lands on the next request.
+	deactivated := originalUser.IsActive && !user.IsActive
+	if user.Role != originalUser.Role || deactivated {
 		if err := s.UserRepo.UpdateUserAndInvalidateSessions(ctx, user, s.clk.Now()); err != nil {
 			s.logger.Error("Failed to update user role and invalidate sessions", "error", err, "user_id", id)
 			return nil, err

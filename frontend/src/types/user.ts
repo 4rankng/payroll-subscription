@@ -5,6 +5,8 @@ export interface User {
   fullname: string;
   mobile?: string;
   role: 'admin' | 'quanly' | 'ketoan' | 'nhanvien' | 'giamdoc';
+  /** Account switch (PRD §5.3 disable): false = cannot log in until re-enabled. */
+  is_active?: boolean;
   last_login?: string;
   created_at: string;
   updated_at: string;
@@ -36,6 +38,8 @@ export interface UpdateUserData {
   fullname?: string;
   role?: 'admin' | 'quanly' | 'ketoan' | 'nhanvien' | 'giamdoc';
   mobile?: string;
+  /** Account switch: false disables the account (PRD §5.3), true re-enables. */
+  is_active?: boolean;
 }
 
 export interface UserSummary {

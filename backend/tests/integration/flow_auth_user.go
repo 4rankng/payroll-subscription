@@ -121,6 +121,42 @@ func runAuthUserTests(client *APIClient, data *TestData, reporter *Reporter, cfg
 		}
 	}()
 
+	// PRD §5.3 "disable accounts" (PAYSUB-38 AC-02): a deactivated account
+	// keeps its directory row but cannot log in; re-enabling restores login.
+	reporter.RunTest(flowAuth, "Disable account blocks login, re-enable restores it", func() error {
+		if testUserID == 0 {
+			return fmt.Errorf("no test user ID")
+		}
+		off := false
+		var disabled UserResponse
+		if _, err := admin.PutInto(fmt.Sprintf("/api/v1/users/%d", testUserID), UpdateUserRequest{IsActive: &off}, &disabled); err != nil {
+			return fmt.Errorf("disable user: %w", err)
+		}
+		if err := AssertEqual("is_active", false, disabled.IsActive); err != nil {
+			return err
+		}
+
+		disableLogin := NewAPIClient(client.BaseURL)
+		if _, err := disableLogin.Login(prefix+"_user", "TestPass123!"); err == nil {
+			return fmt.Errorf("disabled account must not log in")
+		}
+
+		on := true
+		var reenabled UserResponse
+		if _, err := admin.PutInto(fmt.Sprintf("/api/v1/users/%d", testUserID), UpdateUserRequest{IsActive: &on}, &reenabled); err != nil {
+			return fmt.Errorf("re-enable user: %w", err)
+		}
+		if err := AssertEqual("is_active", true, reenabled.IsActive); err != nil {
+			return err
+		}
+
+		relogin := NewAPIClient(client.BaseURL)
+		if _, err := relogin.Login(prefix+"_user", "TestPass123!"); err != nil {
+			return fmt.Errorf("re-enabled account must log in: %w", err)
+		}
+		return nil
+	})
+
 	reporter.RunTest(flowAuth, "List users", func() error {
 		var users []UserResponse
 		if _, err := admin.GetInto("/api/v1/users?pageSize=10", &users); err != nil {

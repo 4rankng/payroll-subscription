@@ -38,7 +38,11 @@ vi.mock("@/lib/permissions", () => ({
 }));
 
 vi.mock("@/components/modals/ResetPasswordModal", () => ({ ResetPasswordModal: () => null }));
-vi.mock("@/components/ui/confirm-dialog", () => ({ ConfirmDialog: () => null }));
+vi.mock("@/components/ui/confirm-dialog", () => ({
+  ConfirmDialog: ({ onConfirm, confirmText }: { onConfirm: () => void; confirmText: string }) => (
+    <button type="button" onClick={onConfirm}>{confirmText}</button>
+  ),
+}));
 
 const createUser = (overrides: Partial<User> = {}): User => ({
   id: 1,
@@ -84,5 +88,25 @@ describe("UserDetailsSheet mobile ownership", () => {
     renderSheet(createUser({ role: "nhanvien", mobile: undefined }));
 
     expect(screen.queryByText("Số điện thoại")).not.toBeInTheDocument();
+  });
+});
+
+describe("UserDetailsSheet account switch (PRD §5.3)", () => {
+  it("disables the account through onUpdate", () => {
+    const onUpdate = renderSheet(createUser({ is_active: true }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Vô hiệu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vô hiệu hóa" }));
+
+    expect(onUpdate).toHaveBeenCalledWith(1, { is_active: false });
+  });
+
+  it("re-enables a disabled account", () => {
+    const onUpdate = renderSheet(createUser({ is_active: false }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Kích hoạt lại" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mở lại" }));
+
+    expect(onUpdate).toHaveBeenCalledWith(1, { is_active: true });
   });
 });

@@ -22,6 +22,8 @@ type UpdateUserRequest struct {
 	Username *string `json:"username" binding:"omitempty,min=3"`
 	Fullname *string `json:"fullname"`
 	Role     *string `json:"role"`
+	// IsActive toggles the account switch (disable / re-enable). Nil keeps it.
+	IsActive *bool `json:"is_active"`
 }
 
 // UserResponse represents the response containing user data
@@ -31,6 +33,7 @@ type UserResponse struct {
 	Username string `json:"username"`
 	Fullname string `json:"fullname"`
 	Role     string `json:"role"`
+	IsActive bool   `json:"is_active"`
 	CCCD     string `json:"cccd,omitempty"`
 	Mobile   string `json:"mobile,omitempty"`
 	// CurrentProjectNames lists the user's current project assignment names
@@ -97,6 +100,7 @@ func ToUserResponse(user *domain.User) UserResponse {
 		Username:  user.Username,
 		Fullname:  user.Fullname,
 		Role:      string(user.Role),
+		IsActive:  user.IsActive,
 		CCCD:      cccd,
 		Mobile:    mobile,
 		LastLogin: user.LastLogin,

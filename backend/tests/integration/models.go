@@ -52,6 +52,7 @@ type UserResponse struct {
 	Username string `json:"username"`
 	Fullname string `json:"fullname"`
 	Role     string `json:"role"`
+	IsActive bool   `json:"is_active"`
 	CCCD     string `json:"cccd,omitempty"`
 	Mobile   string `json:"mobile,omitempty"`
 }
@@ -495,6 +496,7 @@ type UpdateUserRequest struct {
 	Username *string `json:"username,omitempty"`
 	Fullname *string `json:"fullname,omitempty"`
 	Role     *string `json:"role,omitempty"`
+	IsActive *bool   `json:"is_active,omitempty"`
 }
 
 type ResetPasswordRequest struct {

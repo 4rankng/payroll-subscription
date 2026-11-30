@@ -159,6 +159,14 @@ func (s *AuthService) Login(ctx context.Context, req dto.LoginRequest, ipAddress
 		return nil, domain.NewUnauthorizedError(constants.MsgInvalidCredentialsVN)
 	}
 
+	// PRD §5.3: a deactivated account keeps its directory entry but must not
+	// log in. Checked after password verification so a wrong-password probe
+	// cannot distinguish a disabled account from a bad credential.
+	if !user.IsActive {
+		s.writeFailedLoginAudit(ctx, user.ID, req.Username, ipAddress, userAgent, "thất bại: tài khoản bị vô hiệu hóa")
+		return nil, domain.NewUnauthorizedError(constants.MsgAccountDisabledVN)
+	}
+
 	// Legacy-hash healing: accounts imported with bcrypt hashes (e.g. nv478,
 	// nv548) verified through the bcrypt fallback in VerifyPasswordHash;
 	// transparently upgrade them to Argon2id on their next successful login.
@@ -390,10 +398,10 @@ func (s *AuthService) invalidateBlacklistCache(ctx context.Context, jti string) 
 func (s *AuthService) generateAccessToken(user *domain.User) (string, error) {
 	jti := uuid.New().String()
 	claims := Claims{
-		UserID:      user.ID,
-		Username:    user.Username,
-		Fullname:    user.Fullname,
-		Role:        string(user.Role),
+		UserID:   user.ID,
+		Username: user.Username,
+		Fullname: user.Fullname,
+		Role:     string(user.Role),
 		RegisteredClaims: jwt.RegisteredClaims{
 			ID:        jti,
 			ExpiresAt: jwt.NewNumericDate(clock.Now().Add(s.accessTTL)),
@@ -692,6 +700,12 @@ func (s *AuthService) LoginWithGoogle(ctx context.Context, req dto.GoogleLoginRe
 	if user == nil {
 		s.writeFailedLoginAudit(ctx, 0, email, ipAddress, userAgent, "thất bại: "+constants.MsgGoogleAccountNotLinkedVN)
 		return nil, domain.NewUnauthorizedError(constants.MsgGoogleAccountNotLinkedVN)
+	}
+
+	// PRD §5.3: disabled accounts cannot log in, Google path included.
+	if !user.IsActive {
+		s.writeFailedLoginAudit(ctx, user.ID, email, ipAddress, userAgent, "thất bại: tài khoản bị vô hiệu hóa")
+		return nil, domain.NewUnauthorizedError(constants.MsgAccountDisabledVN)
 	}
 
 	// Google OAuth is treated as a complete authentication (the second factor

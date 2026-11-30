@@ -45,6 +45,9 @@ function UserDetailsSheet({
   const [isEditing, setIsEditing] = useState(false);
   const [showResetPasswordModal, setShowResetPasswordModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showDisableConfirm, setShowDisableConfirm] = useState(false);
+  // Legacy responses may omit is_active; an unknown switch means active.
+  const accountActive = user?.is_active !== false;
 
   const [formData, setFormData] = useState<UpdateUserData>({
     email: "",
@@ -125,6 +128,13 @@ function UserDetailsSheet({
     }
   }, [user, onDelete, handleClose]);
 
+  const handleToggleActive = useCallback(() => {
+    if (user) {
+      onUpdate(user.id, { is_active: !accountActive });
+      setShowDisableConfirm(false);
+    }
+  }, [user, accountActive, onUpdate]);
+
 
   if (!user) return null;
 
@@ -137,15 +147,28 @@ function UserDetailsSheet({
         footer={
           <div className="flex w-full flex-wrap items-center gap-2">
             {canManageUsers() && (
-              <UserActions
-                isEditing={isEditing}
-                onEdit={() => setIsEditing(true)}
-                onSave={handleSave}
-                onCancel={handleCancel}
-                onDelete={() => setShowDeleteConfirm(true)}
-                onResetPassword={() => setShowResetPasswordModal(true)}
-                loading={loading}
-              />
+              <>
+                <UserActions
+                  isEditing={isEditing}
+                  onEdit={() => setIsEditing(true)}
+                  onSave={handleSave}
+                  onCancel={handleCancel}
+                  onDelete={() => setShowDeleteConfirm(true)}
+                  onResetPassword={() => setShowResetPasswordModal(true)}
+                  loading={loading}
+                />
+                {!isEditing && (
+                  <Button
+                    variant={accountActive ? "destructive" : "outline"}
+                    size="sm"
+                    onClick={() => setShowDisableConfirm(true)}
+                    disabled={loading}
+                    className="min-h-11"
+                  >
+                    {accountActive ? "Vô hiệu" : "Kích hoạt lại"}
+                  </Button>
+                )}
+              </>
             )}
             {!isEditing && (
               <Button variant="default" size="sm" onClick={handleClose} className="min-h-11 flex-1 px-5 min-[420px]:flex-none">
@@ -236,6 +259,12 @@ function UserDetailsSheet({
                     {user.role === 'admin' ? 'Quản trị viên' : user.role === 'quanly' ? 'Quản lý' : 'Nhân viên'}
                   </span>
                 </div>
+                <div className="flex flex-col gap-1 border-t border-border/50 px-3 py-2.5 min-[380px]:flex-row min-[380px]:items-baseline min-[380px]:justify-between">
+                  <span className="text-xs text-muted-foreground shrink-0">Trạng thái</span>
+                  <span className={accountActive ? "text-xs font-medium text-right" : "text-xs font-medium text-right text-destructive"}>
+                    {accountActive ? "Đang hoạt động" : "Vô hiệu hóa"}
+                  </span>
+                </div>
               </div>
 
               {/* Timestamps */}
@@ -312,6 +341,21 @@ function UserDetailsSheet({
         confirmText="Xóa"
         cancelText="Hủy"
         confirmVariant="destructive"
+      />
+
+      <ConfirmDialog
+        open={showDisableConfirm}
+        onOpenChange={() => setShowDisableConfirm(false)}
+        onConfirm={handleToggleActive}
+        title={accountActive ? "Xác nhận vô hiệu hóa tài khoản" : "Xác nhận mở lại tài khoản"}
+        description={
+          accountActive
+            ? `Tài khoản "${user.fullname}" (@${user.username}) sẽ không đăng nhập được cho đến khi được mở lại.`
+            : `Tài khoản "${user.fullname}" (@${user.username}) có thể đăng nhập trở lại.`
+        }
+        confirmText={accountActive ? "Vô hiệu hóa" : "Mở lại"}
+        cancelText="Hủy"
+        confirmVariant={accountActive ? "destructive" : "default"}
       />
     </>
   );

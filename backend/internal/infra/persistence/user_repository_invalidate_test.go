@@ -28,6 +28,7 @@ func newUserInvalidateTestDB(t *testing.T) (domain.UserRepository, *gorm.DB) {
 			cccd TEXT,
 			mobile TEXT,
 			role TEXT NOT NULL,
+			is_active INTEGER NOT NULL DEFAULT 1,
 			deleted_at DATETIME,
 			last_login DATETIME,
 			tokens_invalid_before DATETIME,

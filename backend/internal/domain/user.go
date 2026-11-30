@@ -18,14 +18,17 @@ const (
 
 // User represents a user entity in the domain
 type User struct {
-	ID                  uint       `json:"id" gorm:"primarykey;type:bigint unsigned"`
-	Username            string     `json:"username" gorm:"type:varchar(255);uniqueIndex;not null"`
-	Email               *string    `json:"email" gorm:"type:varchar(255);index"`
-	Password            string     `json:"-" gorm:"longtext;not null"` // Never expose password in JSON
-	Fullname            string     `json:"fullname" gorm:"type:varchar(255);not null"`
-	CCCD                *string    `json:"cccd,omitempty" gorm:"type:varchar(20);comment:'Citizen ID for admin/quanly login'"`
-	Mobile              *string    `json:"mobile,omitempty" gorm:"type:varchar(15)"`
-	Role                UserRole   `json:"role" gorm:"type:enum('admin','quanly','ketoan','giamdoc','nhanvien');not null;default:'nhanvien'"`
+	ID       uint     `json:"id" gorm:"primarykey;type:bigint unsigned"`
+	Username string   `json:"username" gorm:"type:varchar(255);uniqueIndex;not null"`
+	Email    *string  `json:"email" gorm:"type:varchar(255);index"`
+	Password string   `json:"-" gorm:"longtext;not null"` // Never expose password in JSON
+	Fullname string   `json:"fullname" gorm:"type:varchar(255);not null"`
+	CCCD     *string  `json:"cccd,omitempty" gorm:"type:varchar(20);comment:'Citizen ID for admin/quanly login'"`
+	Mobile   *string  `json:"mobile,omitempty" gorm:"type:varchar(15)"`
+	Role     UserRole `json:"role" gorm:"type:enum('admin','quanly','ketoan','giamdoc','nhanvien');not null;default:'nhanvien'"`
+	// IsActive is the account switch (PRD §5.3 "disable accounts"): a disabled
+	// account keeps its directory entry but cannot log in until re-enabled.
+	IsActive            bool       `json:"is_active" gorm:"column:is_active;not null;default:true"`
 	LastLogin           *time.Time `json:"last_login" gorm:"type:datetime(3)"`
 	TokensInvalidBefore *time.Time `json:"-" gorm:"type:datetime(3);comment:'When non-null, any JWT issued before this instant is rejected. Used by RevokeUserTokens.'"`
 	CreatedAt           time.Time  `json:"created_at"`
