@@ -18,6 +18,7 @@ import (
 // CacheDeleter is a minimal interface for cache invalidation
 type CacheDeleter interface {
 	Delete(ctx context.Context, key string) error
+	DeletePattern(ctx context.Context, pattern string) error
 }
 
 // TimesheetRecalculator defines the interface for recalculating timesheets
@@ -137,6 +138,8 @@ func (s *ProjectEmployeeService) AssignEmployee(ctx context.Context, assignment 
 	if err != nil {
 		return nil, err
 	}
+
+	s.invalidateEmployeeListCache(ctx)
 
 	return assignment, nil
 }
@@ -411,6 +414,8 @@ func (s *ProjectEmployeeService) AssignEmployeesBatch(ctx context.Context, assig
 		return nil
 	})
 
+	s.invalidateEmployeeListCache(ctx)
+
 	return results, err
 }
 
@@ -437,6 +442,25 @@ func (s *ProjectEmployeeService) RemoveEmployeesBatch(ctx context.Context, proje
 		}
 		return nil
 	})
+
+	s.invalidateEmployeeListCache(ctx)
+
+	return nil
+}
+
+// invalidateEmployeeListCache drops the cached scoped employee list/count
+// snapshots — project membership feeds the partner roster, whose cache key
+// carries only the request filters (mirror of the EmployeePermissionService
+// helper; see its doc comment).
+func (s *ProjectEmployeeService) invalidateEmployeeListCache(ctx context.Context) {
+	if s.cache == nil {
+		return
+	}
+	for _, pattern := range []string{"employees:all_projects*", "employees:count*"} {
+		if err := s.cache.DeletePattern(ctx, pattern); err != nil {
+			observability.GetLogger().Warn("failed to invalidate employee list cache", "pattern", pattern, "error", err)
+		}
+	}
 }
 
 // RemoveEmployeeRequest represents a request to remove an employee from a project

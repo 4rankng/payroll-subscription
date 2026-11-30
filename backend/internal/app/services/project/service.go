@@ -76,7 +76,25 @@ func (s *ProjectService) CreateProject(ctx context.Context, project *domain.Proj
 		s.logger.Warn("Failed to publish ProjectCreatedEvent", "project_id", project.ID, "error", err)
 	}
 
+	s.invalidateProjectListCaches(ctx)
+
 	return project, nil
+}
+
+// invalidateProjectListCaches drops the list/count/partner-summary snapshots.
+// They key on filters or user, but their content changes on every create,
+// update and delete — without the drop a partner reads a stale roster until
+// the microcache TTL expires.
+func (s *ProjectService) invalidateProjectListCaches(ctx context.Context) {
+	if s.cache == nil {
+		return
+	}
+	for _, key := range []string{"projects:list", "projects:count"} {
+		_ = s.cache.Delete(ctx, key)
+	}
+	if err := s.cache.DeletePattern(ctx, "projects:partner_summary*"); err != nil {
+		s.logger.Warn("failed to invalidate partner summary cache", "error", err)
+	}
 }
 
 func (s *ProjectService) GetProject(ctx context.Context, id uint) (*domain.Project, error) {
@@ -111,6 +129,8 @@ func (s *ProjectService) UpdateProject(ctx context.Context, project *domain.Proj
 	if err := s.events.Publish(ctx, event); err != nil {
 		s.logger.Warn("Failed to publish ProjectUpdatedEvent", "project_id", project.ID, "error", err)
 	}
+
+	s.invalidateProjectListCaches(ctx)
 
 	return nil
 }
@@ -154,6 +174,8 @@ func (s *ProjectService) DeleteProject(ctx context.Context, id uint, deletedBy u
 	if err := s.events.Publish(ctx, event); err != nil {
 		s.logger.Warn("Failed to publish ProjectDeletedEvent", "project_id", id, "error", err)
 	}
+
+	s.invalidateProjectListCaches(ctx)
 
 	return nil
 }

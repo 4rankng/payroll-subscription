@@ -139,7 +139,7 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 
 	// Create remaining services
 	projectPermissionService := project.NewProjectPermissionService(repos.Project, repos.ProjectUser, repos.ProjectEmployee, repos.EmployeeUser, repos.User, eventBus)
-	employeePermissionService := employee.NewEmployeePermissionService(repos.Employee, repos.EmployeeUser, repos.ProjectEmployee, repos.User, repos.EmployeeViewHidden, eventBus)
+	employeePermissionService := employee.NewEmployeePermissionService(repos.Employee, repos.EmployeeUser, repos.ProjectEmployee, repos.User, repos.EmployeeViewHidden, eventBus, cacheService)
 	authorizationService, err := auth.NewAuthorizationService(
 		auth.GetDefaultModelPath(),
 		auth.GetDefaultPolicyPath(),

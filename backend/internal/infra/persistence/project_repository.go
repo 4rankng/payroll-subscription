@@ -229,21 +229,33 @@ func (r *ProjectRepository) applyFilters(query *gorm.DB, filters domain.ProjectF
 	return query
 }
 
-// applyAccessibilityFilter applies the access control filter for projects
-// This is project-specific logic that uses optimized LEFT JOINs
-// Access paths: project creator, explicit project_users, created employee assignments, employee access via employee_users
+// applyAccessibilityFilter applies the access control filter for projects.
+// The ID set is the same keyed UNION the partner-summary count uses
+// (getAccessibleProjectIDs) — the old LEFT JOIN + OR form re-probed every
+// join arm per row and returned duplicate rows when one project matched
+// more than one access path (e.g. shared AND assignment-created), so the
+// list ran longer than the summary total.
 func (r *ProjectRepository) applyAccessibilityFilter(query *gorm.DB, userID uint) *gorm.DB {
-	// Use optimized LEFT JOIN approach instead of EXISTS subqueries
-	query = query.Joins(`
-		LEFT JOIN project_users pu ON pu.project_id = projects.id
-			AND pu.user_id = ?
-		LEFT JOIN project_employees pe ON pe.project_id = projects.id
-		LEFT JOIN employee_users eu ON eu.employee_id = pe.employee_id
-			AND eu.user_id = ?`,
-		userID, userID)
+	return query.Where("projects.id IN (?)", r.accessibleIDsSubquery(userID))
+}
 
-	query = query.Where("(projects.created_by = ? AND projects.owner_revoked_at IS NULL) OR pu.id IS NOT NULL OR pe.created_by = ? OR eu.id IS NOT NULL", userID, userID)
-	return query
+// accessibleIDsSubquery is the owned/shared/assignment UNION as an inline
+// subquery — each branch is served by an existing index.
+func (r *ProjectRepository) accessibleIDsSubquery(userID uint) *gorm.DB {
+	return r.DB.Raw(`
+		SELECT p.id FROM projects p
+		 WHERE p.created_by = ? AND p.owner_revoked_at IS NULL
+		UNION
+		SELECT p.id FROM projects p
+		 INNER JOIN project_users pu ON pu.project_id = p.id AND pu.user_id = ?
+		UNION
+		SELECT p.id FROM projects p
+		 INNER JOIN project_employees pe ON pe.project_id = p.id AND pe.created_by = ?
+		UNION
+		SELECT p.id FROM projects p
+		 INNER JOIN project_employees pe2 ON pe2.project_id = p.id
+		 INNER JOIN employee_users eu ON eu.employee_id = pe2.employee_id AND eu.user_id = ?
+	`, userID, userID, userID, userID)
 }
 
 // Additional helper methods
@@ -299,20 +311,7 @@ func (r *ProjectRepository) getAccessibleProjectIDs(ctx context.Context, userID 
 	// 4. Projects where the user has access to an assigned employee via employee_users
 	var accessibleIDs []uint
 
-	err := r.DB.WithContext(ctx).Raw(`
-		SELECT p.id FROM projects p
-		 WHERE p.created_by = ? AND p.owner_revoked_at IS NULL
-		UNION
-		SELECT p.id FROM projects p
-		 INNER JOIN project_users pu ON pu.project_id = p.id AND pu.user_id = ?
-		UNION
-		SELECT p.id FROM projects p
-		 INNER JOIN project_employees pe ON pe.project_id = p.id AND pe.created_by = ?
-		UNION
-		SELECT p.id FROM projects p
-		 INNER JOIN project_employees pe2 ON pe2.project_id = p.id
-		 INNER JOIN employee_users eu ON eu.employee_id = pe2.employee_id AND eu.user_id = ?
-	`, userID, userID, userID, userID).Scan(&accessibleIDs).Error
+	err := r.accessibleIDsSubquery(userID).Scan(&accessibleIDs).Error
 	if err != nil {
 		return nil, r.errorHandler.HandleListError(err, "accessible project IDs")
 	}

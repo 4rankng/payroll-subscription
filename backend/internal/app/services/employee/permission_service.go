@@ -18,6 +18,7 @@ type EmployeePermissionService struct {
 	userRepo            domain.UserRepository
 	viewHiddenRepo      domain.EmployeeViewHiddenRepository
 	eventBus            domain.EventBus
+	cache               domain.CacheServiceUseCase
 }
 
 // NewEmployeePermissionService creates a new employee permission service
@@ -28,6 +29,7 @@ func NewEmployeePermissionService(
 	userRepo domain.UserRepository,
 	viewHiddenRepo domain.EmployeeViewHiddenRepository,
 	eventBus domain.EventBus,
+	cache domain.CacheServiceUseCase,
 ) *EmployeePermissionService {
 	return &EmployeePermissionService{
 		employeeRepo:        employeeRepo,
@@ -36,6 +38,24 @@ func NewEmployeePermissionService(
 		userRepo:            userRepo,
 		viewHiddenRepo:      viewHiddenRepo,
 		eventBus:            eventBus,
+		cache:               cache,
+	}
+}
+
+// invalidateEmployeeListCache drops the cached scoped employee list/count
+// snapshots. Their cache key carries only the request filters, but the list
+// content also depends on mutable visibility inputs — claim rows
+// (employee_users), own-view hidden rows (employee_view_hidden) and project
+// memberships — so every access mutation must drop them or partners read a
+// stale roster for up to EmployeeListCacheTTL after the change.
+func (s *EmployeePermissionService) invalidateEmployeeListCache(ctx context.Context) {
+	if s.cache == nil {
+		return
+	}
+	for _, pattern := range []string{"employees:all_projects*", "employees:count*"} {
+		if err := s.cache.DeletePattern(ctx, pattern); err != nil {
+			observability.GetLogger().Warn("failed to invalidate employee list cache", "pattern", pattern, "error", err)
+		}
 	}
 }
 
@@ -105,6 +125,8 @@ func (s *EmployeePermissionService) GrantEmployeeAccess(ctx context.Context, emp
 		}
 	}
 
+	s.invalidateEmployeeListCache(ctx)
+
 	return nil
 }
 
@@ -129,6 +151,10 @@ func (s *EmployeePermissionService) RequestEmployeeAccess(ctx context.Context, e
 	if err := s.viewHiddenRepo.Unhide(ctx, employeeID, userID); err != nil {
 		return false, err
 	}
+	// Unhide just made the row visible again in the requester's own view —
+	// the cached scoped list must go now; both early returns below skip the
+	// shared invalidation at the function tail.
+	s.invalidateEmployeeListCache(ctx)
 
 	// The creator already manages their own employee.
 	if userID == employee.CreatedBy {
@@ -329,6 +355,10 @@ func (s *EmployeePermissionService) RevokeEmployeeAccess(ctx context.Context, em
 		if err := s.viewHiddenRepo.Hide(ctx, employeeID, userID); err != nil {
 			return err
 		}
+		// The hidden row leaves the caller's scoped list immediately — the
+		// cached list snapshot must go too even when no claim row exists
+		// (the shared invalidation below only runs for row-backed revokes).
+		s.invalidateEmployeeListCache(ctx)
 	}
 
 	if existing == nil {
@@ -352,6 +382,8 @@ func (s *EmployeePermissionService) RevokeEmployeeAccess(ctx context.Context, em
 			observability.GetLogger().Error("failed to publish EmployeeAccessRevokedEvent", "error", err)
 		}
 	}
+
+	s.invalidateEmployeeListCache(ctx)
 
 	return nil
 }
