@@ -62,9 +62,9 @@ const defineAbilityFor = (role: string): AppAbility => {
     can(['read', 'update'], 'SelfAccount');
     can('read', ['Project', 'Employee', 'Notification']);
   }
-  // Director: PRD §5.3 — user directory management (edit, deactivate, assign
-  // roles). Creation is admin-only since the PAYSUB-124 retest (1.19.34):
-  // no "Thêm người dùng" and no ?modal=add_user for giamdoc.
+  // Director: PRD §5.3 — full user-management control (create, edit,
+  // deactivate, assign roles). PAYSUB-38 AC-02 supersedes the PAYSUB-124
+  // admin-only note: giamdoc creates users too.
   else if (role === 'giamdoc') {
     can(['read', 'update'], 'SelfAccount');
     can('read', ['Project', 'Employee', 'Notification']);
@@ -73,7 +73,6 @@ const defineAbilityFor = (role: string): AppAbility => {
     // deliberately 'Employee' and NOT 'update Project'.
     can('update', 'Employee');
     can('manage', 'User');
-    cannot('create', 'User');
   }
   else if (role === 'nhanvien') {
     can(['read', 'update'], 'SelfAccount');
@@ -129,8 +128,8 @@ export interface ModalPermission {
  * Simple and reliable approach
  */
 export const MODAL_PERMISSIONS: Record<string, ModalPermission> = {
-  // User Management — admin + giamdoc manage the directory (PRD §5.3);
-  // creation is admin-only (PAYSUB-124). quanly/ketoan have no access.
+  // User Management — admin + giamdoc hold full control incl. creation
+  // (PRD §5.3, PAYSUB-38 AC-02). quanly/ketoan have no access.
   user_details: {
     modalId: 'user_details',
     action: 'read',
@@ -141,8 +140,8 @@ export const MODAL_PERMISSIONS: Record<string, ModalPermission> = {
     modalId: 'add_user',
     action: 'create',
     subject: 'User',
-    // PAYSUB-124 (retest 1.19.34): creation is admin-only.
-    roles: ['admin']
+    // PRD §5.3 (PAYSUB-38 AC-02): creation for admin + giamdoc.
+    roles: ['admin', 'giamdoc']
   },
   edit_user: {
     modalId: 'edit_user',

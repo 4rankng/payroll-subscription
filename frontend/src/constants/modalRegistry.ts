@@ -81,9 +81,9 @@ export const MODAL_REGISTRY: Record<ModalId, ModalMetadata> = {
     description: 'Tạo tài khoản người dùng mới',
     category: 'user',
     requiresAuth: true,
-    // PRD §5.3: admin + giamdoc manage the directory; creation is admin-only
-    // since the PAYSUB-124 retest (1.19.34).
-    roles: ['admin'],
+    // PRD §5.3 (PAYSUB-38 AC-02): admin + giamdoc full user management,
+    // creation included — supersedes the PAYSUB-124 admin-only note.
+    roles: ['admin', 'giamdoc'],
     componentPath: '/src/components/sheets/AddUserSheet',
     hasParams: false
   },

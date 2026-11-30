@@ -337,8 +337,8 @@ export function ModalRouter({ fallback: CustomFallback }: ModalRouterProps) {
   const returnTo = searchParams.get('returnTo');
   const userRole = authManager.getUserRole();
 
-  // Only fetch users data for admin users and when actually needed
-  const shouldFetchUsers = userRole === 'admin' && modalParam === MODAL_IDS.ADD_USER;
+  // Only fetch the users list for user-managers opening the add-user sheet
+  const shouldFetchUsers = (userRole === 'admin' || userRole === 'giamdoc') && modalParam === MODAL_IDS.ADD_USER;
   const { data: usersResponse } = useUsers(undefined, { enabled: shouldFetchUsers });
 
 

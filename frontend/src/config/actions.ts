@@ -110,8 +110,8 @@ export const allActions: Action[] = [
     icon: UserPlus,
     href: '/users?modal=add_user',
     category: 'creation',
-    // PAYSUB-124 (retest 1.19.34): creation is admin-only.
-    permissions: ['admin'],
+    // PRD §5.3 (PAYSUB-38 AC-02): admin + giamdoc create users.
+    permissions: ['admin', 'giamdoc'],
   },
   {
     id: 'create-project',

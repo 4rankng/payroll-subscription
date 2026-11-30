@@ -54,8 +54,8 @@ export const userModals: Record<UserModalId, UserModalMetadata> = {
     description: 'Tạo tài khoản người dùng mới',
     category: 'user',
     requiresAuth: true,
-    // PAYSUB-124 (retest 1.19.34): creation is admin-only.
-    roles: ['admin'],
+    // PRD §5.3 (PAYSUB-38 AC-02): admin + giamdoc create users.
+    roles: ['admin', 'giamdoc'],
     componentPath: 'AddUserSheet',
     hasParams: false,
     permissions: {

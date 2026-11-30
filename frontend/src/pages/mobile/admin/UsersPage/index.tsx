@@ -29,16 +29,16 @@ import { useUsersSummary } from "@/hooks/api/useUsers";
 import { useLocation } from "react-router-dom";
 import { getConsoleKicker } from "@/lib/console";
 import { useAuth } from "@/contexts";
+import { canManageUsers } from "@/lib/permissions";
 import { Download01, FilterLines, Plus, Users01, XClose } from "@untitledui/icons";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 
 const UsersPageMobile = () => {
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const { pathname } = useLocation();
-  // PAYSUB-124 (retest 1.19.34): "Thêm người dùng" is admin-only — giamdoc
-  // keeps directory edit/reset but never creates users.
+  // PRD §5.3 (PAYSUB-38 AC-02): admin AND giamdoc get "Thêm người dùng".
   const { user } = useAuth();
-  const canAddUser = user?.role === "admin";
+  const canAddUser = canManageUsers(user?.role);
 
   const filterState = useUserFiltersWithBackend();
   const { exportUsers, isExporting } = useUserExport();
