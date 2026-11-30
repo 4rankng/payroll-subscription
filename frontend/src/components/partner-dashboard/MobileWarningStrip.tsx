@@ -61,7 +61,7 @@ export function MobileWarningStrip({ onEmployeeFixClick }: MobileWarningStripPro
 
   return (
     <div className="overflow-hidden rounded-xl border border-border/70 bg-white dark:bg-card">
-      <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 px-2.5 py-1">
+      <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 px-2.5 py-1">
         {showPhones && (
           <div className="flex flex-1 items-center gap-1.5">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700">
@@ -75,15 +75,6 @@ export function MobileWarningStrip({ onEmployeeFixClick }: MobileWarningStripPro
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            {canPartnerManageProject() && (
-              <button
-                type="button"
-                onClick={() => setImportMobilesOpen(true)}
-                className="shrink-0 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 outline-amber-600 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
-              >
-                Nhập SĐT
-              </button>
-            )}
             <button
               type="button"
               onClick={dismiss}
@@ -133,6 +124,17 @@ export function MobileWarningStrip({ onEmployeeFixClick }: MobileWarningStripPro
 
       {isExpanded && showPhones && (
         <div className="space-y-2 border-t border-border/70 p-2">
+          {/* PAYSUB-58: "Nhập SĐT" lives in the expanded view only — the
+              collapsed line stays counts + dismiss so it never wraps. */}
+          {canPartnerManageProject() && (
+            <button
+              type="button"
+              onClick={() => setImportMobilesOpen(true)}
+              className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 outline-amber-600 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+            >
+              Nhập SĐT
+            </button>
+          )}
           <MissingMobileSection embedded onEmployeeClick={onEmployeeFixClick} />
           {showApprovals && <ApprovalRequestsCard />}
         </div>

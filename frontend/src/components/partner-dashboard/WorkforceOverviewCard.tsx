@@ -67,7 +67,7 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col justify-center gap-3 px-4 py-3 md:gap-4 md:py-5">
+        <div className="flex flex-1 flex-col justify-center gap-2 px-4 py-2 md:gap-4 md:py-5">
           {/* PAYSUB-131: donut + breakdown sit side by side at every width —
               84px ring on phones, 104px on desktop. */}
           <div className="flex items-center gap-3 md:gap-5">
