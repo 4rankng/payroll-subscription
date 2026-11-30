@@ -24,12 +24,13 @@ import { useTableSorting } from "@/utils/sorting";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
 import { useMediaQuery } from "@/hooks/useBreakpoint";
 import { useAuth } from "@/contexts";
+import { canManageUsers } from "@/lib/permissions";
 
 const UsersPage = () => {
-  // PAYSUB-124 (retest 1.19.34): "Thêm người dùng" is admin-only — giamdoc
-  // keeps directory edit/reset but never creates users.
+  // PRD §5.3 (PAYSUB-38 AC-02): admin AND giamdoc hold full user-management
+  // control — both get "Thêm người dùng"; quanly/ketoan stay outside.
   const { user } = useAuth();
-  const canAddUser = user?.role === "admin";
+  const canAddUser = canManageUsers(user?.role);
   const filterState = useUserFiltersWithBackend();
   const { exportUsers, isExporting } = useUserExport();
   const userData = useUserDataInfinite({

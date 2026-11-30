@@ -63,11 +63,11 @@ export function MobileWarningStrip({ onEmployeeFixClick }: MobileWarningStripPro
     <div className="overflow-hidden rounded-xl border border-border/70 bg-white dark:bg-card">
       <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 px-2.5 py-1">
         {showPhones && (
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <div className="flex flex-1 items-center gap-1.5">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
-            <p className="min-w-0 truncate text-[11px] font-semibold tabular-nums text-amber-900">
+            <p className="whitespace-nowrap text-[11px] font-semibold tabular-nums text-amber-900">
               {[
                 missingCount > 0 && `Thiếu SĐT ${formatInt(missingCount)}`,
                 duplicateTotal > 0 && `Trùng ${formatInt(duplicateTotal)}`,
