@@ -17,7 +17,7 @@ import {
 import { useUserActivities } from "@/hooks/api/useUsers";
 import { ResetPasswordModal } from "@/components/modals/ResetPasswordModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { canManageUsers } from "@/lib/permissions";
+import { canManageUsers, roleLabel } from "@/lib/permissions";
 import { useAuth } from "@/contexts";
 import { format, formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
@@ -269,7 +269,7 @@ function UserDetailsSheet({
                 <div className="flex flex-col gap-1 px-3 py-2.5 min-[380px]:flex-row min-[380px]:items-baseline min-[380px]:justify-between">
                   <span className="text-xs text-muted-foreground shrink-0">Vai trò</span>
                   <span className="text-xs font-medium text-right">
-                    {user.role === 'admin' ? 'Quản trị viên' : user.role === 'quanly' ? 'Quản lý' : 'Nhân viên'}
+                    {roleLabel(user.role)}
                   </span>
                 </div>
                 <div className="flex flex-col gap-1 border-t border-border/50 px-3 py-2.5 min-[380px]:flex-row min-[380px]:items-baseline min-[380px]:justify-between">

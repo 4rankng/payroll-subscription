@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { getRoleColor } from "@/utils/userHelpers";
+import { roleLabel } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import type { User } from "@/types/user";
 
@@ -9,14 +10,7 @@ interface UserHeaderProps {
   showName?: boolean;
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  admin: "Quản trị viên",
-  quanly: "Quản lý",
-  nhanvien: "Nhân viên",
-};
-
 export function UserHeader({ user, showName = true }: UserHeaderProps) {
-  const roleLabel = ROLE_LABELS[user.role] ?? "Người dùng";
   const roleColor = getRoleColor(user.role);
 
   return (
@@ -34,7 +28,7 @@ export function UserHeader({ user, showName = true }: UserHeaderProps) {
               {user.fullname}
             </span>
             <Badge className={cn(roleColor, "text-xs shrink-0")} variant="secondary">
-              {roleLabel}
+              {roleLabel(user.role)}
             </Badge>
           </div>
         )}

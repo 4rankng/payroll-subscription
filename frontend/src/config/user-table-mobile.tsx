@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { User } from "@/types/user";
+import { roleLabel } from "@/lib/permissions";
 import { MobileField } from "@/components/ui/responsive-table";
 interface CreateUserMobileConfigProps {
   // No action handlers needed since we'll use row clicks
@@ -15,21 +16,17 @@ export const createUserMobileConfig = (
       label: "Vai trò",
       priority: 1,
       render: (user) => {
-        let roleLabel = "Người dùng";
         let variant: "default" | "secondary" | "destructive" | "outline" = "secondary";
 
         if (user.role === "admin") {
-          roleLabel = "Quản trị viên";
           variant = "destructive";
         } else if (user.role === "quanly") {
-          roleLabel = "Quản lý";
           variant = "default";
         } else if (user.role === "nhanvien") {
-          roleLabel = "Nhân viên";
           variant = "outline";
         }
 
-        return <Badge variant={variant}> {roleLabel} </Badge>;
+        return <Badge variant={variant}> {roleLabel(user.role)} </Badge>;
       },
     },
     {
