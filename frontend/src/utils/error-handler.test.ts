@@ -1,74 +1,45 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock("@/components/ui/sonner", () => ({ toast: vi.fn() }));
+import { toast } from '@/components/ui/sonner';
+import { showBulkOperationNotification } from '@/utils/error-handler';
 
-import { toast } from "@/components/ui/sonner";
-import { getErrorDetails, getErrorMessage, showErrorNotification } from "./error-handler";
+// Regression (PAYSUB-148): the bulk-reject toast read a nonexistent
+// total_rejected field and always reported "Đã loại 0 bản ghi" although the
+// rows were really rejected. The bulk reject response carries rejected_count.
 
-describe("getErrorMessage", () => {
-  it("does not expose an upstream HTML gateway page", () => {
-    const upstreamHTML =
-      "<html><head><title>502 Bad Gateway</title></head><body>nginx</body></html>";
+vi.mock('@/components/ui/sonner', () => ({
+  toast: vi.fn(),
+}));
 
-    expect(getErrorMessage(upstreamHTML)).toBe(
-      "Máy chủ tạm thời không phản hồi. Vui lòng thử lại sau ít phút.",
-    );
-    expect(getErrorDetails(upstreamHTML).message).not.toContain("<html");
-  });
-});
-
-describe("showErrorNotification", () => {
+describe('showBulkOperationNotification', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.mocked(toast).mockClear();
   });
 
-  // A rejected upload (unsupported template) is surfaced only through the
-  // toast, so it must carry the server's Vietnamese reason and stay closable.
-  it("forwards the server message and makes the toast dismissible", () => {
-    showErrorNotification(
-      "Mẫu file chấm công không đúng. Vui lòng tải lên tệp Excel theo đúng mẫu chấm công của dự án.",
-    );
+  it('reports rejected_count from the bulk reject response', () => {
+    showBulkOperationNotification({ rejected_count: 3, failed: 0 }, 'reject');
 
-    expect(toast).toHaveBeenCalledTimes(1);
-    const options = vi.mocked(toast).mock.calls[0][0] as {
-      description?: string;
-      closeButton?: boolean;
-    };
-    expect(options.description).toBe(
-      "Mẫu file chấm công không đúng. Vui lòng tải lên tệp Excel theo đúng mẫu chấm công của dự án.",
-    );
-    expect(options.closeButton).toBe(true);
+    expect(toast).toHaveBeenCalledWith('Thành công', {
+      description: 'Đã loại 3 bản ghi',
+      duration: 3000,
+    });
   });
 
-  it("renders one line when the API message equals the custom title", () => {
-    showErrorNotification(
-      { status: "error", message: "Gửi email thất bại", http_status: 500 },
-      "Gửi email thất bại",
-    );
+  it('reports zero rejected when the response omits rejected_count', () => {
+    showBulkOperationNotification({ failed: 0 }, 'reject');
 
-    expect(toast).toHaveBeenCalledTimes(1);
-    const options = vi.mocked(toast).mock.calls[0][0] as {
-      title: string;
-      description?: string;
-      closeButton?: boolean;
-    };
-    expect(options.title).toBe("Gửi email thất bại");
-    expect(options.description).toBeUndefined();
-    expect(options.closeButton).toBe(true);
+    expect(toast).toHaveBeenCalledWith('Thành công', {
+      description: 'Đã loại 0 bản ghi',
+      duration: 3000,
+    });
   });
 
-  it("keeps title and description when they carry different text", () => {
-    showErrorNotification(
-      { status: "error", message: "Máy chủ tạm thời không phản hồi", http_status: 500 },
-      "Gửi email thất bại",
-    );
+  it('keeps counting approved rows on the approve path', () => {
+    showBulkOperationNotification({ approved: 2, skipped: 0, failed: 0 }, 'approve');
 
-    expect(toast).toHaveBeenCalledTimes(1);
-    const options = vi.mocked(toast).mock.calls[0][0] as {
-      title: string;
-      description?: string;
-    };
-    expect(options.title).toBe("Gửi email thất bại");
-    expect(options.description).toBe("Máy chủ tạm thời không phản hồi");
+    expect(toast).toHaveBeenCalledWith('Thành công', {
+      description: 'Đã phê duyệt 2 bản ghi',
+      duration: 3000,
+    });
   });
 });

@@ -466,7 +466,7 @@ export const showBulkOperationNotification = (result: {
   total_updated?: number;
   total_deleted?: number;
   total_approved?: number;
-  total_rejected?: number;
+  rejected_count?: number;
   approved?: number;
   skipped?: number;
   failed?: number;
@@ -478,7 +478,7 @@ export const showBulkOperationNotification = (result: {
     total_updated = 0,
     total_deleted = 0,
     total_approved = 0,
-    total_rejected = 0,
+    rejected_count = 0,
     approved = 0,
     skipped = 0,
     failed = 0,
@@ -502,7 +502,7 @@ export const showBulkOperationNotification = (result: {
     case 'update': affected = total_updated; break;
     case 'delete': affected = total_deleted; break;
     case 'approve': affected = total_approved || approved; break;
-    case 'reject': affected = total_rejected; break;
+    case 'reject': affected = rejected_count; break;
     case 'reset': affected = approved; break;
     case 'import': affected = total_created + total_updated; break;
   }
