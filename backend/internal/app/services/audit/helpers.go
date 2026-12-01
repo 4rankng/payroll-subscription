@@ -26,10 +26,13 @@ func GetActorFullName(ctx context.Context, userRepo domain.UserRepository, userI
 
 // WithAuditContext enriches context with audit information from JWT
 // This should be called in authentication middleware
-func WithAuditContext(ctx context.Context, userID uint, fullName string) context.Context {
+func WithAuditContext(ctx context.Context, userID uint, fullName string, role string) context.Context {
 	ctx = auditctx.WithUserID(ctx, userID)
 	if fullName != "" {
 		ctx = auditctx.WithFullName(ctx, fullName)
+	}
+	if role != "" {
+		ctx = auditctx.WithUserRole(ctx, role)
 	}
 	return ctx
 }

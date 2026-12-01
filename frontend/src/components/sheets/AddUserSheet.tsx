@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "@/components/ui/sonner";
 import { Users, X, Eye, EyeOff } from "lucide-react";
 import { User, CreateUserData } from "@/types/user";
+import { useAuth } from "@/contexts";
 import { SlideSheetTemplate } from "./templates/SlideSheetTemplate";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { validateFullname, formatVietnameseName, validatePhoneNumber } from "@/lib/validation";
@@ -37,6 +38,10 @@ function AddUserSheet({
 }: AddUserSheetProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const { user: authUser } = useAuth();
+  // Only an admin may mint an admin account: other creators never see the
+  // option in the dropdown (the backend rejects the elevation regardless).
+  const isAdminViewer = authUser?.role === 'admin';
 
   const [formData, setFormData] = useState<UserFormData>({
     email: "",
@@ -258,7 +263,7 @@ function AddUserSheet({
                         <SelectValue placeholder="Chọn vai trò" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="admin">Quản trị viên</SelectItem>
+                        {isAdminViewer && <SelectItem value="admin">Quản trị viên</SelectItem>}
                         <SelectItem value="quanly">Quản lý</SelectItem>
                         <SelectItem value="ketoan">Kế toán</SelectItem>
                         <SelectItem value="nhanvien">Nhân viên</SelectItem>

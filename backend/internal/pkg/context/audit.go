@@ -12,6 +12,7 @@ const (
 	auditUserAgentKey auditContextKey = "audit_user_agent"
 	auditUserIDKey    auditContextKey = "audit_user_id"
 	auditFullNameKey  auditContextKey = "audit_full_name"
+	auditUserRoleKey  auditContextKey = "audit_user_role"
 	StandardUserIDKey auditContextKey = "user_id"
 	StandardIPKey     auditContextKey = "ip_address"
 	StandardUAKey     auditContextKey = "user_agent"
@@ -107,6 +108,26 @@ func GetFullName(ctx context.Context) string {
 
 	if fullName, ok := ctx.Value(auditFullNameKey).(string); ok {
 		return fullName
+	}
+
+	return ""
+}
+
+// WithUserRole adds the authenticated user's role to the context
+func WithUserRole(ctx context.Context, role string) context.Context {
+	return context.WithValue(ctx, auditUserRoleKey, role)
+}
+
+// GetUserRole extracts the authenticated user's role from the context. It
+// returns an empty string when the role was not injected (non-HTTP callers,
+// background jobs), which callers must treat as "not admin".
+func GetUserRole(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+
+	if role, ok := ctx.Value(auditUserRoleKey).(string); ok {
+		return role
 	}
 
 	return ""

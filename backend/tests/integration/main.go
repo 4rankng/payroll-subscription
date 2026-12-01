@@ -98,6 +98,9 @@ func main() {
 	// Phase 7.4: Server-side role enforcement pin + cookie channel auth.
 	runRoleEnforcementTests(client, testData, reporter, cfg)
 
+	// Phase 7.45: Only admin mints admin accounts (create + elevate guard).
+	runAdminRoleGuardTests(client, testData, reporter, cfg)
+
 	// Phase 7.5: Self-service password reset (no-token contracts; see flow file)
 	runPasswordResetTests(client, testData, reporter, cfg)
 

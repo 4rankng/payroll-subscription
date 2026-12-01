@@ -18,6 +18,7 @@ import { useUserActivities } from "@/hooks/api/useUsers";
 import { ResetPasswordModal } from "@/components/modals/ResetPasswordModal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { canManageUsers } from "@/lib/permissions";
+import { useAuth } from "@/contexts";
 import { format, formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
 
@@ -48,6 +49,12 @@ function UserDetailsSheet({
   const [showDisableConfirm, setShowDisableConfirm] = useState(false);
   // Legacy responses may omit is_active; an unknown switch means active.
   const accountActive = user?.is_active !== false;
+  const { user: authUser } = useAuth();
+  const isAdminViewer = authUser?.role === 'admin';
+  // A non-admin (giamdoc) cannot change an admin target's role: the edit form
+  // shows it read-only, and the backend rejects the elevation regardless.
+  const targetIsAdmin = user?.role === 'admin';
+  const roleEditable = isAdminViewer || !targetIsAdmin;
 
   const [formData, setFormData] = useState<UpdateUserData>({
     email: "",
@@ -219,16 +226,22 @@ function UserDetailsSheet({
                 )}
                 <div className="space-y-1 sm:col-span-2">
                   <Label htmlFor="role" className="text-xs text-muted-foreground">Vai trò</Label>
-                  <Select value={formData.role} onValueChange={(value) => handleInputChange("role", value)} disabled={loading}>
-                    <SelectTrigger className="h-11 text-sm"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="admin">Quản trị viên</SelectItem>
-                      <SelectItem value="quanly">Quản lý</SelectItem>
-                      <SelectItem value="ketoan">Kế toán</SelectItem>
-                      <SelectItem value="nhanvien">Nhân viên</SelectItem>
-                      <SelectItem value="giamdoc">Giám đốc</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  {roleEditable ? (
+                    <Select value={formData.role} onValueChange={(value) => handleInputChange("role", value)} disabled={loading}>
+                      <SelectTrigger className="h-11 text-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {isAdminViewer && <SelectItem value="admin">Quản trị viên</SelectItem>}
+                        <SelectItem value="quanly">Quản lý</SelectItem>
+                        <SelectItem value="ketoan">Kế toán</SelectItem>
+                        <SelectItem value="nhanvien">Nhân viên</SelectItem>
+                        <SelectItem value="giamdoc">Giám đốc</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <div className="h-11 flex items-center px-3 rounded-md border bg-muted/40 text-sm" data-testid="role-readonly">
+                      Quản trị viên
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

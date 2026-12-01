@@ -53,6 +53,14 @@ func (s *UserService) CreateUser(ctx context.Context, req dto.CreateUserRequest)
 		s.logger.Info("Using default role for new user", "role", role)
 	}
 
+	// Only an admin may mint an admin account: a caller holding another
+	// user-creation role (giamdoc) must not be able to elevate a fresh
+	// account to admin by calling the API directly.
+	if role == domain.RoleAdmin && auditctx.GetUserRole(ctx) != string(domain.RoleAdmin) {
+		s.logger.Info("User creation denied: caller is not admin", "requested_role", role)
+		return nil, domain.NewForbiddenError(constants.MsgOnlyAdminCanCreateAdminVN)
+	}
+
 	var normalizedMobile string
 	if req.Mobile != "" {
 		if role != domain.RoleAdmin && role != domain.RoleQuanly {
@@ -207,7 +215,16 @@ func (s *UserService) UpdateUser(ctx context.Context, id uint, req dto.UpdateUse
 	}
 
 	if req.Role != nil && *req.Role != "" {
-		user.Role = domain.UserRole(*req.Role)
+		newRole := domain.UserRole(*req.Role)
+		// Only an admin may elevate an account to admin. A non-admin caller
+		// promoting a non-admin target is rejected; editing an existing admin
+		// with the role untouched still passes (the edit payload always
+		// carries the current role).
+		if newRole == domain.RoleAdmin && user.Role != domain.RoleAdmin && auditctx.GetUserRole(ctx) != string(domain.RoleAdmin) {
+			s.logger.Info("User update denied: elevation to admin by non-admin caller", "user_id", id)
+			return nil, domain.NewForbiddenError(constants.MsgOnlyAdminCanCreateAdminVN)
+		}
+		user.Role = newRole
 	}
 
 	if req.IsActive != nil {

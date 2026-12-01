@@ -788,6 +788,7 @@ const (
 	MsgCCCDUsedByAnotherAccountVN  = "Số CCCD này đã được sử dụng bởi tài khoản khác"
 	MsgPhoneUsedByAnotherAccountVN = "Số điện thoại này đã được sử dụng bởi tài khoản khác"
 	MsgUserMobileRoleRestrictedVN  = "Số điện thoại tài khoản chỉ áp dụng cho quản trị viên hoặc quản lý"
+	MsgOnlyAdminCanCreateAdminVN   = "Chỉ quản trị viên mới có thể tạo hoặc nâng quyền tài khoản quản trị viên"
 	// MsgMobileSharedByEmployeesVN is returned when one phone number is carried
 	// by several employee records: the number cannot be tied to a single
 	// account, so login and password reset must refuse it (fail closed) instead

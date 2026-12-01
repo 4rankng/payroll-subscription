@@ -43,7 +43,7 @@ func TestDeleteEmployeePermanentlyRemovesOnlyOperationalHistory(t *testing.T) {
 		events:              discardEventBus{},
 	}
 
-	ctx := audit.WithAuditContext(context.Background(), 44, "Admin")
+	ctx := audit.WithAuditContext(context.Background(), 44, "Admin", string(domain.RoleAdmin))
 	employee := &domain.Employee{ID: 31, Fullname: "Nguyen Van A", CCCD: "031086019743"}
 	employeeRepo.EXPECT().GetByIDForUpdate(ctx, uint(31)).Return(employee, nil)
 	timesheetRepo.EXPECT().HasProtectedTimesheetsByEmployeeID(ctx, uint(31)).Return(false, nil)
@@ -76,7 +76,7 @@ func TestDeleteEmployeeRetainsProtectedHistoryAndUnlinksProjects(t *testing.T) {
 		events:              events,
 	}
 
-	ctx := audit.WithAuditContext(context.Background(), 44, "Admin")
+	ctx := audit.WithAuditContext(context.Background(), 44, "Admin", string(domain.RoleAdmin))
 	employee := &domain.Employee{ID: 32, Fullname: "Tran Thi B", CCCD: "031086019744"}
 	employeeRepo.EXPECT().GetByIDForUpdate(ctx, uint(32)).Return(employee, nil)
 	timesheetRepo.EXPECT().HasProtectedTimesheetsByEmployeeID(ctx, uint(32)).Return(true, nil)

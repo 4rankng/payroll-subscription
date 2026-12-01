@@ -63,7 +63,7 @@ func (m *AuthMiddleware) Authenticate() gin.HandlerFunc {
 		c.Set("tenant_id", claims.UserID)
 
 		// Add user information to audit context using shared helper
-		ctx := auditservice.WithAuditContext(c.Request.Context(), claims.UserID, claims.Fullname)
+		ctx := auditservice.WithAuditContext(c.Request.Context(), claims.UserID, claims.Fullname, claims.Role)
 		c.Request = c.Request.WithContext(ctx)
 
 		c.Next()
