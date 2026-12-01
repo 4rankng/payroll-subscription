@@ -68,12 +68,12 @@ const EmployeesPage = () => {
   const { pathname } = useLocation();
   const [poolView, setPoolView] = useState<"mine" | "global">("mine");
 
-  // "Tất cả NV" pool: scope=global is part of the query key, and useEmployees
-  // stays enabled for every role in canViewEmployees, so quanly/ketoan/giamdoc
-  // all fetch the paginated pool. Read-only roles render the same table with
-  // the claim affordances hidden (canClaimEmployee gates the "Yêu cầu quản lý"
-  // button), never a blank region: an empty result falls through to the
-  // structured empty state below.
+  // PAYSUB-144: the "Nhân viên của tôi / Tất cả NV" toggle renders only for
+  // claim-capable roles (quanly). ketoan/giamdoc have no claim workflow and the
+  // backend never claim-scopes their list, so both tabs would show the same
+  // full list — they get the default unscoped pool with no toggle and the
+  // claim affordances hidden (canClaimEmployee gates those too), never a blank
+  // region: an empty result falls through to the structured empty state below.
   const {
     employees,
     pagination,
@@ -597,32 +597,34 @@ const EmployeesPage = () => {
 
         <div className="motion-safe:animate-fade-in-up [animation-delay:150ms] [animation-fill-mode:both]">
           <div className="console-filter-bar">
-            <div className="inline-flex shrink-0 items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
-              <button
-                onClick={() => setPoolView("mine")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold outline-brand transition-all focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
-                  poolView === "mine"
-                    ? "bg-card text-foreground shadow-sm ring-1 ring-inset ring-border/60"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <UserCheck01 className="h-3.5 w-3.5" aria-hidden="true" />
-                Nhân viên của tôi
-              </button>
-              <button
-                onClick={() => setPoolView("global")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold outline-brand transition-all focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
-                  poolView === "global"
-                    ? "bg-card text-foreground shadow-sm ring-1 ring-inset ring-border/60"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Globe01 className="h-3.5 w-3.5" aria-hidden="true" />
-                Tất cả NV
-              </button>
-            </div>
+            {canClaim && (
+              <div className="inline-flex shrink-0 items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
+                <button
+                  onClick={() => setPoolView("mine")}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold outline-brand transition-all focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
+                    poolView === "mine"
+                      ? "bg-card text-foreground shadow-sm ring-1 ring-inset ring-border/60"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <UserCheck01 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Nhân viên của tôi
+                </button>
+                <button
+                  onClick={() => setPoolView("global")}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold outline-brand transition-all focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
+                    poolView === "global"
+                      ? "bg-card text-foreground shadow-sm ring-1 ring-inset ring-border/60"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Globe01 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Tất cả NV
+                </button>
+              </div>
+            )}
 
             <SearchBar
               searchTerm={searchTerm}
