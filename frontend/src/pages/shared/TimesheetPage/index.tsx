@@ -415,8 +415,10 @@ export default function TimesheetPage() {
             <span className="hidden min-w-0 truncate text-xs text-muted-foreground lg:inline">
               Theo dõi bảng công, yêu cầu sửa và lịch sử chi trả theo tháng
             </span>
+            {/* Distinct-employee total under the active filters — same source
+                as the footer; timesheets.length counts timesheet rows. */}
             <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
-              {timesheetManagement.timesheets.length} NV
+              {timesheetManagement.paginationInfo.totalRecords} NV
             </span>
           </div>
 

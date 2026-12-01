@@ -8,6 +8,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Clock, Moon, Sun, Zap } from 'lucide-react';
 import { PayrateStructure, DayType } from '@/types/api/payrate.types';
+import { formatCurrency } from '@/utils/formatters';
 
 interface HourTypeSelectorProps {
   hourType: string;
@@ -57,15 +58,6 @@ export function HourTypeSelector({
     return <IconComponent className="h-4 w-4" />;
   };
 
-  const formatRate = (rate: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(rate);
-  };
-
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
@@ -99,7 +91,7 @@ export function HourTypeSelector({
                 </div>
                 {type.rate > 0 && (
                   <span className="ml-2 typography-body-small text-blue-700 font-medium">
-                    {formatRate(type.rate)}/h
+                    {formatCurrency(type.rate)}/h
                   </span>
                 )}
               </div>
