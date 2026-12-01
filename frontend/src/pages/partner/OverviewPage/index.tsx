@@ -7,13 +7,7 @@ import type { ApiError } from '@/services/api/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { KyPeriodToggle } from '@/components/billing/KyPeriodToggle';
 import {
   Table,
   TableBody,
@@ -115,22 +109,7 @@ const FeeInsightsPage = () => {
         <Card>
           <CardContent className="pt-6">
             <div className="mb-2 flex justify-end">
-              <Select value={period} onValueChange={(value) => setPeriod(value as KyPeriod)}>
-                <SelectTrigger aria-label="Chọn kỳ xem" className="h-9 w-[170px] text-xs font-semibold">
-                  <SelectValue />
-                </SelectTrigger>
-                {/* Opaque menu: solid card background, never translucent. */}
-                <SelectContent align="end" className="bg-card shadow-lg">
-                  <SelectItem value={DEFAULT_KY_PERIOD} className="text-xs">
-                    12 tháng gần nhất
-                  </SelectItem>
-                  {periods.map((option) => (
-                    <SelectItem key={option} value={option} className="text-xs">
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <KyPeriodToggle period={period} periods={periods} onPeriodChange={setPeriod} />
             </div>
             <Table>
               <TableHeader>

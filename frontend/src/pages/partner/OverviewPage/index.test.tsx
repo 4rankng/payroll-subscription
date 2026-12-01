@@ -113,8 +113,9 @@ describe('FeeInsightsPage slimmed dashboard', () => {
     expect(screen.getByRole('columnheader', { name: 'Tháng' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Phí tháng (đ)' })).toBeInTheDocument();
     expect(screen.getAllByRole('columnheader', { name: /^Kỳ \d$/ }).length).toBe(4);
-    // Period selector reachable.
-    expect(screen.getByRole('combobox', { name: 'Chọn kỳ xem' })).toBeInTheDocument();
+    // Period selector reachable as a radiogroup with the default selected.
+    expect(screen.getByRole('radiogroup', { name: 'Chọn kỳ xem' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '12 tháng gần nhất' })).toHaveAttribute('data-state', 'on');
     // Removed blocks stay gone.
     expect(screen.queryByText('Xu hướng phí theo tháng')).not.toBeInTheDocument();
     expect(screen.queryByText(/Chờ file/)).not.toBeInTheDocument();

@@ -15,13 +15,7 @@ import {
 } from '@/utils/ky-summary-period';
 import { Button } from '@/components/ui/button';
 import { ConsolePanel } from '@/components/shared/console-panel';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { KyPeriodToggle } from '@/components/billing/KyPeriodToggle';
 import {
   Table,
   TableBody,
@@ -150,25 +144,7 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
         </p>
         <div className="flex items-center gap-2">
           {withPeriod && (
-            <Select value={period} onValueChange={(value) => setPeriod(value as KyPeriod)}>
-              <SelectTrigger
-                aria-label="Chọn kỳ xem"
-                className="h-9 min-h-9 w-[150px] shrink-0 text-xs font-semibold"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              {/* Opaque menu: solid card background, never translucent. */}
-              <SelectContent align="end" className="bg-card shadow-lg">
-                <SelectItem value={DEFAULT_KY_PERIOD} className="text-xs">
-                  12 tháng gần nhất
-                </SelectItem>
-                {periods.map((option) => (
-                  <SelectItem key={option} value={option} className="text-xs">
-                    {option}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <KyPeriodToggle period={period} periods={periods} onPeriodChange={setPeriod} />
           )}
           {data !== undefined && (
             <p className="text-xs text-muted-foreground">
