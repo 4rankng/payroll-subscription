@@ -20,7 +20,7 @@ interface MobileMonthControl {
 }
 
 interface MobilePageHeaderProps {
-  /** Page title — 13px semibold, truncates in the bar. */
+  /** Page title — 13px semibold, wraps to two lines inside the bar when the row is crowded. */
   title: string;
   /** Optional one-line note under the title (date, record count, …). */
   subtitle?: React.ReactNode;
@@ -90,7 +90,7 @@ export const MobilePageHeader = ({
                   {kicker}
                 </span>
               )}
-              <h1 className="truncate text-[13px] font-semibold leading-tight text-foreground">
+              <h1 className="min-w-0 break-words text-[13px] font-semibold leading-tight text-foreground">
                 {title}
               </h1>
             </div>

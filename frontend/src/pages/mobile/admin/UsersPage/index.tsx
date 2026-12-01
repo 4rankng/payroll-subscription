@@ -150,11 +150,11 @@ const UsersPageMobile = () => {
         kicker={getConsoleKicker(pathname)}
         icon={Users01}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"
-              className="h-11 w-11 px-0 shrink-0"
+              className="h-11 w-9 px-0 shrink-0"
               onClick={() => exportUsers(filterState.filters)}
               aria-label="Xuất danh sách người dùng"
               disabled={isExporting}
@@ -164,11 +164,11 @@ const UsersPageMobile = () => {
             {canAddUser && (
               <Button
                 size="sm"
-                className="h-11 px-4 btn-admin-primary shrink-0"
+                className="h-11 w-9 px-0 btn-admin-primary shrink-0"
                 onClick={() => openAddUser()}
+                aria-label="Thêm người dùng"
               >
-                <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
-                Thêm
+                <Plus className="h-4 w-4" aria-hidden="true" />
               </Button>
             )}
           </div>
