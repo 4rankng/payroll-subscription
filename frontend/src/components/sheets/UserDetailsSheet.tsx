@@ -4,7 +4,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { User, UpdateUserData } from "@/types/user";
 import { UserHeader } from "@/components/users/details/UserHeader";
 import { UserActions } from "@/components/users/details/UserActions";
@@ -42,7 +41,6 @@ function UserDetailsSheet({
   onResetPassword,
   loading = false,
 }: UserDetailsSheetProps) {
-  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [showResetPasswordModal, setShowResetPasswordModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -122,10 +120,11 @@ function UserDetailsSheet({
     }
   }, [user, onResetPassword]);
 
+  // Refreshing the users caches is the mutations' post-commit job; closing
+  // the drawer alone changes nothing on the server.
   const handleClose = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['users'] });
     onClose();
-  }, [queryClient, onClose]);
+  }, [onClose]);
 
   const handleDelete = useCallback(() => {
     if (user) {

@@ -84,9 +84,9 @@ export const useCreateUser = () => {
         }
       );
 
-      // Also invalidate to ensure consistency
-      queryClient.invalidateQueries({ queryKey: QueryKeys.users.lists() });
-      queryClient.invalidateQueries({ queryKey: QueryKeys.users.summary() });
+      // Post-commit refresh for every cache family the Users pages read,
+      // including the infinite search variants.
+      queryClient.invalidateQueries({ queryKey: QueryKeys.users.all });
 
       if (response?.message) {
         showSuccessNotification(response.message);
@@ -112,7 +112,7 @@ export const useUpdateUser = () => {
         updatedUser
       );
       // Invalidate list queries
-      queryClient.invalidateQueries({ queryKey: QueryKeys.users.lists() });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.users.all });
 
       if (response?.message) {
         showSuccessNotification(response.message);
@@ -149,9 +149,9 @@ export const useDeleteUser = () => {
       // Remove from cache
       queryClient.removeQueries({ queryKey: QueryKeys.users.detail(deletedId) });
 
-      // Invalidate list queries
-      queryClient.invalidateQueries({ queryKey: QueryKeys.users.lists() });
-      queryClient.invalidateQueries({ queryKey: QueryKeys.users.summary() });
+      // Post-commit refresh for every cache family the Users pages read,
+      // including the infinite search variants the stale row survived in.
+      queryClient.invalidateQueries({ queryKey: QueryKeys.users.all });
 
       // No message from backend - HTTP 204 returns no content
     },
