@@ -428,6 +428,7 @@ const EntryRow = memo(function EntryRow({ entry, entryIdx, showDate, startsAfter
   const isShortShift = hoursWorked > 0 && hoursWorked < 8;
 
   return (
+    <>
     <TableRow
       onClick={onClick}
       className={cn(
@@ -528,5 +529,16 @@ const EntryRow = memo(function EntryRow({ entry, entryIdx, showDate, startsAfter
         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground mx-auto" />
       </TableCell>
     </TableRow>
+    {entry.status === "rejected" && entry.rejection_reason && (
+      <TableRow className="border-t border-utility-gray-300/60 bg-card">
+        <TableCell colSpan={8} className="py-1.5 px-3 pl-6">
+          <p className="text-xs text-red-700">
+            <span className="font-semibold">Lý do loại:</span>{' '}
+            <span>{entry.rejection_reason}</span>
+          </p>
+        </TableCell>
+      </TableRow>
+    )}
+    </>
   );
 });

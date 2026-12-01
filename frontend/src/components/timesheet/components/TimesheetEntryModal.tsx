@@ -16,6 +16,7 @@ import { InlineAlert } from "@/components/shared/InlineAlert";
 import { ContextStrip } from "@/components/shared/ContextStrip";
 import { useTimesheetEntryForm } from "./useTimesheetEntryForm";
 import { getPayrateUnit } from "./timesheet-pay-unit";
+import { TimesheetStatusInfo } from "./TimesheetStatusInfo";
 import { formatFullCurrency } from "@/utils/formatters";
 import { formatTimesheetHours } from "../utils/timesheetGrouping";
 
@@ -107,6 +108,7 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
             {f.isReadOnly ? (
               /* Read-only shift summary — straight from the timesheet row, no
                  edit-only payrate/project-config calls (ketoan/giamdoc). */
+              <>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
                   <ReadOnlyField label="Loại ca" value={existingEntry?.hour_type} />
@@ -131,6 +133,8 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
                   </div>
                 </div>
               </div>
+              {existingEntry && <TimesheetStatusInfo timesheet={existingEntry} />}
+              </>
             ) : (
             <>
             <div>

@@ -57,7 +57,7 @@ function baseForm(overrides: Partial<TimesheetEntryForm> = {}): TimesheetEntryFo
   };
 }
 
-function renderModal(form: TimesheetEntryForm) {
+function renderModal(form: TimesheetEntryForm, entryOverride: Timesheet = entry) {
   vi.mocked(useTimesheetEntryForm).mockReturnValue(form);
   return render(
     <TimesheetEntryModal
@@ -68,7 +68,7 @@ function renderModal(form: TimesheetEntryForm) {
       employeeId={20}
       employeeName="Lê Thị Hằng"
       date={new Date('2026-07-14T00:00:00Z')}
-      existingEntry={entry}
+      existingEntry={entryOverride}
     />,
   );
 }
@@ -111,5 +111,26 @@ describe('TimesheetEntryModal editable footer', () => {
 
     expect(form.handleSaveAndApprove).toHaveBeenCalledTimes(1);
     expect(form.handleApprove).not.toHaveBeenCalled();
+  });
+});
+
+describe('TimesheetEntryModal rejection reason', () => {
+  // Regression (PAYSUB-149): a bulk-rejected entry carries its mandatory
+  // rejection_reason, but the read-only drawer never rendered it — viewers
+  // could not tell why the ca was rejected.
+  it('shows the rejection reason in the read-only drawer', () => {
+    renderModal(
+      baseForm({ statusBadge: { label: 'Đã loại', cls: 'bg-red-100 text-red-800 border border-red-200' } }),
+      { ...entry, status: 'rejected', rejection_reason: 'QA batch C3 01/12 - kiem tra' },
+    );
+
+    expect(screen.getByText('Lý do loại')).toBeInTheDocument();
+    expect(screen.getByText('QA batch C3 01/12 - kiem tra')).toBeInTheDocument();
+  });
+
+  it('shows no rejection block on a non-rejected entry', () => {
+    renderModal(baseForm());
+
+    expect(screen.queryByText('Lý do loại')).not.toBeInTheDocument();
   });
 });
