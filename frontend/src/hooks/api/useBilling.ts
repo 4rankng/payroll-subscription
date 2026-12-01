@@ -1,7 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { billingService } from '@/services/api/billing.service';
-import { showErrorNotification } from '@/utils/error-handler';
+import { showErrorNotification, showSuccessNotification } from '@/utils/error-handler';
+import { formatCurrency } from '@/utils/formatters';
 
 /**
  * Billing module hooks (FR-2/FR-3/FR-6). Keys are module-scoped: this module
@@ -14,6 +15,7 @@ export const billingKeys = {
   paidSeries: (from: string, to: string, projectId?: number) =>
     ['billing', 'paid-series', from, to, projectId ?? 'all'] as const,
   kySummary: (months: number) => ['billing', 'ky-summary', months] as const,
+  report: (workMonth: string) => ['billing', 'report', workMonth] as const,
 };
 
 export const useBillingUploads = (workMonth: string) =>
@@ -55,3 +57,27 @@ export const useTransferUpload = (workMonth: string) => {
   });
   return upload;
 };
+
+export const useGenerateBillingReport = (workMonth: string) => {
+  const queryClient = useQueryClient();
+  const generate = useMutation({
+    mutationFn: () => billingService.generateReport(workMonth),
+    onSuccess: ({ report, lines }) => {
+      // Seed the report cache so the panel shows the fresh report (and its
+      // Excel link) right away instead of staying on "Chưa có báo cáo".
+      queryClient.setQueryData(billingKeys.report(workMonth), { ...report, lines });
+      showSuccessNotification(
+        `Báo cáo phí tháng ${report.work_month} đã tạo: ${report.total_distinct} nhân viên × các kỳ, tổng ${formatCurrency(report.total_vnd)}`,
+      );
+    },
+    onError: (error: Error) => showErrorNotification(error),
+  });
+  return generate;
+};
+
+export const useBillingReport = (workMonth: string) =>
+  useQuery({
+    queryKey: billingKeys.report(workMonth),
+    queryFn: () => billingService.getReport(workMonth),
+    enabled: workMonth.length === 7,
+  });

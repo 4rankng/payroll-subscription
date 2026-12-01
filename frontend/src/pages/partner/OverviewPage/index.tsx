@@ -1,13 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { format, subMonths } from 'date-fns';
 import { RefreshCw } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { getConsoleKicker } from '@/lib/console';
 import { useLocation } from 'react-router-dom';
 import type { ApiError } from '@/services/api/client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { KyPeriodToggle } from '@/components/billing/KyPeriodToggle';
+import { ReportPanel } from '@/components/billing/ReportPanel';
+import { authManager } from '@/lib/auth';
 import {
   Table,
   TableBody,
@@ -24,7 +36,12 @@ import {
   kyPeriodOptions,
   type KyPeriod,
 } from '@/utils/ky-summary-period';
-import { buildMonthRows, formatVnd, KY_IDS } from './overviewData';
+import {
+  buildFeeTrendSeries,
+  buildMonthRows,
+  formatVnd,
+  KY_IDS,
+} from './overviewData';
 
 function KySummarySkeleton() {
   return (
@@ -36,8 +53,9 @@ function KySummarySkeleton() {
 
 /**
  * Tổng quan (Fee Insights) — partner portal. Monthly Kỳ distinct table with
- * the tổng cộng row, viewable as the trailing 12 months or one calendar
- * year. Mobile variant lives in Mobile.tsx.
+ * the tổng cộng row, the fee trend chart and the monthly fee report panel,
+ * viewable as the trailing 12 months or one calendar year. Mobile variant
+ * lives in Mobile.tsx.
  */
 const FeeInsightsPage = () => {
   const location = useLocation();
@@ -94,6 +112,10 @@ const FeeInsightsPage = () => {
     visibleMonths,
     feePerEmployeePerKyVnd,
   );
+  const trendSeries = buildFeeTrendSeries(
+    visibleMonths,
+    feePerEmployeePerKyVnd,
+  );
 
   return (
     <div className="mx-auto max-w-[1280px] space-y-3 p-3 sm:p-4">
@@ -106,6 +128,7 @@ const FeeInsightsPage = () => {
       {kySummary.isLoading ? (
         <KySummarySkeleton />
       ) : (
+        <>
         <Card>
           <CardContent className="pt-6">
             <div className="mb-2 flex justify-end">
@@ -121,7 +144,7 @@ const FeeInsightsPage = () => {
                     </TableHead>
                   ))}
                   <TableHead className="text-right">Tổng</TableHead>
-                  <TableHead className="text-right">Phí tháng (đ)</TableHead>
+                  <TableHead className="text-right">Phí tháng (₫)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -161,6 +184,56 @@ const FeeInsightsPage = () => {
             </Table>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              Xu hướng phí theo tháng (₫ — đơn giá {formatVnd(feePerEmployeePerKyVnd)}/Tổng)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {trendSeries.every((point) => point.feeVnd <= 0) ? (
+              // All-zero series would render a meaningless 0–4 default
+              // axis — show the empty state for it too.
+              <p className="py-12 text-center text-sm text-muted-foreground">
+                Chưa có dữ liệu phí
+              </p>
+            ) : (
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={trendSeries} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
+                    <YAxis
+                      tickFormatter={(value: number) => formatVnd(value)}
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                      width={90}
+                    />
+                    <Tooltip
+                      formatter={(value) => [`${formatVnd(Number(value))} ₫`, 'Phí tháng']}
+                    />
+                    <Bar dataKey="feeVnd" name="Phí tháng" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* kept: sao kê report visibility (admin/giamdoc/ketoan) has no
+            matching matrix capability — ketoan is read-everything here.
+            PRD §3.5: ketoan xem/tải báo cáo phí nhưng KHÔNG sinh — chỉ admin/giamdoc sinh. */}
+        {(authManager.getUserRole() === 'admin' ||
+          authManager.getUserRole() === 'giamdoc' ||
+          authManager.getUserRole() === 'ketoan') && (
+          <ReportPanel
+            workMonth={format(subMonths(new Date(), 1), 'yyyy-MM')}
+            canGenerate={authManager.getUserRole() === 'admin' || authManager.getUserRole() === 'giamdoc'}
+          />
+        )}
+        </>
       )}
     </div>
   );

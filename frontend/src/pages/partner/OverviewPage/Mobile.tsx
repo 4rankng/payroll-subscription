@@ -1,7 +1,10 @@
 import { PageHeader } from '@/components/shared/PageHeader';
 import { getConsoleKicker } from '@/lib/console';
 import { useLocation } from 'react-router-dom';
+import { format, subMonths } from 'date-fns';
 import { KyFeeSummaryTable } from '@/components/billing/KyFeeSummaryTable';
+import { ReportPanel } from '@/components/billing/ReportPanel';
+import { authManager } from '@/lib/auth';
 
 /**
  * Mobile variant of Tổng quan (Fee Insights): dense one-row-per-month fee
@@ -21,6 +24,18 @@ export const FeeInsightsPageMobile = () => {
         description="Thống kê phí theo tháng"
         kicker={getConsoleKicker(location.pathname)}
       />
+
+      {/* kept: sao kê report visibility (admin/giamdoc/ketoan) has no
+          matching matrix capability — ketoan is read-everything here.
+          PRD §3.5: ketoan xem/tải báo cáo phí nhưng KHÔNG sinh — chỉ admin/giamdoc sinh. */}
+      {(authManager.getUserRole() === 'admin' ||
+        authManager.getUserRole() === 'giamdoc' ||
+        authManager.getUserRole() === 'ketoan') && (
+        <ReportPanel
+          workMonth={format(subMonths(new Date(), 1), 'yyyy-MM')}
+          canGenerate={authManager.getUserRole() === 'admin' || authManager.getUserRole() === 'giamdoc'}
+        />
+      )}
 
       <KyFeeSummaryTable variant="mobile" withPeriod />
     </div>
