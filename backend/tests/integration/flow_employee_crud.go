@@ -683,6 +683,50 @@ func runEmployeeCRUDTests(client *APIClient, data *TestData, reporter *Reporter,
 					return nil
 				})
 
+				// PAYSUB-155: the claimed project enters the "Dự án của tôi"
+				// composition (scope=mine) and every quanly list row carries
+				// the per-user is_claimed/can_open flags.
+				reporter.RunTest(flowEmployee, "Project view scope: claimed project lists in mine with flags", func() error {
+					var mineProjects []struct {
+						ID        uint  `json:"id"`
+						IsClaimed *bool `json:"is_claimed"`
+						CanOpen   *bool `json:"can_open"`
+					}
+					if _, err := quanly.GetInto("/api/v1/projects?scope=mine&pageSize=100", &mineProjects); err != nil {
+						return fmt.Errorf("read scope=mine: %w", err)
+					}
+					found := false
+					for _, p := range mineProjects {
+						if p.ID != projID {
+							continue
+						}
+						if p.IsClaimed == nil || !*p.IsClaimed {
+							return fmt.Errorf("project %d in mine list without is_claimed=true", projID)
+						}
+						if p.CanOpen == nil {
+							return fmt.Errorf("project %d mine row missing can_open", projID)
+						}
+						found = true
+					}
+					if !found {
+						return fmt.Errorf("claimed project %d missing from scope=mine list", projID)
+					}
+
+					var scopedProjects []struct {
+						ID        uint  `json:"id"`
+						IsClaimed *bool `json:"is_claimed"`
+					}
+					if _, err := quanly.GetInto("/api/v1/projects?pageSize=100", &scopedProjects); err != nil {
+						return fmt.Errorf("read scoped list: %w", err)
+					}
+					for _, p := range scopedProjects {
+						if p.ID == projID && (p.IsClaimed == nil || !*p.IsClaimed) {
+							return fmt.Errorf("project %d scoped row missing is_claimed=true", projID)
+						}
+					}
+					return nil
+				})
+
 				reporter.RunTest(flowEmployee, "Project release: quanly releases project team", func() error {
 					resp, statusCode, err := quanly.Delete(fmt.Sprintf("/api/v1/projects/%d/claim", projID))
 					if err != nil {
@@ -704,6 +748,58 @@ func runEmployeeCRUDTests(client *APIClient, data *TestData, reporter *Reporter,
 					}
 					if result.Released != firstClaimed {
 						return fmt.Errorf("released %d, want %d (the rows claim created)", result.Released, firstClaimed)
+					}
+					return nil
+				})
+
+				// PAYSUB-155: after release the project leaves the mine
+				// composition; any remaining list row flips is_claimed to
+				// false.
+				reporter.RunTest(flowEmployee, "Project view scope: released project leaves mine", func() error {
+					var mineProjects []struct {
+						ID        uint `json:"id"`
+						IsClaimed *bool `json:"is_claimed"`
+					}
+					if _, err := quanly.GetInto("/api/v1/projects?scope=mine&pageSize=100", &mineProjects); err != nil {
+						return fmt.Errorf("read scope=mine after release: %w", err)
+					}
+					for _, p := range mineProjects {
+						if p.ID == projID {
+							return fmt.Errorf("released project %d still listed in scope=mine", projID)
+						}
+					}
+
+					var scopedProjects []struct {
+						ID        uint  `json:"id"`
+						IsClaimed *bool `json:"is_claimed"`
+					}
+					if _, err := quanly.GetInto("/api/v1/projects?pageSize=100", &scopedProjects); err != nil {
+						return fmt.Errorf("read scoped list after release: %w", err)
+					}
+					for _, p := range scopedProjects {
+						if p.ID == projID && p.IsClaimed != nil && *p.IsClaimed {
+							return fmt.Errorf("released project %d still is_claimed=true", projID)
+						}
+					}
+					return nil
+				})
+
+				// PAYSUB-155: scope=mine is quanly-only — other partner roles
+				// get the plain list without the per-user flags.
+				reporter.RunTest(flowEmployee, "Project view scope: ketoan list has no per-user flags", func() error {
+					var ketoanProjects []struct {
+						ID        uint  `json:"id"`
+						IsClaimed *bool `json:"is_claimed"`
+						CanOpen   *bool `json:"can_open"`
+					}
+					_, err := ketoan.GetInto("/api/v1/projects?scope=mine&pageSize=20", &ketoanProjects)
+					if err != nil {
+						return fmt.Errorf("ketoan scope=mine: %w", err)
+					}
+					for _, p := range ketoanProjects {
+						if p.IsClaimed != nil || p.CanOpen != nil {
+							return fmt.Errorf("ketoan project %d carries per-user flags", p.ID)
+						}
 					}
 					return nil
 				})

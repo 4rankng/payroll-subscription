@@ -182,19 +182,18 @@ func (b *EmployeeQueryBuilder) ApplyAccessControl(query *gorm.DB, filters domain
 	return query.Where("employees.id IN (?)", ids)
 }
 
-// resolveAccessibleEmployeeIDs returns the IDs of all employees visible to the
-// user: employees they created, employees shared via employee_users, employees
-// with a project_employees row they created, and employees assigned to a
-// project the user holds a project_users grant on (the active-date window
-// applies only to this last branch — matching the historical EXISTS branches
-// exactly). One UNION of keyed lookups replaces the per-row OR-of-EXISTS
-// predicate MySQL previously evaluated for every employee row. Employees the
-// user removed from their own "Nhân viên của tôi" view (employee_view_hidden)
-// are excluded — a per-user view filter, never an access change. Shared by
-// EmployeeQueryBuilder and EmployeeProjectQueryBuilder.
-func resolveAccessibleEmployeeIDs(db *gorm.DB, userID uint) ([]uint, error) {
-	var ids []uint
-	err := db.Raw(`
+// AccessibleEmployeeIDsUnion returns the raw 4-branch UNION subquery of
+// employee IDs visible to the user BEFORE the employee_view_hidden exclusion:
+// employees they created, employees shared via employee_users, employees with
+// a project_employees row they created, and employees assigned to a project
+// the user holds a project_users grant on (the started-assignment window
+// applies only to this last branch). Single source of the visibility
+// predicate: resolveAccessibleEmployeeIDs wraps it with the per-user
+// view-hidden exclusion for employee listings, and the project repository
+// embeds it for view-composition filters (projects whose teams contribute
+// rows to the user's employee view).
+func AccessibleEmployeeIDsUnion(db *gorm.DB, userID uint) *gorm.DB {
+	return db.Raw(`
 		SELECT id FROM (
 			SELECT id FROM employees WHERE created_by = ?
 			UNION
@@ -208,10 +207,27 @@ func resolveAccessibleEmployeeIDs(db *gorm.DB, userID uint) ([]uint, error) {
 			WHERE pu.user_id = ?
 			  AND pe2.start_date <= NOW()
 		) avail
+	`, userID, userID, userID, userID)
+}
+
+// resolveAccessibleEmployeeIDs returns the IDs of all employees visible to the
+// user: employees they created, employees shared via employee_users, employees
+// with a project_employees row they created, and employees assigned to a
+// project the user holds a project_users grant on (the active-date window
+// applies only to this last branch — matching the historical EXISTS branches
+// exactly). One UNION of keyed lookups replaces the per-row OR-of-EXISTS
+// predicate MySQL previously evaluated for every employee row. Employees the
+// user removed from their own "Nhân viên của tôi" view (employee_view_hidden)
+// are excluded — a per-user view filter, never an access change. Shared by
+// EmployeeQueryBuilder and EmployeeProjectQueryBuilder.
+func resolveAccessibleEmployeeIDs(db *gorm.DB, userID uint) ([]uint, error) {
+	var ids []uint
+	err := db.Raw(`
+		SELECT id FROM (?) avail
 		WHERE avail.id NOT IN (
 			SELECT employee_id FROM employee_view_hidden WHERE user_id = ?
 		)
-	`, userID, userID, userID, userID, userID).Scan(&ids).Error
+	`, AccessibleEmployeeIDsUnion(db, userID), userID).Scan(&ids).Error
 	return ids, err
 }
 

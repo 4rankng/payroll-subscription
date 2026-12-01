@@ -8,6 +8,7 @@ import (
 	"api-server/internal/constants"
 	"api-server/internal/domain"
 	"api-server/internal/infra/persistence/common"
+	"api-server/internal/infra/persistence/query_builders"
 	"api-server/internal/pkg/utils"
 
 	"gorm.io/gorm"
@@ -223,6 +224,26 @@ func (r *ProjectRepository) applyFilters(query *gorm.DB, filters domain.ProjectF
 		query = r.applyAccessibilityFilter(query, *filters.AccessibleBy)
 	}
 
+	// Filter for projects whose teams contribute at least one employee visible
+	// in the user's employee view (PAYSUB-155 "Dự án của tôi"): the shared
+	// AccessibleEmployeeIDsUnion minus that user's employee_view_hidden rows.
+	// Distinct rows are impossible — EXISTS is per-project, so no dedup query
+	// is needed and Count(List(filters)) stays consistent.
+	if filters.InUserViewOf != nil && !filters.SkipAccessibilityFilter {
+		query = query.Where(
+			`EXISTS (
+				SELECT 1 FROM project_employees pev
+				WHERE pev.project_id = projects.id
+				  AND pev.employee_id IN (?)
+				  AND pev.employee_id NOT IN (
+					SELECT employee_id FROM employee_view_hidden WHERE user_id = ?
+				  )
+			)`,
+			query_builders.AccessibleEmployeeIDsUnion(r.DB, *filters.InUserViewOf),
+			*filters.InUserViewOf,
+		)
+	}
+
 	// Apply Vietnamese search filter
 	query = r.filterBuilder.ApplyVietnameseSearch(query, &filters)
 
@@ -237,6 +258,52 @@ func (r *ProjectRepository) applyFilters(query *gorm.DB, filters domain.ProjectF
 // list ran longer than the summary total.
 func (r *ProjectRepository) applyAccessibilityFilter(query *gorm.DB, userID uint) *gorm.DB {
 	return query.Where("projects.id IN (?)", r.accessibleIDsSubquery(userID))
+}
+
+// ListInUserViewIDs returns the IDs of projects whose teams contribute at
+// least one employee visible in the user's employee view — the same
+// AccessibleEmployeeIDsUnion minus employee_view_hidden predicate the mine
+// scope filter applies, as an ID set for per-row is_claimed stamping
+// (PAYSUB-155).
+func (r *ProjectRepository) ListInUserViewIDs(ctx context.Context, userID uint) ([]uint, error) {
+	var ids []uint
+	err := r.DB.WithContext(ctx).Raw(`
+		SELECT DISTINCT pe.project_id
+		FROM project_employees pe
+		WHERE pe.employee_id IN (?)
+		  AND pe.employee_id NOT IN (
+			SELECT employee_id FROM employee_view_hidden WHERE user_id = ?
+		  )
+	`, query_builders.AccessibleEmployeeIDsUnion(r.DB, userID), userID).Scan(&ids).Error
+	if err != nil {
+		return nil, r.errorHandler.HandleListError(err, "project user-view ids")
+	}
+	return ids, nil
+}
+
+// ListCanOpenIDs returns the IDs of projects the user could open — the set
+// form of ProjectPermissionService.CanUserAccessProject: un-revoked
+// ownership, project_users grants, or an employee_users row on any assigned
+// employee. Used for per-row can_open stamping (PAYSUB-155).
+func (r *ProjectRepository) ListCanOpenIDs(ctx context.Context, userID uint) ([]uint, error) {
+	var ids []uint
+	err := r.DB.WithContext(ctx).Raw(`
+		SELECT p.id FROM projects p
+		 WHERE p.created_by = ? AND p.owner_revoked_at IS NULL
+		 OR EXISTS (
+			SELECT 1 FROM project_users pu
+			WHERE pu.project_id = p.id AND pu.user_id = ?
+		 )
+		 OR EXISTS (
+			SELECT 1 FROM project_employees pe
+			INNER JOIN employee_users eu ON eu.employee_id = pe.employee_id AND eu.user_id = ?
+			WHERE pe.project_id = p.id
+		 )
+	`, userID, userID, userID).Scan(&ids).Error
+	if err != nil {
+		return nil, r.errorHandler.HandleListError(err, "project can-open ids")
+	}
+	return ids, nil
 }
 
 // accessibleIDsSubquery is the owned/shared/assignment UNION as an inline

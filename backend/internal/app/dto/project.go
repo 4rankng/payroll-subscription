@@ -45,6 +45,11 @@ type ProjectResponse struct {
 	CreatedBy        uint      `json:"created_by"`
 	CreatedAt        time.Time `json:"created_at"`
 	UpdatedAt        time.Time `json:"updated_at"`
+	// Quanly list rows only (PAYSUB-155), stamped per user after the list
+	// cache: is_claimed — the project contributes rows to this quanly's
+	// "Nhân viên của tôi"; can_open — the detail sheet would not 403.
+	IsClaimed *bool `json:"is_claimed,omitempty"`
+	CanOpen   *bool `json:"can_open,omitempty"`
 }
 
 // ListProjectsResponse represents the response for listing projects

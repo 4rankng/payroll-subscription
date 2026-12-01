@@ -70,6 +70,12 @@ type ProjectRepository interface {
 	List(ctx context.Context, filters ProjectFilters) ([]*Project, error)
 	ListWithEmployeeCount(ctx context.Context, filters ProjectFilters) ([]*ProjectWithEmployeeCount, error)
 	Count(ctx context.Context, filters ProjectFilters) (int64, error)
+	// ListInUserViewIDs returns the IDs of projects whose teams contribute at
+	// least one employee visible in the user's employee view (PAYSUB-155).
+	ListInUserViewIDs(ctx context.Context, userID uint) ([]uint, error)
+	// ListCanOpenIDs returns the IDs of projects the user could open
+	// (set form of ProjectPermissionService.CanUserAccessProject).
+	ListCanOpenIDs(ctx context.Context, userID uint) ([]uint, error)
 	GetSummary(ctx context.Context) (*ProjectSummary, error)
 	SearchProjects(ctx context.Context, search string, limit int) ([]*Project, error)
 	CodeExistsIncludingDeleted(ctx context.Context, code string) bool
@@ -79,8 +85,13 @@ type ProjectRepository interface {
 
 // ProjectFilters represents filtering options for project queries
 type ProjectFilters struct {
-	CreatedBy               *uint
-	AccessibleBy            *uint // New field for filtering accessible projects (owned or shared)
+	CreatedBy    *uint
+	AccessibleBy *uint // New field for filtering accessible projects (owned or shared)
+	// InUserViewOf filters to projects whose teams contribute at least one
+	// employee visible in this user's employee view (the resolveAccessible-
+	// EmployeeIDs predicate minus their employee_view_hidden rows) — the
+	// "Dự án của tôi" composition set, quanly-only.
+	InUserViewOf            *uint
 	ModifiableBy            *uint // creator or explicit project_users access; excludes employee-only read paths
 	SkipAccessibilityFilter bool  // Skip accessibility filter for separate query approach
 	FromDate                *time.Time

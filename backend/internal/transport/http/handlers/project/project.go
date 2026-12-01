@@ -42,6 +42,39 @@ func projectWithEmployeeCountToResponse(project *domain.ProjectWithEmployeeCount
 	}
 }
 
+// stampPartnerProjectFlags annotates quanly list rows with the two per-user
+// view flags (PAYSUB-155): is_claimed — the project contributes at least one
+// employee to this user's "Nhân viên của tôi" (the same predicate the
+// scope=mine filter applies) — and can_open — the set form of
+// CanUserAccessProject, so the UI can suppress navigation that would 403.
+func (h *Handler) stampPartnerProjectFlags(ctx context.Context, responses []dto.ProjectResponse, userID uint) error {
+	mineIDs, err := h.projectService.ListProjectIDsInUserView(ctx, userID)
+	if err != nil {
+		return err
+	}
+	openIDs, err := h.projectService.ListCanOpenProjectIDs(ctx, userID)
+	if err != nil {
+		return err
+	}
+
+	mineSet := make(map[uint]bool, len(mineIDs))
+	for _, id := range mineIDs {
+		mineSet[id] = true
+	}
+	openSet := make(map[uint]bool, len(openIDs))
+	for _, id := range openIDs {
+		openSet[id] = true
+	}
+
+	for i := range responses {
+		claimed := mineSet[responses[i].ID]
+		open := openSet[responses[i].ID]
+		responses[i].IsClaimed = &claimed
+		responses[i].CanOpen = &open
+	}
+	return nil
+}
+
 // Helper function to convert Project to ProjectResponse with zero employee count
 func projectToResponse(project *domain.Project) dto.ProjectResponse {
 	return dto.ProjectResponse{
@@ -497,24 +530,35 @@ func (h *Handler) ListProjects(c *gin.Context) {
 
 	// Apply partner role filtering - show both created and shared projects
 	userRole := c.GetString(constants.CtxUserRole)
-	if userRole == string(domain.RoleQuanly) {
+	isQuanly := userRole == string(domain.RoleQuanly)
+	var quanlyID uint
+	if isQuanly {
+		userID, exists := c.Get(constants.CtxUserID)
+		if !exists {
+			response.Forbidden(c, constants.MsgUserIDNotFoundInContextVN)
+			return
+		}
+		uid, ok := userID.(uint)
+		if !ok {
+			response.Forbidden(c, constants.MsgInvalidUserIDVN)
+			return
+		}
+		quanlyID = uid
+
 		// Partner-only scope=global mirrors GET /employees?scope=global
 		// (PAYSUB-134): the "Nhân viên của tôi" claim picker composes the view
 		// from any project team the claim API accepts, so the picker's pool is
-		// the whole project list. The scoped default (created + shared) stays
-		// the projects page's visibility rule.
-		if c.Query("scope") != "global" {
-			userID, exists := c.Get(constants.CtxUserID)
-			if !exists {
-				response.Forbidden(c, constants.MsgUserIDNotFoundInContextVN)
-				return
-			}
-			if uid, ok := userID.(uint); ok {
-				filters.AccessibleBy = &uid // Use AccessibleBy instead of CreatedBy
-			} else {
-				response.Forbidden(c, constants.MsgInvalidUserIDVN)
-				return
-			}
+		// the whole project list. Partner-only scope=mine (PAYSUB-155) is the
+		// "Dự án của tôi" composition set: projects whose teams contribute at
+		// least one employee to this quanly's employee view. The scoped
+		// default (created + shared) stays the projects page's visibility rule.
+		switch c.Query("scope") {
+		case "global":
+			// no access filter — whole table
+		case "mine":
+			filters.InUserViewOf = &uid
+		default:
+			filters.AccessibleBy = &uid
 		}
 	}
 
@@ -533,6 +577,17 @@ func (h *Handler) ListProjects(c *gin.Context) {
 	var projectResponses []dto.ProjectResponse
 	for _, project := range projects {
 		projectResponses = append(projectResponses, projectWithEmployeeCountToResponse(project))
+	}
+
+	// PAYSUB-155: quanly rows carry per-user view flags, stamped AFTER the
+	// service microcache so shared cache entries never bake another user's
+	// flags in. is_claimed = the project contributes rows to this quanly's
+	// "Nhân viên của tôi"; can_open = the project detail would not 403.
+	if isQuanly {
+		if err := h.stampPartnerProjectFlags(c.Request.Context(), projectResponses, quanlyID); err != nil {
+			response.InternalServerError(c, constants.MsgFailedToListProjectsVN)
+			return
+		}
 	}
 
 	// Calculate pagination

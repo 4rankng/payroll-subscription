@@ -36,9 +36,10 @@ class ProjectService {
   /**
    * Get partner project summary statistics (partner role only)
    */
-  async getPartnerSummary(): Promise<PartnerProjectSummary> {
+  async getPartnerSummary(scope?: "mine" | "global"): Promise<PartnerProjectSummary> {
+    const queryString = scope ? `?scope=${scope}` : '';
     const response = await apiClient.get<PartnerProjectSummary>(
-      API_ENDPOINTS.projects.partnerSummary
+      `${API_ENDPOINTS.projects.partnerSummary}${queryString}`
     );
     if (!response.data) {
       throw new Error('API response missing expected data');

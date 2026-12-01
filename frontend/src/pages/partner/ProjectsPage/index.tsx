@@ -1,6 +1,6 @@
 import { useCallback, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutGrid, Plus, Table2 } from 'lucide-react';
+import { LayoutGrid, Minus, Plus, Table2 } from 'lucide-react';
 import {
   ArrowRight,
   Building01,
@@ -15,13 +15,21 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { SearchBar } from '@/components/shared/SearchBar';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from "@/components/ui/error-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useProjects } from '@/hooks/api/useProjects';
+import { useClaimProjectEmployees, useReleaseProjectEmployees } from '@/hooks/api/useEmployees';
 import { useProjectFilters } from '@/hooks/projects/useProjectFilters';
 import { useProjectModals } from '@/hooks/useModalNavigation';
 import { usePartnerProjectSummary } from '@/hooks/partner/usePartnerProjectSummary';
+import { authManager } from '@/lib/auth';
 import type { Project } from '@/types/api/project.types';
 import { canPartnerManageProject } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
+
+// Quanly-only list composition (PAYSUB-155): "mine" = projects contributing
+// rows to "Nhân viên của tôi" (default), "global" = the whole project table
+// (the claim pool). Other partner roles keep the single scoped list.
+type ProjectScope = 'mine' | 'global';
 
 // ─── Project avatar (color identity) ───────────────────────────────────────
 // Restrained project identities: distinct enough to scan, cohesive enough to
@@ -73,15 +81,100 @@ function ProjectAvatar({ project, size = 'md' }: { project: Project; size?: 'sm'
   );
 }
 
+// ─── Claim toggle (PAYSUB-155) ─────────────────────────────────────────────
+// "Thêm" pulls the project's whole team into "Nhân viên của tôi" instantly
+// (no approval); "Gỡ" releases it after confirm. quanly-only — rendered only
+// when onToggleClaim is provided.
+function ClaimToggleButton({
+  project,
+  onToggleClaim,
+  pending,
+}: {
+  project: Project;
+  onToggleClaim: (project: Project) => void;
+  pending: boolean;
+}) {
+  const claimed = project.is_claimed === true;
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      aria-label={
+        claimed
+          ? `Gỡ dự án ${project.name} khỏi danh sách của tôi`
+          : `Thêm dự án ${project.name} vào danh sách của tôi`
+      }
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggleClaim(project);
+      }}
+      className={cn(
+        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-semibold outline-brand transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+        claimed
+          ? 'bg-destructive/8 text-destructive hover:bg-destructive hover:text-destructive-foreground'
+          : 'bg-primary/8 text-primary hover:bg-primary hover:text-primary-foreground',
+      )}
+    >
+      {claimed ? <Minus className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+      {claimed ? 'Gỡ' : 'Thêm'}
+    </button>
+  );
+}
+
+// ─── Scope tabs (PAYSUB-155) ────────────────────────────────────────────────
+const SCOPE_OPTIONS: Array<{ key: ProjectScope; label: string }> = [
+  { key: 'mine', label: 'Dự án của tôi' },
+  { key: 'global', label: 'Tất cả' },
+];
+
+function ScopeTabs({
+  scope,
+  onChange,
+}: {
+  scope: ProjectScope;
+  onChange: (scope: ProjectScope) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Phạm vi danh sách dự án"
+      className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5"
+    >
+      {SCOPE_OPTIONS.map((option) => {
+        const active = scope === option.key;
+        return (
+          <button
+            key={option.key}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(option.key)}
+            className={cn(
+              'inline-flex h-7 items-center rounded-md px-2.5 text-xs font-semibold transition-colors outline-brand focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2',
+              active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Project card ──────────────────────────────────────────────────────────
 function ProjectCard({
   project,
   onOpen,
   onTimesheet,
+  onToggleClaim,
+  claimPendingId,
 }: {
   project: Project;
   onOpen: () => void;
   onTimesheet: () => void;
+  onToggleClaim?: (project: Project) => void;
+  claimPendingId?: number | null;
 }) {
   // The whole card body is one semantic interactive element that
   // opens ?modal=project_details&id=<projectId>. Nested action buttons stop
@@ -142,17 +235,30 @@ function ProjectCard({
               nhân sự
             </span>
           </div>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onTimesheet();
-            }}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary/8 px-2.5 text-xs font-bold text-primary outline-brand transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-8"
-          >
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            Bảng công
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onToggleClaim && (
+              <ClaimToggleButton
+                project={project}
+                onToggleClaim={onToggleClaim}
+                pending={claimPendingId === project.id}
+              />
+            )}
+            {/* PAYSUB-155: rows without an access path (can_open=false) only
+                offer Thêm/Gỡ — opening detail/bảng công would 403. */}
+            {project.can_open !== false && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTimesheet();
+                }}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary/8 px-2.5 text-xs font-bold text-primary outline-brand transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-8"
+              >
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                Bảng công
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -167,10 +273,14 @@ function ProjectTable({
   projects,
   onOpen,
   onTimesheet,
+  onToggleClaim,
+  claimPendingId,
 }: {
   projects: Project[];
   onOpen: (project: Project) => void;
   onTimesheet: (project: Project) => void;
+  onToggleClaim?: (project: Project) => void;
+  claimPendingId?: number | null;
 }) {
   return (
     <div className="rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
@@ -216,17 +326,31 @@ function ProjectTable({
                     {project.employee_count}
                   </td>
                   <td className="px-3 py-2 text-right align-middle">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onTimesheet(project);
-                      }}
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary/8 px-2.5 text-[11px] font-semibold text-primary outline-brand transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
-                    >
-                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                      Bảng công
-                    </button>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {onToggleClaim && (
+                        <ClaimToggleButton
+                          project={project}
+                          onToggleClaim={onToggleClaim}
+                          pending={claimPendingId === project.id}
+                        />
+                      )}
+                      {/* PAYSUB-155: rows without an access path (can_open=
+                          false) only offer Thêm/Gỡ — navigating to detail or
+                          bảng công would 403. */}
+                      {project.can_open !== false && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onTimesheet(project);
+                          }}
+                          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary/8 px-2.5 text-[11px] font-semibold text-primary outline-brand transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+                        >
+                          <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                          Bảng công
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
@@ -285,9 +409,38 @@ const ProjectsPage = () => {
   const filterControls = useProjectFilters({
     initialFilters: { page: 1, pageSize: 50 },
   });
-  const { data: response, isLoading, isError, isFetching, refetch } = useProjects(filterControls.apiFilters);
-  const { data: summary } = usePartnerProjectSummary();
+  // PAYSUB-155: quanly composes the list per tab — "Dự án của tôi" (the
+  // employee-view composition, default) vs "Tất cả" (the whole claim pool).
+  // Other partner roles keep the single scoped list, no tabs.
+  const isQuanly = authManager.getUserRole() === 'quanly';
+  const [scope, setScope] = useState<ProjectScope>('mine');
+  const { data: response, isLoading, isError, isFetching, refetch } = useProjects(
+    isQuanly ? { ...filterControls.apiFilters, scope } : filterControls.apiFilters,
+  );
+  const { data: summary } = usePartnerProjectSummary(isQuanly ? scope : undefined);
   const { openCreateProject, openPartnerProjectDetails } = useProjectModals();
+
+  // PAYSUB-155: Thêm pulls the project's team into "Nhân viên của tôi"
+  // instantly; Gỡ releases it after confirm. The shared hooks invalidate the
+  // employee view caches and everything under ['projects'] (list, summary,
+  // claim pool — the tabs' is_claimed flags).
+  const claimProject = useClaimProjectEmployees();
+  const releaseProject = useReleaseProjectEmployees();
+  const [releaseTarget, setReleaseTarget] = useState<Project | null>(null);
+  const claimPendingId = claimProject.isPending && typeof claimProject.variables === 'number'
+    ? claimProject.variables
+    : null;
+
+  const handleToggleClaim = useCallback(
+    (project: Project) => {
+      if (project.is_claimed === true) {
+        setReleaseTarget(project);
+        return;
+      }
+      claimProject.mutate(project.id);
+    },
+    [claimProject],
+  );
 
   // View mode defaults to the dense table for large datasets; the
   // explicit choice persists in component state (no router changes).
@@ -295,13 +448,21 @@ const ProjectsPage = () => {
 
   const projects = response?.data || [];
 
+  // PAYSUB-155: rows without an access path (can_open=false) must not
+  // navigate — the detail sheet (and the bảng công route behind it) 403s.
   const handleProjectClick = useCallback(
-    (project: Project) => openPartnerProjectDetails(project.id.toString()),
+    (project: Project) => {
+      if (project.can_open === false) return;
+      openPartnerProjectDetails(project.id.toString());
+    },
     [openPartnerProjectDetails],
   );
 
   const handleTimesheet = useCallback(
-    (project: Project) => navigate(`/timesheet?project=${project.id}`),
+    (project: Project) => {
+      if (project.can_open === false) return;
+      navigate(`/timesheet?project=${project.id}`);
+    },
     [navigate],
   );
 
@@ -335,6 +496,9 @@ const ProjectsPage = () => {
       {/* ── UNIFIED TOOLBAR ── */}
       <div className="rounded-xl border border-input bg-card p-3 shadow-xs">
         <div className="flex items-center gap-2.5 flex-wrap">
+          {/* PAYSUB-155: quanly-only list scope — "Dự án của tôi | Tất cả" */}
+          {isQuanly && <ScopeTabs scope={scope} onChange={setScope} />}
+
           {/* View toggle: dense table vs. card grid */}
           <ViewToggle view={activeView} onChange={setViewMode} />
 
@@ -383,10 +547,14 @@ const ProjectsPage = () => {
           title="Không có dự án nào"
           description={filterControls.hasFilters
             ? 'Thử bỏ bộ lọc hoặc đổi từ khoá tìm kiếm.'
-            : 'Bạn chưa được phân quyền truy cập vào dự án nào.'}
+            : isQuanly && scope === 'mine'
+              ? 'Bạn chưa thêm dự án nào. Chuyển sang tab "Tất cả" và bấm "Thêm" — không cần phê duyệt.'
+              : 'Bạn chưa được phân quyền truy cập vào dự án nào.'}
           action={filterControls.hasFilters
             ? { label: 'Xóa bộ lọc', onClick: filterControls.clearFilters }
-            : undefined}
+            : isQuanly && scope === 'mine'
+              ? { label: 'Xem tất cả dự án', onClick: () => setScope('global') }
+              : undefined}
           className="rounded-xl border border-dashed border-border/80 bg-card/78 px-6"
         />
       ) : (
@@ -400,6 +568,8 @@ const ProjectsPage = () => {
               projects={projects}
               onOpen={handleProjectClick}
               onTimesheet={handleTimesheet}
+              onToggleClaim={isQuanly ? handleToggleClaim : undefined}
+              claimPendingId={claimPendingId}
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
@@ -409,6 +579,8 @@ const ProjectsPage = () => {
                   project={project}
                   onOpen={() => handleProjectClick(project)}
                   onTimesheet={() => handleTimesheet(project)}
+                  onToggleClaim={isQuanly ? handleToggleClaim : undefined}
+                  claimPendingId={claimPendingId}
                 />
               ))}
             </div>
@@ -498,6 +670,31 @@ const ProjectsPage = () => {
           </div>
         </div>
       )}
+
+      {/* ── PAYSUB-155: release confirm (same copy as the Nhân viên page) ── */}
+      <ConfirmDialog
+        open={releaseTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setReleaseTarget(null);
+        }}
+        title="Gỡ dự án khỏi danh sách?"
+        description={
+          releaseTarget
+            ? `Toàn bộ nhân viên của dự án "${releaseTarget.name}" sẽ rời khỏi "Nhân viên của tôi". Bạn có thể thêm lại từ tab "Tất cả" bất kỳ lúc nào.`
+            : ""
+        }
+        confirmText="Gỡ dự án"
+        cancelText="Giữ lại"
+        confirmVariant="destructive"
+        loading={releaseProject.isPending}
+        onConfirm={() => {
+          if (!releaseTarget) return Promise.resolve();
+          const target = releaseTarget;
+          const { promise, resolve } = Promise.withResolvers<void>();
+          releaseProject.mutate(target.id, { onSettled: () => resolve() });
+          return promise;
+        }}
+      />
       </div>
     </div>
   );

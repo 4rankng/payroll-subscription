@@ -246,6 +246,9 @@ func (s *ProjectService) generateProjectCountCacheKey(filters domain.ProjectFilt
 	if filters.AccessibleBy != nil {
 		key = fmt.Sprintf("%s:accessible_by:%d", key, *filters.AccessibleBy)
 	}
+	if filters.InUserViewOf != nil {
+		key = fmt.Sprintf("%s:in_user_view:%d", key, *filters.InUserViewOf)
+	}
 	if filters.Search != "" {
 		key = fmt.Sprintf("%s:search:%s", key, strings.ToLower(strings.TrimSpace(filters.Search)))
 	}
@@ -281,22 +284,47 @@ func (s *ProjectService) GetProjectSummary(ctx context.Context) (*domain.Project
 	return result, nil
 }
 
+// ListProjectIDsInUserView returns the IDs of projects whose teams contribute
+// at least one employee visible in the user's employee view (PAYSUB-155) —
+// the set the handler stamps is_claimed from, per user, after the list cache.
+func (s *ProjectService) ListProjectIDsInUserView(ctx context.Context, userID uint) ([]uint, error) {
+	return s.ProjectRepo.ListInUserViewIDs(ctx, userID)
+}
+
+// ListCanOpenProjectIDs returns the IDs of projects the user could open —
+// the set form of CanUserAccessProject (PAYSUB-155 can_open stamping).
+func (s *ProjectService) ListCanOpenProjectIDs(ctx context.Context, userID uint) ([]uint, error) {
+	return s.ProjectRepo.ListCanOpenIDs(ctx, userID)
+}
+
 // GetPartnerProjectSummary returns project statistics for partner users over
 // the same "accessible" set as the partner project list (AccessibleBy: owned
 // + shared + assignment paths) — NOT CreatedBy. A partner whose projects were
 // granted via project_users sees them in the list, so the summary must count
 // them too; filtering by creator showed "Tổng dự án 0" above a non-empty
-// list. userID == 0 (global callers) counts the whole table.
-func (s *ProjectService) GetPartnerProjectSummary(ctx context.Context, userID uint) (*domain.PartnerProjectSummary, error) {
-	cacheKey := fmt.Sprintf("projects:partner_summary:%d", userID)
+// list. userID == 0 (global callers) counts the whole table. scope == "mine"
+// (PAYSUB-155, quanly-only) counts the user's employee-view composition set
+// instead, so the strip above the /projects list matches the active tab.
+func (s *ProjectService) GetPartnerProjectSummary(ctx context.Context, userID uint, scope string) (*domain.PartnerProjectSummary, error) {
+	// scope=global (PAYSUB-155 "Tất cả" tab) and the userID==0 global callers
+	// count the same whole-table set — share their cache entry.
+	var cacheKey string
+	filters := domain.ProjectFilters{}
+	switch {
+	case scope == "global":
+		cacheKey = "projects:partner_summary:0"
+	case scope == "mine" && userID > 0:
+		cacheKey = fmt.Sprintf("projects:partner_summary:%d:mine", userID)
+		filters.InUserViewOf = &userID
+	case userID > 0:
+		cacheKey = fmt.Sprintf("projects:partner_summary:%d", userID)
+		filters.AccessibleBy = &userID
+	default:
+		cacheKey = "projects:partner_summary:0"
+	}
 	var summary domain.PartnerProjectSummary
 	if err := s.cache.Get(ctx, cacheKey, &summary); err == nil {
 		return &summary, nil
-	}
-
-	filters := domain.ProjectFilters{}
-	if userID > 0 {
-		filters.AccessibleBy = &userID
 	}
 
 	total, err := s.ProjectRepo.Count(ctx, filters)
@@ -333,6 +361,9 @@ func (s *ProjectService) generateProjectListCacheKey(filters domain.ProjectFilte
 	}
 	if filters.AccessibleBy != nil {
 		key = fmt.Sprintf("%s:accessible_by:%d", key, *filters.AccessibleBy)
+	}
+	if filters.InUserViewOf != nil {
+		key = fmt.Sprintf("%s:in_user_view:%d", key, *filters.InUserViewOf)
 	}
 	if filters.Search != "" {
 		key = fmt.Sprintf("%s:search:%s", key, strings.ToLower(strings.TrimSpace(filters.Search)))

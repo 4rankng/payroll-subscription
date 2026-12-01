@@ -158,6 +158,22 @@ func (h *CacheInvalidationHandler) getCachePatternsForEvent(eventType string) []
 			"dashboard:*",
 		)
 
+	// Employee access grant/revoke (self-service claim "Yêu cầu quản lý",
+	// PAYSUB-90 project claim/release, admin grants, PAYSUB-134 row removal)
+	// changes both the employee view AND which projects contribute rows to
+	// it — the derived is_claimed / scope=mine / partner-summary numbers
+	// move with every access change, so the project list microcaches must
+	// drop too (PAYSUB-155). Must precede the plain "Employee" branch.
+	case strings.Contains(eventType, "EmployeeAccess"):
+		patterns = append(patterns,
+			"employees:*",
+			"projects:list*",
+			"projects:count*",
+			"projects:partner_summary*",
+			"dashboard:employee*",
+			"dashboard:*",
+		)
+
 	// Employee events invalidate employee list and dashboard caches
 	case strings.Contains(eventType, "Employee"):
 		patterns = append(patterns,

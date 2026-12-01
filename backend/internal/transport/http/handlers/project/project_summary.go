@@ -67,8 +67,14 @@ func (h *Handler) GetPartnerProjectSummary(c *gin.Context) {
 		userID = uid
 	}
 
-	// 2. Compute the summary over the scoped set
-	summary, err := h.projectService.GetPartnerProjectSummary(c.Request.Context(), userID)
+	// 2. Compute the summary over the scoped set; scope=mine / scope=global
+	// (PAYSUB-155, quanly-only) count the "Dự án của tôi" composition set /
+	// the whole table so the strip above the list matches the active tab.
+	scope := c.Query("scope")
+	if (scope != "mine" && scope != "global") || c.GetString(constants.CtxUserRole) != string(domain.RoleQuanly) {
+		scope = ""
+	}
+	summary, err := h.projectService.GetPartnerProjectSummary(c.Request.Context(), userID, scope)
 	if err != nil {
 		response.InternalServerError(c, constants.MsgFailedToGetProjectSummaryVN)
 		return

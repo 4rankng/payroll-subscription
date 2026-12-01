@@ -19,14 +19,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ProjectMobileList } from "@/components/projects/ProjectMobileList";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/ui/error-state";
 import { useProjects } from "@/hooks/api/useProjects";
+import { useClaimProjectEmployees, useReleaseProjectEmployees } from "@/hooks/api/useEmployees";
 import { useProjectFilters } from "@/hooks/projects/useProjectFilters";
 import { useProjectModals } from "@/hooks/useModalNavigation";
 import { usePartnerProjectSummary } from "@/hooks/partner/usePartnerProjectSummary";
 import { generateMonthOptions } from "@/utils/dateHelpers";
+import { authManager } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import { Briefcase } from "lucide-react";
 import {
   ChevronLeft,
@@ -39,16 +43,32 @@ import { canPartnerManageProject } from "@/lib/permissions";
 
 const ITEMS_PER_PAGE = 20;
 
+// PAYSUB-155: quanly-only list scope — "Dự án của tôi" (employee-view
+// composition, default) vs "Tất cả" (whole claim pool).
+type ProjectScope = "mine" | "global";
+
+const SCOPE_OPTIONS: Array<{ key: ProjectScope; label: string }> = [
+  { key: "mine", label: "Dự án của tôi" },
+  { key: "global", label: "Tất cả" },
+];
+
 const ProjectsPageMobile = () => {
   const navigate = useNavigate();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+
+  // PAYSUB-155: quanly composes the list per tab; other partner roles keep
+  // the single scoped list, no tabs.
+  const isQuanly = authManager.getUserRole() === "quanly";
+  const [scope, setScope] = useState<ProjectScope>("mine");
 
   const filterControls = useProjectFilters({
     initialFilters: { page: 1, pageSize: ITEMS_PER_PAGE },
   });
 
-  const { data: response, isLoading, isError, isFetching, refetch } = useProjects(filterControls.apiFilters);
-  const { data: summary, isLoading: summaryLoading } = usePartnerProjectSummary();
+  const { data: response, isLoading, isError, isFetching, refetch } = useProjects(
+    isQuanly ? { ...filterControls.apiFilters, scope } : filterControls.apiFilters,
+  );
+  const { data: summary, isLoading: summaryLoading } = usePartnerProjectSummary(isQuanly ? scope : undefined);
   const projects = response?.data || [];
   const pagination = response?.pagination;
   const currentPage = pagination?.page ?? filterControls.page;
@@ -56,6 +76,27 @@ const ProjectsPageMobile = () => {
   const monthOptions = useMemo(() => generateMonthOptions(), []);
 
   const { openCreateProject, openPartnerProjectDetails } = useProjectModals();
+
+  // PAYSUB-155: Thêm pulls the project's team into "Nhân viên của tôi"
+  // instantly; Gỡ releases it after confirm. Shared hooks invalidate the
+  // employee view caches and everything under ['projects'].
+  const claimProject = useClaimProjectEmployees();
+  const releaseProject = useReleaseProjectEmployees();
+  const [releaseTarget, setReleaseTarget] = useState<Project | null>(null);
+  const claimPendingId = claimProject.isPending && typeof claimProject.variables === "number"
+    ? claimProject.variables
+    : null;
+
+  const handleToggleClaim = useCallback(
+    (project: Project) => {
+      if (project.is_claimed === true) {
+        setReleaseTarget(project);
+        return;
+      }
+      claimProject.mutate(project.id);
+    },
+    [claimProject],
+  );
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -68,8 +109,13 @@ const ProjectsPageMobile = () => {
     [monthOptions, filterControls.monthFilter],
   );
 
+  // PAYSUB-155: rows without an access path (can_open=false) must not
+  // navigate — the detail sheet (and bảng công behind it) 403s.
   const handleProjectClick = useCallback(
-    (project: Project) => openPartnerProjectDetails(project.id.toString()),
+    (project: Project) => {
+      if (project.can_open === false) return;
+      openPartnerProjectDetails(project.id.toString());
+    },
     [openPartnerProjectDetails],
   );
 
@@ -114,6 +160,32 @@ const ProjectsPageMobile = () => {
           ) : undefined
         }
       />
+
+      {/* ── PAYSUB-155: scope tabs (quanly only) ── */}
+      {isQuanly && (
+        <MobileSurface className="px-3 py-2">
+          <div role="tablist" aria-label="Phạm vi danh sách dự án" className="grid grid-cols-2 gap-1 rounded-xl bg-muted/40 p-1">
+            {SCOPE_OPTIONS.map((option) => {
+              const active = scope === option.key;
+              return (
+                <button
+                  key={option.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setScope(option.key)}
+                  className={cn(
+                    "flex min-h-9 items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors outline-brand focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
+                    active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+                  )}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </MobileSurface>
+      )}
 
       {/* ── Stats strip ── */}
       {!summaryLoading && summary && (
@@ -180,18 +252,26 @@ const ProjectsPageMobile = () => {
         <ProjectMobileList
           projects={projects}
           onRowClick={handleProjectClick}
-          onTimesheet={(project) =>
-            navigate(`/timesheet?project=${project.id}`)
-          }
+          onTimesheet={(project) => {
+            // PAYSUB-155: rows without an access path must not navigate.
+            if (project.can_open === false) return;
+            navigate(`/timesheet?project=${project.id}`);
+          }}
+          onToggleClaim={isQuanly ? handleToggleClaim : undefined}
+          claimPendingId={claimPendingId}
           emptyState={
             <EmptyState
               title="Không có dự án nào"
               description={filterControls.hasFilters
                 ? "Không có dự án phù hợp. Thử thay đổi từ khóa hoặc xóa bộ lọc."
-                : "Bạn chưa được phân quyền truy cập vào dự án nào."}
+                : isQuanly && scope === "mine"
+                  ? "Bạn chưa thêm dự án nào. Chuyển sang tab \"Tất cả\" và bấm \"+\" — không cần phê duyệt."
+                  : "Bạn chưa được phân quyền truy cập vào dự án nào."}
               action={filterControls.hasFilters
                 ? { label: "Xóa bộ lọc", onClick: filterControls.clearFilters }
-                : undefined}
+                : isQuanly && scope === "mine"
+                  ? { label: "Xem tất cả dự án", onClick: () => setScope("global") }
+                  : undefined}
               size="sm"
             />
           }
@@ -292,6 +372,31 @@ const ProjectsPageMobile = () => {
           </div>
         </SheetContent>
       </Sheet>
+
+      {/* ── PAYSUB-155: release confirm (same copy as desktop) ── */}
+      <ConfirmDialog
+        open={releaseTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setReleaseTarget(null);
+        }}
+        title="Gỡ dự án khỏi danh sách?"
+        description={
+          releaseTarget
+            ? `Toàn bộ nhân viên của dự án "${releaseTarget.name}" sẽ rời khỏi "Nhân viên của tôi". Bạn có thể thêm lại từ tab "Tất cả" bất kỳ lúc nào.`
+            : ""
+        }
+        confirmText="Gỡ dự án"
+        cancelText="Giữ lại"
+        confirmVariant="destructive"
+        loading={releaseProject.isPending}
+        onConfirm={() => {
+          if (!releaseTarget) return Promise.resolve();
+          const target = releaseTarget;
+          const { promise, resolve } = Promise.withResolvers<void>();
+          releaseProject.mutate(target.id, { onSettled: () => resolve() });
+          return promise;
+        }}
+      />
     </MobilePageShell>
   );
 };

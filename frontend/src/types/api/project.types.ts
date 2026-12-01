@@ -55,6 +55,12 @@ export interface Project {
   created_by: number;
   created_at: string;
   updated_at: string;
+  // Quanly list rows only (PAYSUB-155), per-user flags stamped by the
+  // backend after its list cache: is_claimed — the project contributes rows
+  // to this quanly's "Nhân viên của tôi"; can_open — the detail sheet would
+  // not 403, so rows without it only offer Thêm/Gỡ, no navigation.
+  is_claimed?: boolean;
+  can_open?: boolean;
   employee_assignments?: EmployeeAssignments;
   // Current active payrate on the detailed response (ProjectDetailedResponse):
   // the authoritative "which config is live" pointer — the payrate list order
@@ -121,6 +127,10 @@ export interface ProjectFilters {
   sortOrder?: "asc" | "desc";
   search?: string;
   month?: string; // Format: 'YYYY-MM'
+  // Quanly-only list composition (PAYSUB-155): "mine" = projects
+  // contributing rows to "Nhân viên của tôi"; "global" = the whole project
+  // table (the PAYSUB-134 claim pool). Omitted = the scoped default.
+  scope?: "mine" | "global";
   [key: string]: unknown;
 }
 
