@@ -2,33 +2,16 @@ import { apiClient, createIdempotencyKey } from './client';
 
 /**
  * Billing module (FR-2/FR-3/FR-6, PAYSUB): transfer-result uploads,
- * per-employee-per-Kỳ paid records, monthly billing reports, Tổng quan
- * paid series, sao kê export/email. Self-contained: owns its endpoint paths
+ * per-employee-per-Kỳ paid records, Tổng quan paid series, sao kê
+ * export/email. Self-contained: owns its endpoint paths
  * and response types. API responses use the platform envelope { status, data }.
  */
-
-export interface KyReconStatusRow {
-  cycle: number;
-  uploads: number;
-  parsed_rows: number;
-  matched_rows: number;
-  /** waiting_file | mismatch | reconciled (backend derives from upload outcomes). */
-  state: string;
-}
-
-export interface ReconStatus {
-  work_month: string;
-  kyes: KyReconStatusRow[];
-}
 
 const ENDPOINTS = {
   uploads: '/billing/uploads',
   kyPaidRecords: '/billing/ky-paid-records',
   paidSeries: '/billing/dashboard/paid-series',
   kySummary: '/billing/dashboard/ky-summary',
-  reconStatus: '/billing/dashboard/recon-status',
-  reports: '/billing/reports',
-  generateReport: '/billing/reports/generate',
   saokeRecipients: '/billing/saoke/recipients',
   saokeExport: '/billing/saoke/export',
   saokeSummary: '/billing/saoke/summary',
@@ -73,23 +56,6 @@ export interface EmployeePayCycleRow {
   timesheet_id: number;
   source_upload_id: number;
   paid_amount: number;
-}
-
-export interface BillingReport {
-  id: number;
-  work_month: string;
-  fee_per_employee_per_ky_vnd: number;
-  total_distinct: number;
-  total_vnd: number;
-  excel_path: string | null;
-  asset_id: number | null;
-  generated_at: string;
-}
-
-export interface BillingReportLine {
-  cycle: number;
-  distinct_count: number;
-  amount_vnd: number;
 }
 
 export interface PaidSeriesRow {
@@ -208,35 +174,10 @@ class BillingService {
     return response.data?.items ?? [];
   }
 
-  /** PRD §5.1: per-Kỳ reconciliation status of one work month. */
-  async getReconStatus(workMonth: string): Promise<ReconStatus> {
-    const response = await apiClient.get<ReconStatus>(`${ENDPOINTS.reconStatus}?work_month=${workMonth}`);
-    return response.data ?? { work_month: workMonth, kyes: [] };
-  }
-
   /** FR-6 Tổng quan: distinct employees per Kỳ for the last N months + fee (BR-1). */
   async getKySummary(months = 12): Promise<DashboardKySummary> {
     const response = await apiClient.get<DashboardKySummary>(`${ENDPOINTS.kySummary}?months=${months}`);
     return response.data ?? { months: [], fee_per_employee_per_ky_vnd: 0 };
-  }
-
-  /** Generate (or regenerate) the monthly billing report. Admin/giamdoc/ketoan. */
-  async generateReport(workMonth: string): Promise<{ report: BillingReport; lines: BillingReportLine[] }> {
-    const response = await apiClient.post<{ report: BillingReport; lines: BillingReportLine[] }>(
-      ENDPOINTS.generateReport,
-      { work_month: workMonth },
-    );
-    return response.data as { report: BillingReport; lines: BillingReportLine[] };
-  }
-
-  /** One monthly report with its Kỳ lines. */
-  async getReport(workMonth: string): Promise<(BillingReport & { lines?: BillingReportLine[] }) | null> {
-    const response = await apiClient.get<{ report: BillingReport; lines?: BillingReportLine[] }>(
-      `${ENDPOINTS.reports}?work_month=${encodeURIComponent(workMonth)}`,
-    );
-    const payload = response.data;
-    if (!payload?.report) return null;
-    return { ...payload.report, lines: payload.lines ?? [] };
   }
 
   /**

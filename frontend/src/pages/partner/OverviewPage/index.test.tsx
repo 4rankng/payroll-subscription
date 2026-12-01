@@ -28,7 +28,7 @@ const mockHooks = () => {
     // Deliberately messageless: what axios rejects for a truthy-but-empty
     // error body (`error.response?.data || error`).
     error: { status: 'error', http_status: 502 },
-  } as unknown as ReturnType<typeof useBillingKySummary>);
+  } as unknown as UseQueryResult<DashboardKySummary>);
 };
 
 describe('FeeInsightsPage error alert', () => {
@@ -81,5 +81,59 @@ describe('FeeInsightsPage error alert', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(refetch).toHaveBeenCalledOnce();
+  });
+});
+
+// Owner ruling: the Tổng quan page keeps only the per-Kỳ distinct table with
+// the 12-month/year period selector — the recon cards, the fee trend chart
+// and the monthly report panel were removed (PAYSUB dashboard cleanup).
+const okMonths = Array.from({ length: 13 }, (_, i) => {
+  const d = new Date(Date.UTC(2025, i)); // 2025-01 .. 2026-01
+  const workMonth = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  return {
+    work_month: workMonth,
+    counts: workMonth === '2026-01' ? { '4': 20 } : {},
+  };
+});
+
+const mockLoadedSummary = () => {
+  vi.mocked(useBillingKySummary).mockReturnValue({
+    data: { months: okMonths, fee_per_employee_per_ky_vnd: 10000 },
+    isLoading: false,
+    isError: false,
+  } as unknown as UseQueryResult<DashboardKySummary>);
+};
+
+describe('FeeInsightsPage slimmed dashboard', () => {
+  it('renders the Kỳ table with the period selector and none of the removed blocks', () => {
+    mockLoadedSummary();
+    render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
+
+    // Table present with its per-Kỳ headers.
+    expect(screen.getByRole('columnheader', { name: 'Tháng' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Phí tháng (đ)' })).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader', { name: /^Kỳ \d$/ }).length).toBe(4);
+    // Period selector reachable.
+    expect(screen.getByRole('combobox', { name: 'Chọn kỳ xem' })).toBeInTheDocument();
+    // Removed blocks stay gone.
+    expect(screen.queryByText('Xu hướng phí theo tháng')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Chờ file/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Báo cáo phí tháng/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tạo|cập nhật báo cáo/ })).not.toBeInTheDocument();
+  });
+
+  it('defaults to the trailing 12 months of the fetched window', () => {
+    mockLoadedSummary();
+    render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
+
+    // 13 fetched months → the first month of the window is filtered out.
+    expect(screen.queryByText('T01/2025')).not.toBeInTheDocument();
+    expect(screen.getByText('T02/2025')).toBeInTheDocument();
+    expect(screen.getByText('T01/2026')).toBeInTheDocument();
+    // Body rows only: header row + footer row excluded.
+    expect(screen.getAllByRole('row')).toHaveLength(14);
+    // Tổng cộng aggregates only the visible months (20 NV×kỳ in 2026-01):
+    // the amount shows in the T01/2026 row and again in the footer.
+    expect(screen.getAllByText('200.000')).toHaveLength(2);
   });
 });

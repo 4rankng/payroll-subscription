@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { RefreshCw } from 'lucide-react';
@@ -6,8 +6,22 @@ import { UploadCloud01 } from '@untitledui/icons';
 
 import { useKySummary } from '@/hooks/api/useBilling';
 import { formatFullCurrency as formatVND } from '@/utils/formatters';
+import {
+  DEFAULT_KY_PERIOD,
+  filterKyMonthsByPeriod,
+  kyPeriodOptions,
+  kySummaryWindowMonths,
+  type KyPeriod,
+} from '@/utils/ky-summary-period';
 import { Button } from '@/components/ui/button';
 import { ConsolePanel } from '@/components/shared/console-panel';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -28,6 +42,9 @@ interface KyFeeSummaryTableProps {
   variant?: KyVariant;
   /** How many trailing work months to show, newest last. */
   months?: number;
+  /** Show the 12-month/year period selector (Tổng quan); callers without
+   * it keep the fixed trailing window. */
+  withPeriod?: boolean;
   className?: string;
 }
 
@@ -56,14 +73,32 @@ function cycleCountsRow(counts: Record<string, number>): number[] {
 export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
   variant = 'desktop',
   months = 12,
+  withPeriod = false,
   className,
 }: KyFeeSummaryTableProps) {
   const isMobile = variant === 'mobile';
-  const { data, isLoading, isError, refetch } = useKySummary(months);
+  const [period, setPeriod] = useState<KyPeriod>(DEFAULT_KY_PERIOD);
+  const { data, isLoading, isError, refetch } = useKySummary(
+    withPeriod ? kySummaryWindowMonths() : months,
+  );
+
+  const periods = useMemo(() => kyPeriodOptions(data?.months ?? []), [data]);
+  const visibleMonths = useMemo(
+    () => filterKyMonthsByPeriod(data?.months ?? [], period),
+    [data, period],
+  );
+
+  // A refresh can shrink the window (clock month rollover); fall back to the
+  // default period instead of rendering an empty year.
+  useEffect(() => {
+    if (period !== DEFAULT_KY_PERIOD && !periods.includes(period)) {
+      setPeriod(DEFAULT_KY_PERIOD);
+    }
+  }, [periods, period]);
 
   const rows = useMemo(
     () =>
-      (data?.months ?? []).map((month) => {
+      visibleMonths.map((month) => {
         const counts = cycleCountsRow(month.counts);
         const employeeKy = counts.reduce((sum, count) => sum + count, 0);
         // Mobile keeps the app's compact "T11/2026" work-month label so the
@@ -77,7 +112,7 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
           feeVnd: employeeKy * (data?.fee_per_employee_per_ky_vnd ?? 0),
         };
       }),
-    [data, isMobile],
+    [visibleMonths, data, isMobile],
   );
 
   const totals = useMemo(() => {
@@ -109,16 +144,39 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
       className={cn('flex flex-col gap-3', !isMobile && 'h-full', className)}
       bodyClassName={isMobile ? 'pb-0' : undefined}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={cn('font-bold text-foreground', isMobile ? 'text-[13px]' : 'text-sm')}>
           NV theo kỳ trả và phí
         </p>
-        {data !== undefined && (
-          <p className="text-xs text-muted-foreground">
-            Phí: <span className="font-semibold text-foreground">{formatVND(data.fee_per_employee_per_ky_vnd)}</span>
-            /NV/kỳ
-          </p>
-        )}
+        <div className="flex items-center gap-2">
+          {withPeriod && (
+            <Select value={period} onValueChange={(value) => setPeriod(value as KyPeriod)}>
+              <SelectTrigger
+                aria-label="Chọn kỳ xem"
+                className="h-9 min-h-9 w-[150px] shrink-0 text-xs font-semibold"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              {/* Opaque menu: solid card background, never translucent. */}
+              <SelectContent align="end" className="bg-card shadow-lg">
+                <SelectItem value={DEFAULT_KY_PERIOD} className="text-xs">
+                  12 tháng gần nhất
+                </SelectItem>
+                {periods.map((option) => (
+                  <SelectItem key={option} value={option} className="text-xs">
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {data !== undefined && (
+            <p className="text-xs text-muted-foreground">
+              Phí: <span className="font-semibold text-foreground">{formatVND(data.fee_per_employee_per_ky_vnd)}</span>
+              /NV/kỳ
+            </p>
+          )}
+        </div>
       </div>
 
       {isLoading ? (

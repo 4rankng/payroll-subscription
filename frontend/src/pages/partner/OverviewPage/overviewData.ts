@@ -1,8 +1,7 @@
 /**
  * Tổng quan (Fee Insights) — pure data shaping for the partner overview
- * page. No React, no side effects: table rows, chart series and the recon
- * card model are derived here so both desktop and mobile render from the
- * same logic.
+ * page. No React, no side effects: table rows are derived here so desktop
+ * and mobile render from the same logic.
  */
 
 /** Kỳ ids are the pay cycles 1..4; API counts keys are strings. */
@@ -44,13 +43,6 @@ export interface OverviewTotalRow {
   label: string;
   kyTotals: Record<KyId, number>;
   employeeKyTotal: number;
-  feeVnd: number;
-}
-
-/** Chart point: one per month, ascending. */
-export interface FeeTrendPoint {
-  workMonth: string;
-  label: string;
   feeVnd: number;
 }
 
@@ -117,22 +109,4 @@ export function buildMonthRows(
       feeVnd: employeeKyTotal * feePerEmployeePerKyVnd,
     },
   };
-}
-
-/** Fee trend series for the chart, ascending by month. */
-export function buildFeeTrendSeries(
-  months: KyMonthCounts[],
-  feePerEmployeePerKyVnd: number,
-): FeeTrendPoint[] {
-  return sortMonthsAscending(months).map((month) => {
-    const employeeKyTotal = KY_IDS.reduce(
-      (sum, ky) => sum + distinctOf(month.counts, ky),
-      0,
-    );
-    return {
-      workMonth: month.work_month,
-      label: formatWorkMonth(month.work_month),
-      feeVnd: employeeKyTotal * feePerEmployeePerKyVnd,
-    };
-  });
 }
