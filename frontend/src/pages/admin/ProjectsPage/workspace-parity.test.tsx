@@ -15,6 +15,12 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   ...await importOriginal<typeof import("react-router-dom")>(), useNavigate: () => mocks.navigate,
 }));
 vi.mock("@/hooks/api/useProjects", () => ({ useProjects: mocks.useProjects }));
+vi.mock("@/hooks/api/useEmployees", () => ({
+  // PAYSUB-155: the partner pages compose the claim/release mutations; the
+  // parity suite needs no QueryClient for them.
+  useClaimProjectEmployees: () => ({ mutate: vi.fn(), isPending: false, variables: undefined }),
+  useReleaseProjectEmployees: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock("@/hooks/partner/usePartnerProjectSummary", () => ({
   usePartnerProjectSummary: () => ({ data: undefined, isLoading: false }),
 }));
