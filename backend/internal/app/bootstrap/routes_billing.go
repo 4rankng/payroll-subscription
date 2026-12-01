@@ -6,7 +6,8 @@ import (
 
 // setupBillingRoutes mounts the subscription billing surface (FR-2/FR-3).
 // All routes require authentication; writes additionally require the casbin
-// policy (quanly uploads, ketoan/admin read — see configs/casbin_policy.csv).
+// policy (admin wildcard, quanly/ketoan upload transfer results; giamdoc is
+// GET-only — PAYSUB-145 ruling 01/12; see configs/casbin_policy.csv).
 func setupBillingRoutes(v1 *gin.RouterGroup, container *Container) {
 	if container == nil || container.Handlers == nil || container.Handlers.Billing == nil {
 		return

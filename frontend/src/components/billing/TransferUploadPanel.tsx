@@ -18,9 +18,23 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { AlertTriangle } from 'lucide-react';
+import { InlineAlert } from '@/components/shared/InlineAlert';
 import type { TransferUploadResult } from '@/services/api/billing.service';
 
 const CYCLES = [1, 2, 3, 4] as const;
+
+/** Error copy for a failed upload: what failed plus the recovery path. */
+function uploadErrorMessage(error: unknown): string {
+  const apiError = error as { message?: string; http_status?: number } | null;
+  if (apiError?.http_status === 403) {
+    return 'Bạn không có quyền tải lên kết quả chuyển khoản. Nhờ quản trị viên, quản lý hoặc kế toán thực hiện.';
+  }
+  const detail = apiError?.message?.trim();
+  return detail
+    ? `Tải lên thất bại — kiểm tra file rồi thử lại. Chi tiết: ${detail}`
+    : 'Tải lên thất bại — kiểm tra kết nối và file rồi thử lại.';
+}
 
 interface TransferUploadPanelProps {
   workMonth: string;
@@ -36,6 +50,7 @@ export function TransferUploadPanel({ workMonth, onUploaded }: TransferUploadPan
   const [cycle, setCycle] = useState<number>(1);
   const [file, setFile] = useState<File | null>(null);
   const [outcome, setOutcome] = useState<TransferUploadResult | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const upload = useTransferUpload(workMonth);
 
@@ -43,6 +58,7 @@ export function TransferUploadPanel({ workMonth, onUploaded }: TransferUploadPan
 
   const handleSubmit = () => {
     if (!canSubmit || file === null) return;
+    setUploadError(null);
     upload.mutate(
       { cycle, file },
       {
@@ -51,6 +67,9 @@ export function TransferUploadPanel({ workMonth, onUploaded }: TransferUploadPan
           setFile(null);
           if (fileInputRef.current) fileInputRef.current.value = '';
           if (result.rows_ok > 0) onUploaded();
+        },
+        onError: (error) => {
+          setUploadError(uploadErrorMessage(error));
         },
       },
     );
@@ -89,10 +108,15 @@ export function TransferUploadPanel({ workMonth, onUploaded }: TransferUploadPan
               ref={fileInputRef}
               type="file"
               accept=".xlsx,.xls"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                setUploadError(null);
+              }}
             />
           </div>
         </div>
+
+        {uploadError && <InlineAlert severity="error" icon={AlertTriangle} message={uploadError} />}
 
         <Button onClick={handleSubmit} disabled={!canSubmit}>
           {upload.isPending ? 'Đang xử lý...' : 'Tải lên và đối soát'}

@@ -5,6 +5,7 @@ import { Check, FileUp, FileSpreadsheet, Plus, X } from "lucide-react";
 import { Clock, DotsVertical, Download01, BankNote01 } from "@untitledui/icons";
 import { ChuyenLoDialog } from "@/components/timesheet/ChuyenLoDialog";
 import { NhapKQDialog } from "@/components/timesheet/NhapKQDialog";
+import { canUploadTransferResult } from "@/utils/transfer-upload-permission";
 import { TimesheetMonthSelector } from "@/components/timesheet/TimesheetMonthSelector";
 import { TimesheetFilters } from "@/components/timesheet/TimesheetFilters";
 import { TimesheetListTable } from "@/components/timesheet/TimesheetListTable";
@@ -463,7 +464,10 @@ export default function TimesheetPage() {
                     Lịch sử BCC
                   </DropdownMenuItem>
                 )}
-                {!isAdmin && (
+                {/* PAYSUB-145 ruling 01/12: upload = quanly/ketoan (casbin
+                    POST /billing/uploads); giamdoc is GET-only, admin uses its
+                    own console dialogs here. */}
+                {canUploadTransferResult(user?.role) && !isAdmin && (
                   <DropdownMenuItem onClick={() => setNhapKQOpen(true)}>
                     <FileSpreadsheet className="h-4 w-4 mr-2" aria-hidden="true" />
                     Nhập KQ chuyển lô

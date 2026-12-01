@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { TimesheetPageHeaderMobile } from "@/components/timesheet/mobile/TimesheetPageHeaderMobile";
 import { ChuyenLoDialog } from "@/components/timesheet/ChuyenLoDialog";
 import { NhapKQDialog } from "@/components/timesheet/NhapKQDialog";
+import { canUploadTransferResult } from "@/utils/transfer-upload-permission";
 import { TimesheetDisplaySection } from "@/components/timesheet/TimesheetDisplaySection";
 import { BCCUploadModal } from "@/components/timesheet/BCCUploadModal";
 import { UploadHistorySheet } from "@/components/timesheet/UploadHistorySheet";
@@ -414,7 +415,7 @@ export default function TimesheetPageMobile() {
         onBccUpload={() => setBccUploadOpen(true)}
         onBccHistory={() => setBccHistoryOpen(true)}
         onChuyenLo={() => setChuyenLoOpen(true)}
-        onNhapKQ={() => setNhapKQOpen(true)}
+        onNhapKQ={canUploadTransferResult(user?.role) ? () => setNhapKQOpen(true) : undefined}
         onBulkApprove={isAdmin ? handleBulkApprove : undefined}
         onResetAll={isAdmin ? handleResetAll : undefined}
         onRejectUnpaid={isAdmin ? () => setRejectUnpaidDialogOpen(true) : undefined}

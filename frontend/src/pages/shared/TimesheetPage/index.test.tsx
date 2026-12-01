@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -35,6 +35,7 @@ const mocks = vi.hoisted(() => ({
     handleBulkReject: vi.fn(),
     handleExportExcel: vi.fn(),
   },
+  auth: { role: "admin" as string },
 }));
 
 vi.mock("@/hooks/timesheet/useTimesheetManagement", () => ({
@@ -53,7 +54,7 @@ vi.mock("@/hooks/useModalNavigation", () => ({
   useModalNavigation: () => ({ openModal: vi.fn() }),
 }));
 vi.mock("@/contexts", () => ({
-  useAuth: () => ({ user: { role: "admin" } }),
+  useAuth: () => ({ user: mocks.auth }),
 }));
 vi.mock("@/hooks/useBreakpoint", () => ({
   useIsMobile: () => false,
@@ -89,5 +90,35 @@ describe("TimesheetPage header employee count", () => {
 
     expect(screen.getByText("2 NV")).toBeInTheDocument();
     expect(screen.queryByText("3 NV")).not.toBeInTheDocument();
+  });
+});
+
+// PAYSUB-145: "Nhập KQ chuyển lô" must never appear for Giám đốc — casbin
+// denies POST /billing/uploads for giamdoc and the entry point used to submit
+// into a silent 403. Kế toán/quản lý keep the action.
+describe("TimesheetPage Nhập KQ chuyển lô gate", () => {
+  const renderPageAndOpenActions = () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <TimesheetPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Tác vụ khác" }), { key: "Enter" });
+  };
+
+  it("hides the upload action from Giám đốc", () => {
+    mocks.auth.role = "giamdoc";
+    renderPageAndOpenActions();
+
+    expect(screen.queryByText("Nhập KQ chuyển lô")).not.toBeInTheDocument();
+  });
+
+  it("keeps the upload action for Kế toán", () => {
+    mocks.auth.role = "ketoan";
+    renderPageAndOpenActions();
+
+    expect(screen.getByText("Nhập KQ chuyển lô")).toBeInTheDocument();
   });
 });
