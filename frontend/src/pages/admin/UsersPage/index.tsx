@@ -72,16 +72,14 @@ const UsersPage = () => {
 
   // Console table contract: hide low-value columns at narrow desktop widths
   // instead of a horizontal rail (the detail sheet keeps every field).
-  const isBelowLg = useMediaQuery("(max-width: 1023.98px)");
   const isBelowXl = useMediaQuery("(max-width: 1279.98px)");
   const desktopColumns = useMemo(
     () =>
       columns.filter(
         (column) =>
-          !(isBelowLg && column.id === "current_project_names") &&
-          !(isBelowXl && column.id === "created_at"),
+          !(isBelowXl && (column.id === "email" || column.id === "created_at")),
       ),
-    [columns, isBelowLg, isBelowXl],
+    [columns, isBelowXl],
   );
 
   const { sorting, onSortingChange } = useTableSorting(

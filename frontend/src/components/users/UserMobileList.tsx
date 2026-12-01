@@ -79,6 +79,7 @@ const UserGridCard = React.memo(function UserGridCard({
         <p className={`line-clamp-2 min-h-8 break-words text-xs font-semibold leading-4 ${cfg.name}`}>{user.fullname}</p>
         <p className={`mt-0.5 truncate text-xs ${cfg.sub}`}>@{user.username}</p>
         <p className={`mt-0.5 text-xs font-medium leading-4 ${cfg.sub}`}>{cfg.label}</p>
+        <p className={`mt-0.5 truncate text-xs ${cfg.sub}`}>CCCD {user.cccd || "—"}</p>
       </div>
     </button>
   );

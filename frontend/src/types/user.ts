@@ -4,6 +4,8 @@ export interface User {
   username: string;
   fullname: string;
   mobile?: string;
+  /** Citizen ID (CCCD), shown on the users console. */
+  cccd?: string;
   role: 'admin' | 'quanly' | 'ketoan' | 'nhanvien' | 'giamdoc';
   /** Account switch (PRD §5.3 disable): false = cannot log in until re-enabled. */
   is_active?: boolean;

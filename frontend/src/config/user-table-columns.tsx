@@ -37,9 +37,6 @@ export const createUserColumns = (
             <div className="typography-body-medium text-muted-foreground">
               @{user.username}
             </div>
-            <div className="typography-body-small text-muted-foreground">
-              {user.email}
-            </div>
           </div>
         </div>
       );
@@ -84,19 +81,19 @@ export const createUserColumns = (
     },
   },
   {
-    accessorKey: "current_project_names",
-    header: "Dự án",
-    // Computed per page after the server query — the backend cannot sort by
-    // it, so the header must not offer sorting (it used to 500 the list).
-    enableSorting: false,
-    cell: ({ row }) => {
-      const names = row.original.current_project_names ?? [];
-      return (
-        <div className="typography-body-medium">
-          {names.length > 0 ? names.join(", ") : "—"}
-        </div>
-      );
-    },
+    accessorKey: "cccd",
+    header: "CCCD",
+    meta: { align: "right" },
+    cell: ({ row }) => (
+      <div className="typography-body-medium font-financial tabular-nums">{row.original.cccd || "—"}</div>
+    ),
+  },
+  {
+    accessorKey: "email",
+    header: "Email",
+    cell: ({ row }) => (
+      <div className="typography-body-medium">{row.original.email || "—"}</div>
+    ),
   },
   {
     accessorKey: "last_login",

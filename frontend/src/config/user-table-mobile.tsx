@@ -56,12 +56,12 @@ export const createUserMobileConfig = (
       ),
     },
     {
-      key: "current_project_names",
-      label: "Dự án",
+      key: "cccd",
+      label: "CCCD",
       priority: 2,
       render: (user) => (
         <div className="typography-body-medium text-muted-foreground">
-          {(user.current_project_names ?? []).join(", ") || "—"}
+          {user.cccd || "—"}
         </div>
       ),
     },

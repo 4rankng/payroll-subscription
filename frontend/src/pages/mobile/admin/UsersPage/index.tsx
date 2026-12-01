@@ -38,6 +38,7 @@ const UsersPageMobile = () => {
   const { pathname } = useLocation();
   // PRD §5.3 (PAYSUB-38 AC-02): admin AND giamdoc get "Thêm người dùng".
   const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const canAddUser = canManageUsers(user?.role);
 
   const filterState = useUserFiltersWithBackend();
@@ -77,11 +78,15 @@ const UsersPageMobile = () => {
         value: summaryData.total_users || 0,
         role: null as "admin" | "quanly" | "ketoan" | "giamdoc" | "nhanvien" | null,
       },
-      {
-        label: "Quản trị",
-        value: summaryData.total_admins || 0,
-        role: "admin" as const,
-      },
+      // Admin count is an admin-only metric; other roles get the strip
+      // without it, and MobileStatStrip recomputes its column count.
+      ...(isAdmin
+        ? [{
+            label: "Quản trị",
+            value: summaryData.total_admins || 0,
+            role: "admin" as const,
+          }]
+        : []),
       {
         label: "Quản lý",
         value: summaryData.total_partners || 0,
@@ -103,7 +108,7 @@ const UsersPageMobile = () => {
         role: "nhanvien" as const,
       },
     ];
-  }, [summaryData]);
+  }, [summaryData, isAdmin]);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;

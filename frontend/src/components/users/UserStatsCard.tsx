@@ -19,7 +19,9 @@ const DEFAULT_COLORS: Array<'blue' | 'emerald' | 'amber' | 'teal'> = ['blue', 't
 
 export const UserStatsCard = ({ stats }: UserStatsCardProps) => {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+    // Non-admin roles lose the Quản trị viên card, so the desktop grid
+    // follows the card count instead of leaving an empty sixth slot.
+    <div className={cn("grid grid-cols-2 sm:grid-cols-3 gap-2.5", stats.length > 5 ? "lg:grid-cols-6" : "lg:grid-cols-5")}>
       {stats.map((stat, index) => (
         <KpiHeroCard
           key={index}
