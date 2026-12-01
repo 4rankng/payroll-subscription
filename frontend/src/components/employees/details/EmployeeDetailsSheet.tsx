@@ -237,7 +237,7 @@ export function EmployeeDetailsSheet({
         disabled={isExporting}
         title="Xuất hồ sơ"
         aria-label={isExporting ? "Đang xuất hồ sơ nhân viên" : "Xuất Excel hồ sơ nhân viên"}
-        className={isNarrowViewport ? "min-h-9 min-w-9 px-2.5 gap-1 text-xs" : "min-h-9 px-3 gap-1.5 text-sm"}
+        className={isNarrowViewport ? "min-h-11 min-w-11 px-2.5 gap-1 text-xs" : "min-h-9 px-3 gap-1.5 text-sm"}
       >
         <FileDown className="h-3.5 w-3.5" />
         {!isNarrowViewport && "Xuất Excel"}
@@ -299,7 +299,7 @@ export function EmployeeDetailsSheet({
                 Bạn không có quyền xem nhân viên này hoặc dữ liệu không tồn tại.
               </p>
             </div>
-            <Button variant="outline" size="sm" onClick={onClose} className="min-h-11">
+            <Button variant="outline" size="sm" onClick={onClose} className="min-h-11 sm:min-h-0 sm:h-9">
               Đóng
             </Button>
           </div>
@@ -343,11 +343,13 @@ export function EmployeeDetailsSheet({
           // inset-y-0 right-0), width min(480px, 100vw). The old 60%/800px
           // sizing overflowed viewports narrower than 800px.
           isNarrowViewport ? "w-full" : "w-[min(480px,100vw)]",
-          // 3-band header contract for this sheet: px-5 py-4 hairline header
-          // with the close button sized h-8 w-8 ghost rounded-md in the far
-          // top-right corner.
-          "[&_.console-panel-header]:px-5 [&_.console-panel-header]:py-4",
-          "[&_.sheet-close-btn]:h-8 [&_.sheet-close-btn]:w-8 [&_.sheet-close-btn]:rounded-md",
+          // Compact band contract: header/footer padding and heights live in
+          // admin-console-toto.css (.employee-details-sheet scope); only the
+          // close button is pinned here — 44px tap target on mobile, h-8 w-8
+          // ghost rounded-md far top-right on desktop.
+          "[&_.sheet-close-btn]:h-11 [&_.sheet-close-btn]:w-11",
+          "min-[768px]:[&_.sheet-close-btn]:h-8 min-[768px]:[&_.sheet-close-btn]:w-8",
+          "[&_.sheet-close-btn]:rounded-md",
         ].join(" ")}
       >
         <div className="space-y-3 py-1">
@@ -368,7 +370,7 @@ export function EmployeeDetailsSheet({
                     variant="outline"
                     size="sm"
                     onClick={handleEditClick}
-                    className={isNarrowViewport ? "min-h-11 px-3 gap-1 text-xs" : "min-h-11 px-3 gap-1 text-xs"}
+                    className={isNarrowViewport ? "min-h-11 px-3 gap-1 text-xs" : "h-9 px-3 gap-1 text-xs"}
                   >
                     <Pencil className="h-3 w-3" />
                     Chỉnh sửa

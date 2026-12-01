@@ -18,25 +18,23 @@ export function EmployeeBankInfo({ employee }: EmployeeDetailsProps) {
 
   return (
     <div className="bg-muted/30 rounded-lg px-3 py-1">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4">
-        <div className="flex items-baseline justify-between gap-2 py-1.5 border-b sm:border-b-0 sm:border-r border-border/50">
-          <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1">
-            <Building className="w-3 h-3" />Ngân hàng
-          </span>
-          <span className="text-xs font-medium text-right">{employee.bank?.branch_name || '-'}</span>
-        </div>
-        <div className="flex items-baseline justify-between gap-2 py-1.5 border-b sm:border-b-0 sm:border-r border-border/50 sm:px-3">
-          <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1">
-            <CreditCard className="w-3 h-3" />Số TK
-          </span>
-          <span className="text-xs font-mono font-medium text-right">{employee.bank_account_number || '-'}</span>
-        </div>
-        <div className="flex items-baseline justify-between gap-2 py-1.5 sm:px-3">
-          <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1">
-            <User className="w-3 h-3" />Chủ TK
-          </span>
-          <span className="text-xs font-medium text-right">{employee.bank_account_name || '-'}</span>
-        </div>
+      <div className="flex flex-col gap-1 py-2 border-b border-border/65 min-[360px]:flex-row min-[360px]:items-baseline min-[360px]:justify-between">
+        <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1">
+          <Building className="w-3 h-3" />Ngân hàng
+        </span>
+        <span className="text-xs font-medium break-words min-[360px]:text-right">{employee.bank?.branch_name || '-'}</span>
+      </div>
+      <div className="flex flex-col gap-1 py-2 border-b border-border/65 min-[360px]:flex-row min-[360px]:items-baseline min-[360px]:justify-between">
+        <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1">
+          <CreditCard className="w-3 h-3" />Số TK
+        </span>
+        <span className="text-xs font-mono font-medium break-all min-[360px]:text-right">{employee.bank_account_number || '-'}</span>
+      </div>
+      <div className="flex flex-col gap-1 py-2 min-[360px]:flex-row min-[360px]:items-baseline min-[360px]:justify-between">
+        <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1">
+          <User className="w-3 h-3" />Chủ TK
+        </span>
+        <span className="text-xs font-medium break-words min-[360px]:text-right">{employee.bank_account_name || '-'}</span>
       </div>
     </div>
   );

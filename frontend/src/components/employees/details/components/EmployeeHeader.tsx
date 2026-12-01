@@ -38,7 +38,7 @@ export function EmployeeHeader({ employee, showName = true }: EmployeeHeaderProp
         name={employee.fullname}
         username={employee.username}
         cccd={employee.cccd}
-        className="h-11 w-11 flex-shrink-0"
+        className="h-9 w-9 flex-shrink-0"
       />
 
       <div className="flex-1 min-w-0">
