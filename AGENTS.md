@@ -125,23 +125,31 @@ gives you structural context (callers, dependents, test coverage) that file sear
 4. Use `query_graph_tool` pattern="tests_for" to check coverage.
 <!-- /code-review-graph MCP tools -->
 
-## Board tickets — plan.pay.tingtingsoft.vn (bắt buộc từ 24/10)
+## Board tickets — plan.tingting.vip (bắt buộc từ 24/10)
 MỌI thay đổi code bắt nguồn từ request/complaint/feedback PHẢI có issue trên board TRƯỚC khi code; commit message cite ticket (vd PAYSUB-123).
 
 - TICKET = SHIPMATE SPEC (owner 24/10): mở ticket bằng skill **shipmate specify** (`/specify` / `shipmate:specify`) — spec ngắn đã validate (Problem / Objective / Acceptance Criteria / Out of Scope / Technical Notes) qua independent review; `create_issue` dùng description = spec đã approve. Không tự viết ticket spec ngoài luồng shipmate.
 
-- Board: https://plan.pay.tingtingsoft.vn/tingtingsoft/PAYSUB
-- Quản lý qua MCP JSON-RPC: `POST https://plan.pay.tingtingsoft.vn/mcp` với headers
-  `Authorization: Bearer $(cat ~/.hermes/profiles/dev/cache/scratch/ttplan-token.txt)`
-  và `Accept: application/json, text/event-stream`.
-  Flow: `initialize` (giữ header Mcp-Session-Id từ response) → `notifications/initialized` → `tools/call`.
+- Board: https://plan.tingting.vip/tingtingsoft/PAYSUB
+- Quản lý qua mounted MCP server `tingting-plan` (itsaplan, `https://plan.tingting.vip/ttapi/mcp`) —
+  tools `mcp__tingting_plan_*`. Endpoint cũ `plan.pay.tingtingsoft.vn` + token
+  `~/.hermes/.../ttplan-token.txt` ĐÃ CHẾT (NXDOMAIN, token không còn) — đừng dùng.
+  MCP endpoint yêu cầu auth (401 khi gọi không token); server đã cấu hình sẵn trong omp config —
+  nếu chưa mount: `o2ctl mcp mount tingting-plan` (dùng lại cấu hình đã lưu, đừng mount `--url` mới
+  không có token và đừng đưa token vào file này).
 - Tools hay dùng: `list_issues {projectKey:"PAYSUB"}` (mỗi call = 1 page — lặp với seen-id set)
   · `create_issue {projectKey, columnId, title, description}`
+  · `get_issue_by_number {projectKey:"PAYSUB", number:N}` (định danh "PAYSUB-42")
   · `update_issue {issueId, columnId}` để chuyển cột (KHÔNG dùng move_issue — đó là đổi project)
   · `add_comment {issueId, body}`.
-- Cột của PAYSUB: Backlog=42 · Todo=43 · In Progress=44 · Done=45 · Canceled=46.
+- Cột của PAYSUB: Backlog=42 · Todo=43 · QA=47 · In Progress=44 · Done=45 · Canceled=46.
 - Luật chuyển cột: mọi chuyển PHẢI kèm `add_comment` evidence (Done = có evidence kiểm chứng;
   Canceled = won't-do + ghi rõ ruling/owner decision). Không đổi trạng thái khi thiếu evidence.
+- 409 "A record with this name already exists" khi `create_issue` = lỗi counter
+  `project.next_sequence` bị đẩy lùi (bị SQL ngoài app ghi trực tiếp) — KHÔNG phải trùng title.
+  Cron tự sửa mỗi đêm 04:15 trên VPS 143.198.221.92 (`/usr/local/bin/itsaplan-sequence-reconcile.sh`);
+  chi tiết root cause trong HANDOFF.md 2026-12-01. TUYỆT ĐỐI không INSERT/UPDATE bảng `issue`
+  trực tiếp vào `itsaplan-postgres` — chỉ qua MCP/API, nếu không counter lệch và board kẹt lại.
 
 ## Consultation — webchat (design/UI/UX/SDLC)
 Khi gặp quyết định design/UI/UX, lựa chọn kiến trúc/library, hoặc challenge SDLC chưa rõ hướng:
