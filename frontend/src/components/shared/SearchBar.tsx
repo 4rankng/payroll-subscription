@@ -77,6 +77,7 @@ export const SearchBar = React.memo(function SearchBar({
       <input
         id={inputId}
         type="text"
+        autoComplete="off"
         value={localValue}
         onChange={handleChange}
         aria-label={inputId ? undefined : placeholder}

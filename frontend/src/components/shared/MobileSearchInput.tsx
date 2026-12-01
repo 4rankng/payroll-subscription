@@ -32,6 +32,7 @@ export const MobileSearchInput = React.memo(function MobileSearchInput({
         placeholder={placeholder}
         value={localValue}
         onChange={handleChange}
+        autoComplete="off"
         aria-label={placeholder}
         className="h-11 rounded-lg border-border bg-card pl-9 pr-11 sm:pl-9 sm:pr-11"
       />

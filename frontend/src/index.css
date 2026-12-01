@@ -24,3 +24,18 @@ input[type="number"]::-webkit-outer-spin-button {
 input[type="number"] {
   -moz-appearance: textfield;
 }
+
+/* Browser autofill paints an opaque pale-blue background over inputs (toolbar
+   search fields are the visible case). Animate Chrome's paint away instead of
+   forcing a background color so inputs keep their authored backgrounds. The
+   login fields keep their dedicated override in admin-daisy.css, which wins on
+   specificity and !important. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+input:autofill {
+  -webkit-text-fill-color: hsl(var(--foreground));
+  caret-color: hsl(var(--foreground));
+  transition: background-color 999999s ease-in-out 0s;
+}
