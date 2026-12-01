@@ -58,10 +58,7 @@ func (s *UserService) CreateUser(ctx context.Context, req dto.CreateUserRequest)
 		if role != domain.RoleAdmin && role != domain.RoleQuanly {
 			return nil, domain.NewValidationError(constants.MsgUserMobileRoleRestrictedVN)
 		}
-		normalizedMobile, err = phone.NormalizeVietnameseMobile(req.Mobile)
-		if err != nil {
-			return nil, domain.NewValidationError(constants.MsgInvalidMobileFormatVN)
-		}
+		normalizedMobile = phone.NormalizeVietnameseMobile(req.Mobile)
 		if _, err := s.UserRepo.GetByMobile(ctx, normalizedMobile); err == nil {
 			s.logger.Info("User creation failed: mobile already exists", "mobile", normalizedMobile)
 			return nil, domain.NewConflictError(constants.MsgUserWithMobileExistsVN)
@@ -227,10 +224,7 @@ func (s *UserService) UpdateUser(ctx context.Context, id uint, req dto.UpdateUse
 		if *req.Mobile == "" {
 			user.Mobile = nil
 		} else {
-			normalizedMobile, err := phone.NormalizeVietnameseMobile(*req.Mobile)
-			if err != nil {
-				return nil, domain.NewValidationError(constants.MsgInvalidMobileFormatVN)
-			}
+			normalizedMobile := phone.NormalizeVietnameseMobile(*req.Mobile)
 			if existingUser, err := s.UserRepo.GetByMobile(ctx, normalizedMobile); err == nil && existingUser.ID != id {
 				s.logger.Info("Mobile already taken by another user", "mobile", normalizedMobile, "existing_user_id", existingUser.ID)
 				return nil, domain.NewConflictError(constants.MsgMobileAlreadyTakenVN)

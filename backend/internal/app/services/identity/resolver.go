@@ -62,17 +62,17 @@ func New(users Users, employees Employees) *Resolver {
 // MobileCandidates lists the stored forms a typed number may appear as, in
 // lookup order: the canonical Vietnamese domestic form (0XXXXXXXXX) first,
 // then the raw value when it differs — a few rows were stored before
-// normalization, for example with the 84 country code. A value that is not a
-// parseable Vietnamese mobile yields the raw (trimmed) value alone, and an
-// empty value yields nothing, so an empty input can never match a row whose
-// mobile column is empty.
+// normalization, for example with the 84 country code. A value whose canonical
+// form equals the raw value yields it alone, and an empty value yields
+// nothing, so an empty input can never match a row whose mobile column is
+// empty.
 func MobileCandidates(raw string) []string {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
 		return nil
 	}
-	normalized, err := phone.NormalizeVietnameseMobile(trimmed)
-	if err != nil || normalized == trimmed {
+	normalized := phone.NormalizeVietnameseMobile(trimmed)
+	if normalized == trimmed {
 		return []string{trimmed}
 	}
 	return []string{normalized, trimmed}

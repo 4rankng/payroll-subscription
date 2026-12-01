@@ -390,7 +390,6 @@ const (
 	MsgAPIKeyNotFoundVN    = "Không tìm thấy API key."
 
 	// Vendor integration API (machine-key authenticated TingHire channel).
-	MsgIntegrationPhoneInvalidVN      = "Số điện thoại không hợp lệ."
 	MsgIntegrationAccountNotFoundVN   = "Không tìm thấy tài khoản với số điện thoại này."
 	MsgIntegrationOTPSentVN           = "Mã đặt lại mật khẩu đã được gửi qua Zalo."
 	MsgIntegrationOTPDisabledVN       = "Tính năng gửi OTP qua Zalo đang tắt. Vui lòng liên hệ quản trị viên."
@@ -788,7 +787,6 @@ const (
 	// Auth Business Errors - Vietnamese
 	MsgCCCDUsedByAnotherAccountVN  = "Số CCCD này đã được sử dụng bởi tài khoản khác"
 	MsgPhoneUsedByAnotherAccountVN = "Số điện thoại này đã được sử dụng bởi tài khoản khác"
-	MsgInvalidMobileFormatVN       = "Số điện thoại không hợp lệ"
 	MsgUserMobileRoleRestrictedVN  = "Số điện thoại tài khoản chỉ áp dụng cho quản trị viên hoặc quản lý"
 	// MsgMobileSharedByEmployeesVN is returned when one phone number is carried
 	// by several employee records: the number cannot be tied to a single

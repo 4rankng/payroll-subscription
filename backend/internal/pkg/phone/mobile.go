@@ -1,16 +1,13 @@
 package phone
 
 import (
-	"errors"
 	"regexp"
 	"strings"
 )
 
 var (
-	ErrInvalidVietnameseMobile = errors.New("invalid Vietnamese mobile number")
-	vietnameseMobilePattern    = regexp.MustCompile(`^0(3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])\d{7}$`)
-	cccdPattern                = regexp.MustCompile(`^\d{9}(\d{3})?$`)
-	cccdCardPattern            = regexp.MustCompile(`^\d{12}$`)
+	cccdPattern     = regexp.MustCompile(`^\d{9}(\d{3})?$`)
+	cccdCardPattern = regexp.MustCompile(`^\d{12}$`)
 )
 
 // IsCCCDCard reports whether value is a 12-digit CCCD (citizen identity card
@@ -35,7 +32,13 @@ func IsCCCDFormat(value string) bool {
 
 // NormalizeVietnameseMobile converts common Vietnamese mobile representations
 // to the domestic 0XXXXXXXXX form used for exact-match login and uniqueness.
-func NormalizeVietnameseMobile(value string) (string, error) {
+//
+// It never validates: prefix whitelists rot (087 was rejected for months while
+// employees carried it), and a value that is not a stored account number
+// simply resolves to nothing downstream. Separators are stripped and the
+// +84/84 country-code forms fold onto the leading 0; everything else passes
+// through untouched.
+func NormalizeVietnameseMobile(value string) string {
 	cleaned := strings.NewReplacer(
 		" ", "",
 		"-", "",
@@ -51,9 +54,5 @@ func NormalizeVietnameseMobile(value string) (string, error) {
 		cleaned = "0" + strings.TrimPrefix(cleaned, "84")
 	}
 
-	if !vietnameseMobilePattern.MatchString(cleaned) {
-		return "", ErrInvalidVietnameseMobile
-	}
-
-	return cleaned, nil
+	return cleaned
 }

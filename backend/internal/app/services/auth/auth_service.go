@@ -577,10 +577,7 @@ func (s *AuthService) UpdateProfile(ctx context.Context, userID uint, req dto.Up
 			if user.Role != domain.RoleAdmin && user.Role != domain.RoleQuanly {
 				return nil, domain.NewValidationError(constants.MsgUserMobileRoleRestrictedVN)
 			}
-			normalizedMobile, err := phone.NormalizeVietnameseMobile(*req.Mobile)
-			if err != nil {
-				return nil, domain.NewValidationError(constants.MsgInvalidMobileFormatVN)
-			}
+			normalizedMobile := phone.NormalizeVietnameseMobile(*req.Mobile)
 			// Check uniqueness: no other active user can have this mobile
 			if existing, err := s.userService.UserRepo.GetByMobile(auditCtx, normalizedMobile); err == nil && existing.ID != userID {
 				return nil, domain.NewConflictError(constants.MsgPhoneUsedByAnotherAccountVN)
