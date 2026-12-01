@@ -178,8 +178,10 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
   const handleSave = async () => {
     if (employee) {
       try {
-        // Validate fullname before saving
-        if (formData.fullname) {
+        // Validate fullname only when the operator actually edits it: legacy
+        // records may already contain digits and must stay editable through
+        // their other fields.
+        if (formData.fullname && formData.fullname !== (employee.fullname || "")) {
           const fullnameValidation = validateFullname(formData.fullname);
           if (!fullnameValidation.valid) {
             toast({
