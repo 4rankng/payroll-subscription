@@ -100,7 +100,7 @@ const PaginationEllipsis = ({
   <span
     aria-hidden
     className={cn(
-      "flex h-9 w-9 items-center justify-center text-fg-tertiary",
+      "flex h-8 w-8 items-center justify-center text-fg-tertiary",
       className
     )}
     {...props}

@@ -115,7 +115,7 @@ export function RateCell({ position, dayType, hourType, rate, readOnly = false, 
         }}
         placeholder="0"
         className={cn(
-          "h-11 min-w-20 rounded-md px-3 text-center text-sm font-medium tabular-nums transition-colors lg:h-10",
+          "h-11 min-w-20 rounded-md px-3 text-center text-sm font-medium tabular-nums transition-colors lg:h-8",
           (hasError || inputError) && "border-destructive",
           hasDiff
             ? diffClasses[diffState]

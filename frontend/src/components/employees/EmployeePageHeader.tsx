@@ -29,7 +29,7 @@ interface ToolbarSegment {
 // segmented strip so they read — and wrap — as a single unit instead of loose
 // buttons breaking into ragged rows at laptop widths.
 const SEGMENT_BASE =
-  'inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium whitespace-nowrap transition-colors';
+  'inline-flex items-center gap-1.5 h-8 px-3 text-sm font-medium whitespace-nowrap transition-colors';
 
 export const EmployeePageHeader = ({
   totalEmployees,

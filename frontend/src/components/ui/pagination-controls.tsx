@@ -56,7 +56,7 @@ export function PaginationControls({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
+          className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
           onClick={() => onPageChange(1)}
           disabled={page <= 1}
           aria-label="Trang đầu"
@@ -67,7 +67,7 @@ export function PaginationControls({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
+          className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
           aria-label="Trang trước"
@@ -82,7 +82,7 @@ export function PaginationControls({
           p === '…' ? (
             <span
               key={`e${i}`}
-              className="hidden h-9 w-9 items-center justify-center text-xs text-fg-tertiary select-none sm:flex"
+              className="hidden h-8 w-8 items-center justify-center text-xs text-fg-tertiary select-none sm:flex"
             >
               …
             </span>
@@ -95,7 +95,7 @@ export function PaginationControls({
               aria-label={`Trang ${p}`}
               aria-current={p === page ? 'page' : undefined}
               className={cn(
-                'hidden h-9 w-9 rounded-lg text-xs font-medium transition-colors sm:block',
+                'hidden h-8 w-8 rounded-lg text-xs font-medium transition-colors sm:block',
                 // Landed button vocabulary (W4): UU brand outline focus ring.
                 'outline-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
                 p === page
@@ -112,7 +112,7 @@ export function PaginationControls({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
+          className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
           aria-label="Trang tiếp"
@@ -123,7 +123,7 @@ export function PaginationControls({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
+          className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
           onClick={() => onPageChange(totalPages)}
           disabled={page >= totalPages}
           aria-label="Trang cuối"
@@ -135,7 +135,7 @@ export function PaginationControls({
       <div className="flex items-center gap-1.5 shrink-0">
         <span className="text-xs text-fg-tertiary hidden sm:inline">Hiển thị</span>
         <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
-          <SelectTrigger aria-label="Số dòng mỗi trang" className="h-11 w-16 text-xs px-2 sm:h-9">
+          <SelectTrigger aria-label="Số dòng mỗi trang" className="h-11 w-16 text-xs px-2 sm:h-8">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

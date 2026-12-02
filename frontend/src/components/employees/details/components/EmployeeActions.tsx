@@ -10,7 +10,7 @@ import type { EmployeeActionsProps } from "../types";
  *
  * Tailkit-inspired (a-c-form-actions-02/03) button styling translated to
  * project semantic tokens. Mobile (<768px) keeps the 44px tap-target
- * standard (min-h-11); desktop uses the repo-standard h-9 (36px).
+ * standard (min-h-11); desktop uses the repo-standard h-8 (32px).
  * Layout adapts to viewport:
  *   - Mobile (<sm): full-width stacked or grid-cols-2
  *   - Tablet/desktop (>=sm): space-between with grouped actions
@@ -42,7 +42,7 @@ export const EmployeeActions = memo(({
           type="button"
           variant="ghost"
           onClick={onCancel}
-          className="w-full min-h-11 sm:min-h-0 sm:h-9 border border-border bg-card"
+          className="w-full min-h-11 sm:min-h-0 sm:h-8 border border-border bg-card"
         >
           <X className="h-4 w-4" />
           Hủy
@@ -51,7 +51,7 @@ export const EmployeeActions = memo(({
           type="button"
           onClick={onSave}
           disabled={!isDirty}
-          className="w-full min-h-11 sm:min-h-0 sm:h-9"
+          className="w-full min-h-11 sm:min-h-0 sm:h-8"
         >
           <Save className="h-4 w-4" />
           Lưu thay đổi
@@ -114,7 +114,7 @@ export const EmployeeActions = memo(({
             variant={action.variant}
             onClick={action.onClick}
             className={cn(
-              "w-full min-h-11 sm:min-h-0 sm:h-9 sm:w-auto flex-row items-center justify-center gap-2 px-4 text-sm font-medium rounded-lg",
+              "w-full min-h-11 sm:min-h-0 sm:h-8 sm:w-auto flex-row items-center justify-center gap-2 px-4 text-sm font-medium rounded-lg",
               action.className,
             )}
           >

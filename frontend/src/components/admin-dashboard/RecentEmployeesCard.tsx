@@ -118,7 +118,7 @@ export function RecentEmployeesCard({
                 <button
                   type="button"
                   onClick={() => setShowAll((prev) => !prev)}
-                  className="min-h-11 rounded-lg text-[11px] font-semibold text-primary active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:min-h-9"
+                  className="min-h-11 rounded-lg text-[11px] font-semibold text-primary active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:min-h-8"
                 >
                   {showAll ? 'Thu gọn' : `Xem tất cả (${employeesArray.length})`}
                 </button>

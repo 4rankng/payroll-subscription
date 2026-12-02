@@ -194,7 +194,7 @@ function ProjectAssignmentSheet({
       footer={
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-            <Button type="button" variant="outline" onClick={handleClose} className="min-h-11">
+            <Button type="button" variant="outline" onClick={handleClose} className="min-h-11 sm:min-h-8">
               Đóng
             </Button>
             <Button
@@ -237,7 +237,7 @@ function ProjectAssignmentSheet({
                         onValueChange={(value) => setFormData(prev => ({ ...prev, position: value }))}
                         disabled={!hasPayrates}
                       >
-                        <SelectTrigger className="h-11 w-full">
+                        <SelectTrigger className="h-11 w-full sm:h-8">
                           <SelectValue
                             placeholder={
                               payrateForbidden

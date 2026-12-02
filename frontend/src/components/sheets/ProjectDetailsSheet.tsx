@@ -265,14 +265,14 @@ function ProjectDetailsSheet({
             <TabsList className="bg-transparent p-0 h-auto w-full inline-flex gap-0.5 sm:gap-1">
               <TabsTrigger
                 value="overview"
-                className="min-h-11 sm:min-h-9 min-w-0 flex-1 gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="min-h-11 sm:min-h-8 min-w-0 flex-1 gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <LayoutGrid className="hidden h-3.5 w-3.5 sm:block" />
                 <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">Tổng quan</span>
               </TabsTrigger>
               <TabsTrigger
                 value="employees"
-                className="min-h-11 sm:min-h-9 min-w-0 flex-[1.35_1_0%] gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="min-h-11 sm:min-h-8 min-w-0 flex-[1.35_1_0%] gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <Users className="hidden h-3.5 w-3.5 sm:block" />
                 <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">Nhân viên</span>
@@ -282,7 +282,7 @@ function ProjectDetailsSheet({
               </TabsTrigger>
               <TabsTrigger
                 value="payrates"
-                className="min-h-11 sm:min-h-9 min-w-0 flex-1 gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="min-h-11 sm:min-h-8 min-w-0 flex-1 gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <DollarSign className="hidden h-3.5 w-3.5 sm:block" />
                 <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">Lương</span>
@@ -290,7 +290,7 @@ function ProjectDetailsSheet({
               {canManageProjectAccess && (
                 <TabsTrigger
                   value="access"
-                  className="min-h-11 sm:min-h-9 min-w-0 flex-1 gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="min-h-11 sm:min-h-8 min-w-0 flex-1 gap-1 rounded-lg px-1 sm:gap-1.5 sm:px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <ShieldCheck className="hidden h-3.5 w-3.5 sm:block" />
                   <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">Phân quyền</span>
@@ -309,7 +309,7 @@ function ProjectDetailsSheet({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="min-h-11 sm:min-h-9 px-3 text-xs text-muted-foreground hover:text-foreground gap-1.5"
+                  className="min-h-11 sm:min-h-8 px-3 text-xs text-muted-foreground hover:text-foreground gap-1.5"
                   onClick={() => setIsEditProjectOpen(true)}
                 >
                   <Edit3 className="h-3 w-3" />
@@ -371,7 +371,7 @@ function ProjectDetailsSheet({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="min-h-11 sm:min-h-9 px-3 text-xs text-muted-foreground hover:text-foreground gap-1.5"
+                  className="min-h-11 sm:min-h-8 px-3 text-xs text-muted-foreground hover:text-foreground gap-1.5"
                   onClick={() => setIsAddEmployeeOpen(true)}
                 >
                   <Plus className="h-3 w-3" />

@@ -177,7 +177,7 @@ function UserDetailsSheet({
               </>
             )}
             {!isEditing && (
-              <Button variant="default" size="sm" onClick={handleClose} className="min-h-11 flex-1 px-5 min-[420px]:flex-none">
+              <Button variant="default" size="sm" onClick={handleClose} className="min-h-11 sm:min-h-8 flex-1 px-5 min-[420px]:flex-none">
                 Đóng
               </Button>
             )}
@@ -227,7 +227,7 @@ function UserDetailsSheet({
                   <Label htmlFor="role" className="text-xs text-muted-foreground">Vai trò</Label>
                   {roleEditable ? (
                     <Select value={formData.role} onValueChange={(value) => handleInputChange("role", value)} disabled={loading}>
-                      <SelectTrigger className="h-11 text-sm"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-11 text-sm sm:h-8"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {isAdminViewer && <SelectItem value="admin">Quản trị viên</SelectItem>}
                         <SelectItem value="quanly">Quản lý</SelectItem>

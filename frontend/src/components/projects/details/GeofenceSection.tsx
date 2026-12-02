@@ -107,7 +107,7 @@ export function GeofenceSection({ project }: GeofenceSectionProps) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+            className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
             onClick={() => setAdding(true)}
           >
             <Plus className="h-3 w-3" />
@@ -303,7 +303,7 @@ export function GeofenceSection({ project }: GeofenceSectionProps) {
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 text-xs"
+              className="h-8 text-xs"
               onClick={() => {
                 setAdding(false);
                 setNewGate({ name: "", lat: "", lng: "" });
@@ -313,7 +313,7 @@ export function GeofenceSection({ project }: GeofenceSectionProps) {
             </Button>
             <Button
               size="sm"
-              className="h-7 text-xs"
+              className="h-8 text-xs"
               disabled={
                 !newGate.name.trim() ||
                 isNaN(parseFloat(newGate.lat)) ||

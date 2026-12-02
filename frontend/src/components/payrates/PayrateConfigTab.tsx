@@ -130,7 +130,7 @@ export function PayrateConfigTab({ project }: PayrateConfigTabProps) {
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+              className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
               onClick={handleStartEditCurrent}
             >
               <Edit3 className="h-3 w-3" />
@@ -140,7 +140,7 @@ export function PayrateConfigTab({ project }: PayrateConfigTabProps) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+            className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
             onClick={handleStartCreateNew}
           >
             <Plus className="h-3 w-3" />
@@ -169,7 +169,7 @@ export function PayrateConfigTab({ project }: PayrateConfigTabProps) {
       ) : (
         <div className="rounded-xl border border-dashed border-border px-4 py-6 text-center">
           <p className="text-xs text-muted-foreground">Chưa có cấu hình lương</p>
-          <Button variant="outline" size="sm" className="mt-3 text-xs h-7" onClick={handleStartCreateNew}>
+          <Button variant="outline" size="sm" className="mt-3 text-xs" onClick={handleStartCreateNew}>
             <Plus className="h-3 w-3 mr-1" />
             Tạo cấu hình đầu tiên
           </Button>
@@ -261,7 +261,7 @@ function OtherConfigsSection({ payrates, expanded, onToggle, confirmDeleteId, de
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 shrink-0 px-2 text-xs text-muted-foreground hover:text-fg-error-primary gap-1 min-h-7"
+                className="h-8 shrink-0 px-2 text-xs text-muted-foreground hover:text-fg-error-primary gap-1 min-h-8"
                 disabled={deletePending}
                 onClick={() => onDelete(p)}
               >

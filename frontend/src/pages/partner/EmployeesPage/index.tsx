@@ -664,7 +664,7 @@ const EmployeesPage = () => {
             {hasFilters && (
               <button
                 onClick={clearAllFilters}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground outline-brand transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+                className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground outline-brand transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
               >
                 <XClose className="h-3 w-3" aria-hidden="true" />
                 Xóa lọc
@@ -756,7 +756,7 @@ const EmployeesPage = () => {
               {hasFilters && (
                 <button
                   onClick={clearAllFilters}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground outline-brand transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground outline-brand transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
                 >
                   <XClose className="h-3 w-3" aria-hidden="true" />
                   Xóa lọc

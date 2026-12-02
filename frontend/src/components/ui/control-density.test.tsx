@@ -8,7 +8,9 @@ import { SearchBar } from '@/components/shared/SearchBar';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Command, CommandInput } from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
+import { PaginationControls } from '@/components/ui/pagination-controls';
 import {
   Select,
   SelectContent,
@@ -16,15 +18,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SearchableDropdown } from '@/components/ui/searchable-dropdown';
+import { SearchableSelect } from '@/components/ui/searchable-select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TagInput } from '@/components/ui/tag-input';
+import { Toggle } from '@/components/ui/toggle';
+import { UserSelector } from '@/components/ui/user-selector';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 describe('shared control density', () => {
   it('renders buttons at one height on every device size', () => {
     render(<Button>Nút chung</Button>);
     const el = screen.getByRole('button', { name: 'Nút chung' });
-    // Owner directive 2026-10-12: same component height for all device sizes —
-    // h-9 and no breakpoint height variant.
-    expect(el).toHaveClass('h-9');
-    expect(el.className.split(/\s+/).filter((c) => /(^|:)h-/.test(c))).toEqual(['h-9']);
+    // Owner directive 2026-10-12, lowered to h-8 by owner 2026-12-02: same
+    // component height for all device sizes — h-8 and no breakpoint variant.
+    expect(el).toHaveClass('h-8');
+    expect(el.className.split(/\s+/).filter((c) => /(^|:)h-/.test(c))).toEqual(['h-8']);
   });
 
   it('compacts desktop controls', () => {
@@ -49,16 +58,70 @@ describe('shared control density', () => {
       </>,
     );
 
-    expect(screen.getByLabelText('Ô nhập chung')).toHaveClass('sm:h-9');
-    expect(screen.getByRole('combobox', { name: 'Bộ chọn chung' })).toHaveClass('sm:h-9');
+    expect(screen.getByLabelText('Ô nhập chung')).toHaveClass('sm:h-8');
+    expect(screen.getByRole('combobox', { name: 'Bộ chọn chung' })).toHaveClass('sm:h-8');
     expect(screen.getByRole('textbox', { name: 'Tìm kiếm chung' }).parentElement).toHaveClass(
-      'sm:h-9',
+      'sm:h-8',
     );
     // FilterPill renders a non-modal menu trigger (Radix DropdownMenu) rather
     // than a combobox, so outside clicks are never swallowed while it is open.
     expect(screen.getByRole('button', { name: 'Lọc chung' })).toHaveClass(
-      'sm:min-h-9',
+      'sm:min-h-8',
     );
+  });
+
+  // Every composite control family shares the same 32px desktop height as
+  // the core controls above.
+  it('compacts composite control families at desktop widths', () => {
+    const queryClient = new QueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <PaginationControls
+          pagination={{ page: 1, pageSize: 50, totalPages: 1, totalRecords: 0 }}
+          onPageChange={vi.fn()}
+          onPageSizeChange={vi.fn()}
+        />
+        <Toggle aria-label="Bộ chuyển chung">Bật</Toggle>
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">Thẻ chung</TabsTrigger>
+          </TabsList>
+          <TabsContent value="a" />
+        </Tabs>
+        <Command label="Ô lệnh chung">
+          <CommandInput />
+        </Command>
+        <SearchableSelect
+          value={undefined}
+          onChange={vi.fn()}
+          options={[{ value: 'a', label: 'A' }]}
+          triggerAriaLabel="Bộ chọn tìm chung"
+        />
+        <SearchableDropdown
+          value="all"
+          onValueChange={vi.fn()}
+          options={[]}
+          placeholder="Bộ thả chung"
+          searchPlaceholder="Tìm"
+          emptyMessage="Trống"
+          pillStyle
+        />
+        <TagInput value={[]} onChange={vi.fn()} placeholder="Thẻ chung" />
+        <UserSelector onValueChange={vi.fn()} placeholder="Người dùng chung" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Trang trước' })).toHaveClass('sm:h-8');
+    expect(screen.getByRole('combobox', { name: 'Số dòng mỗi trang' })).toHaveClass('sm:h-8');
+    expect(screen.getByRole('button', { name: 'Bộ chuyển chung' })).toHaveClass('sm:h-8');
+    expect(screen.getByRole('tab', { name: 'Thẻ chung' })).toHaveClass('sm:min-h-8');
+    expect(screen.getByRole('combobox', { name: 'Ô lệnh chung' })).toHaveClass('sm:h-8');
+    expect(screen.getByRole('combobox', { name: 'Bộ chọn tìm chung' })).toHaveClass('sm:h-8');
+    expect(screen.getByRole('combobox', { name: 'Bộ thả chung' })).toHaveClass('h-8');
+    expect(screen.getByPlaceholderText('Thẻ chung').parentElement).toHaveClass('sm:min-h-8');
+    // UserSelector's infinite query stays pending in jsdom, so the loading
+    // placeholder div carries the trigger height contract.
+    expect(screen.getByText('Đang tải...').parentElement).toHaveClass('sm:h-8');
   });
 
   it('uses compact card padding at desktop widths', () => {

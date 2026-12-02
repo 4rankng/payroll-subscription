@@ -20,7 +20,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-pressed={theme === "dark"}
       title="Chuyển giao diện sáng/tối"
       className={cn(
-        "grid h-9 w-9 shrink-0 place-items-center rounded-md border border-border bg-card text-muted-foreground",
+        "grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border bg-card text-muted-foreground",
         "transition-colors duration-100 ease-linear hover:bg-muted hover:text-foreground",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,

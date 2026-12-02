@@ -202,13 +202,13 @@ function ProjectEditSheet({
             <p className="text-xs text-muted-foreground shrink-0">• Có thay đổi chưa lưu</p>
           )}
           <div className="ml-auto flex flex-wrap justify-end gap-2">
-            <Button variant="outline" onClick={handleClose} className="h-11 px-4 text-sm">
+            <Button variant="outline" onClick={handleClose} className="min-h-11 sm:h-8 px-4 text-sm">
               Hủy bỏ
             </Button>
             <Button
               onClick={handleSave}
               disabled={!hasChanges || updateProjectMutation.isPending}
-              className="h-11 px-4 text-sm"
+              className="min-h-11 sm:h-8 px-4 text-sm"
               variant="default"
             >
               {updateProjectMutation.isPending ? "Đang lưu..." : "Lưu thay đổi"}

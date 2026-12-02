@@ -66,7 +66,7 @@ const SettingsPage = () => {
             variant="outline"
             size="sm"
             onClick={form.retryLoading}
-            className="h-9 shrink-0 gap-2"
+            className="h-8 shrink-0 gap-2"
           >
             <RefreshCw05 aria-hidden="true" className="h-3.5 w-3.5" />
             Thử lại

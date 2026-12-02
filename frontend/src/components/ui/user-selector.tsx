@@ -94,7 +94,7 @@ export function UserSelector({
 
   if (isLoading) {
     return (
-      <div className="flex h-10 w-full items-center justify-center rounded-md border border-input bg-card px-3 py-2">
+      <div className="flex h-10 w-full items-center justify-center rounded-md border border-input bg-card px-3 py-2 sm:h-8">
         <Loader2 className="h-4 w-4 animate-spin" />
         <span className="ml-2 typography-body-medium text-muted-foreground">
           Đang tải...
@@ -154,7 +154,7 @@ export function UserSelector({
                 // Prevent Select from closing when focusing input
                 e.stopPropagation();
               }}
-              className="h-9 pl-8 pr-8 sm:pl-8 sm:pr-8"
+              className="h-9 pl-8 pr-8 sm:pl-8 sm:pr-8 sm:h-8"
               autoComplete="off"
               autoFocus
             />

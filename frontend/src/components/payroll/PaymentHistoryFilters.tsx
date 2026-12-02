@@ -15,7 +15,7 @@ const KY_OPTIONS = [
 ] as const;
 
 const SELECT_CLASS =
-  'h-9 rounded-lg border border-input bg-card px-2.5 text-[12px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'h-11 sm:h-8 rounded-lg border border-input bg-card px-2.5 text-[12px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 interface PaymentHistoryFiltersProps {
   filters: FiltersType;

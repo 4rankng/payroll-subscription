@@ -27,7 +27,7 @@ export const SettingsTabList = () => (
         <TabsTrigger
           key={value}
           value={value}
-          className="inline-flex h-11 min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground shadow-none transition-colors duration-100 hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:ring-1 data-[state=active]:ring-border sm:h-9 sm:min-h-9 sm:px-3 sm:text-[13px]"
+          className="inline-flex h-11 min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground shadow-none transition-colors duration-100 hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:ring-1 data-[state=active]:ring-border sm:h-8 sm:min-h-8 sm:px-3 sm:text-[13px]"
         >
           <Icon aria-hidden="true" className="hidden h-4 w-4 shrink-0 sm:block" />
           {label}

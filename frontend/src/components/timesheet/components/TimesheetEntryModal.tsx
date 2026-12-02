@@ -188,7 +188,7 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
                 <Label className="text-[11px] font-semibold text-slate-600 uppercase tracking-[0.03em] leading-[1.35] px-0.5">Loại ca</Label>
                 <Select value={f.formData.hourType} onValueChange={(v) => f.handleFormChange("hourType", v)}
                   disabled={f.isReadOnly || f.isPayrateLoading || f.isPayrateError}>
-                  <SelectTrigger className="h-10 bg-slate-50 border-slate-300 focus:border-blue-500 focus:ring-blue-500/20">
+                  <SelectTrigger className="h-10 sm:h-8 bg-slate-50 border-slate-300 focus:border-blue-500 focus:ring-blue-500/20">
                     {f.isPayrateLoading ? (
                       <span className="flex items-center gap-1.5 text-muted-foreground text-sm">
                         <div className="w-3 h-3 border-2 border-muted-foreground border-t-transparent rounded-full animate-spin" />Đang tải...
@@ -206,7 +206,7 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
                 <Label className="text-[11px] font-semibold text-slate-600 uppercase tracking-[0.03em] leading-[1.35] px-0.5">Loại ngày</Label>
                 <Select value={f.formData.dayType || undefined} onValueChange={(v) => f.handleFormChange("dayType", v as "Ngày thường" | "Ngày nghỉ" | "Ngày lễ")}
                   disabled={f.isReadOnly}>
-                  <SelectTrigger className="h-10 bg-slate-50 border-slate-300 focus:border-blue-500 focus:ring-blue-500/20">
+                  <SelectTrigger className="h-10 sm:h-8 bg-slate-50 border-slate-300 focus:border-blue-500 focus:ring-blue-500/20">
                     <SelectValue placeholder="Chọn loại ngày" />
                   </SelectTrigger>
                   <SelectContent>
@@ -224,7 +224,7 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
             {f.isReadOnly ? (
               <div className="flex items-center justify-between">
                 {hasCapability(f.user?.role, "timesheet:admin-ops") && existingEntry?.status === "approved" && existingEntry.payment_status !== "paid" && (
-                  <Button variant="outline" size="sm" onClick={f.handleReset} disabled={f.isLoading} className="min-h-11 text-slate-600">
+                  <Button variant="outline" size="sm" onClick={f.handleReset} disabled={f.isLoading} className="min-h-11 sm:min-h-8 text-slate-600">
                     {f.resetTimesheetMutation.isPending ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <><RotateCcw className="w-3.5 h-3.5 mr-1.5" />Reset</>}
                   </Button>
                 )}
@@ -232,12 +232,12 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
                   {/* Approver path on a read-only entry (admin/giamdoc, pending):
                       nothing to save, so this approves without a write round-trip. */}
                   {f.canSaveAndApprove && (
-                    <Button className="flex min-h-11 items-center gap-2 bg-primary px-5 text-primary-foreground hover:bg-primary/90" onClick={f.handleApprove} disabled={f.isLoading}>
+                    <Button className="flex min-h-11 sm:min-h-8 items-center gap-2 bg-primary px-5 text-primary-foreground hover:bg-primary/90" onClick={f.handleApprove} disabled={f.isLoading}>
                       {f.isLoading ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                       Duyệt & Lưu
                     </Button>
                   )}
-                  <Button variant="ghost" size="sm" onClick={onClose} disabled={f.isLoading} className="min-h-11 text-slate-600">Đóng</Button>
+                  <Button variant="ghost" size="sm" onClick={onClose} disabled={f.isLoading} className="min-h-11 sm:min-h-8 text-slate-600">Đóng</Button>
                 </div>
               </div>
             ) : (
@@ -252,14 +252,14 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {hasCapability(f.user?.role, "timesheet:admin-ops") && existingEntry?.status === "pending_approval" && (
-                    <Button variant="outline" size="sm" onClick={f.handleReject} disabled={f.isLoading} className="min-h-11 text-slate-600">
+                    <Button variant="outline" size="sm" onClick={f.handleReject} disabled={f.isLoading} className="min-h-11 sm:min-h-8 text-slate-600">
                       {f.rejectTimesheetMutation.isPending ? <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <><XCircle className="w-3.5 h-3.5 mr-1.5" />Loại</>}
                     </Button>
                   )}
                   {hasCapability(f.user?.role, "timesheet:admin-ops") && existingEntry &&
                     (existingEntry.status === "approved" || existingEntry.status === "rejected") &&
                     existingEntry.payment_status !== "paid" && (
-                    <Button variant="outline" size="sm" onClick={f.handleReset} disabled={f.isLoading} className="min-h-11 text-slate-600">
+                    <Button variant="outline" size="sm" onClick={f.handleReset} disabled={f.isLoading} className="min-h-11 sm:min-h-8 text-slate-600">
                       {f.resetTimesheetMutation.isPending ? <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <><RotateCcw className="w-3.5 h-3.5 mr-1.5" />Reset</>}
                     </Button>
                   )}
@@ -267,7 +267,7 @@ export function TimesheetEntryModal(props: TimesheetEntryModalProps) {
                     className="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40">
                     Bỏ qua
                   </button>
-                  <Button className="flex min-h-11 items-center gap-2 bg-primary px-5 text-primary-foreground hover:bg-primary/90"
+                  <Button className="flex min-h-11 sm:min-h-8 items-center gap-2 bg-primary px-5 text-primary-foreground hover:bg-primary/90"
                     onClick={f.canSaveAndApprove ? f.handleSaveAndApprove : f.handleSave}
                     disabled={f.isLoading || f.isPayrateLoading || f.formData.hoursWorked <= 0 || !f.formData.hourType || !f.isHourTypeValid || f.availableHourTypes.length === 0 || !f.dateValidation.isValid}>
                     {f.isLoading ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <Check className="w-3.5 h-3.5" />}

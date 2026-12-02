@@ -494,7 +494,7 @@ export default function PayrateEditPage() {
                             clearServerField('effective_from');
                           }}
                           className={cn(
-                            "h-9 w-44 text-sm",
+                            "h-8 w-44 text-sm",
                             fromDateLocked && "cursor-not-allowed bg-muted/50 opacity-60",
                             fieldBorderClass(sf?.effective_from),
                           )}

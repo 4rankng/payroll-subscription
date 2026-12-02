@@ -363,7 +363,7 @@ export function ProjectEmployeesList({
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="min-h-11 sm:h-7 sm:min-h-0 px-2 text-[11px] font-semibold text-primary hover:bg-primary/10 hover:text-primary"
+                              className="min-h-11 sm:h-8 sm:min-h-0 px-2 text-[11px] font-semibold text-primary hover:bg-primary/10 hover:text-primary"
                               onClick={() => openEditDialog(employee)}
                               disabled={isUpdatingAssignment}
                             >
@@ -375,7 +375,7 @@ export function ProjectEmployeesList({
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-7 px-2 text-[11px] font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              className="h-8 px-2 text-[11px] font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
                               onClick={() => openRemoveDialog(employee)}
                               disabled={removingId === employee.id}
                             >
@@ -540,7 +540,7 @@ export function ProjectEmployeesList({
                 Vị trí *
               </Label>
               <Select value={editPosition} onValueChange={setEditPosition}>
-                <SelectTrigger id="edit-position" className="h-11 w-full">
+                <SelectTrigger id="edit-position" className="h-11 w-full sm:h-8">
                   <SelectValue placeholder="Chọn vị trí" />
                 </SelectTrigger>
                 <SelectContent>
@@ -569,7 +569,7 @@ export function ProjectEmployeesList({
                 type="date"
                 value={editStartDate}
                 onChange={(e) => setEditStartDate(e.target.value)}
-                className="h-11 w-full"
+                className="h-11 w-full sm:h-8"
               />
               <p className="text-xs text-muted-foreground">
                 Ngày bắt đầu áp dụng phân công này
@@ -581,7 +581,7 @@ export function ProjectEmployeesList({
                 Chu kỳ thanh toán
               </Label>
               <Select value={editSchedule} onValueChange={(value) => setEditSchedule(value as NonNullable<ProjectEmployeeAssignment["payment_schedule"]>)}>
-                <SelectTrigger id="edit-schedule" className="h-11 w-full">
+                <SelectTrigger id="edit-schedule" className="h-11 w-full sm:h-8">
                   <SelectValue placeholder="Chọn chu kỳ thanh toán" />
                 </SelectTrigger>
                 <SelectContent>

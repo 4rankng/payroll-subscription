@@ -66,7 +66,7 @@ export const SearchBar = React.memo(function SearchBar({
         // Exact heights, never min-height: an inner input at the same height
         // as a min-height box plus the 1px borders inflates the control 2px
         // past its siblings (PAYSUB-100).
-        'inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm sm:h-9 sm:px-2.5',
+        'inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm sm:h-8 sm:px-2.5',
         'border border-border/60 bg-card text-muted-foreground',
         'hover:border-border hover:text-foreground transition-colors duration-100',
         'focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20',

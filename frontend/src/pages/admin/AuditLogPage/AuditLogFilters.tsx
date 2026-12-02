@@ -66,7 +66,7 @@ function ActionMultiSelect({
             key={action}
             checked={selected.includes(action)}
             onCheckedChange={() => toggle(action)}
-            className="min-h-10 text-xs"
+            className="min-h-10 sm:min-h-8 text-xs"
           >
             {(VIETNAMESE_AUDIT_LABELS.actions as Record<string, string>)[action] ?? action}
           </DropdownMenuCheckboxItem>
@@ -112,7 +112,7 @@ function EntityTypeMultiSelect({
             key={et}
             checked={selected.includes(et)}
             onCheckedChange={() => toggle(et)}
-            className="min-h-10 text-xs"
+            className="min-h-10 sm:min-h-8 text-xs"
           >
             {(VIETNAMESE_AUDIT_LABELS.entities as Record<string, string>)[et] ?? et}
           </DropdownMenuCheckboxItem>

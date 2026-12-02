@@ -240,7 +240,7 @@ const Login = () => {
                         type="button"
                         onClick={togglePassword}
                         aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                        className="absolute inset-y-0 right-0 flex h-11 w-11 items-center justify-center rounded-lg text-fg-tertiary outline-brand transition duration-100 ease-linear hover:text-fg-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 sm:h-9 sm:w-9"
+                        className="absolute inset-y-0 right-0 flex h-11 w-11 items-center justify-center rounded-lg text-fg-tertiary outline-brand transition duration-100 ease-linear hover:text-fg-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 sm:h-8 sm:w-8"
                       >
                         {showPassword ? <EyeOff className="size-5" aria-hidden="true" /> : <Eye className="size-5" aria-hidden="true" />}
                       </button>

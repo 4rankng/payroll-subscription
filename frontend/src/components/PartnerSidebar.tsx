@@ -207,7 +207,7 @@ const PartnerSidebar = () => {
                     "relative flex shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-card/[0.04]",
                     "transition-all duration-200 hover:bg-card/[0.08] hover:border-white/[0.1] hover:text-white",
                     "outline-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
-                    "h-9 w-9 text-white/80",
+                    "h-8 w-8 text-white/80",
                   )}
                 >
                   <Bell01 className="h-4 w-4" aria-hidden="true" />
@@ -234,7 +234,7 @@ const PartnerSidebar = () => {
                     "relative flex shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-card/[0.04]",
                     "transition-all duration-200 hover:bg-card/[0.08] hover:border-white/[0.1] hover:text-white",
                     "outline-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
-                    "h-9 w-9 text-white/80",
+                    "h-8 w-8 text-white/80",
                   )}
                 >
                   {dark ? (

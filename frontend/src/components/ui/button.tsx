@@ -109,15 +109,16 @@ const buttonVariants = cva(
         // wrapper in this compat surface).
         link: "justify-normal rounded-lg !p-0 h-auto font-normal text-brand-secondary underline-offset-2 hover:underline hover:text-brand-secondary_hover",
       },
-      // One height at every device size (owner directive 2026-10-12): every
-      // size variant is h-9 and never responds to breakpoints — sizes differ
-      // only in padding/type density. control-density.test.tsx pins this.
+      // One height at every device size (owner directive 2026-10-12, lowered
+      // to h-8 by owner 2026-12-02): every size variant is h-8 and never
+      // responds to breakpoints — sizes differ only in padding/type density.
+      // control-density.test.tsx pins this.
       size: {
-        default: "h-9 px-4 py-2 sm:px-3 sm:py-1.5",
-        sm: "h-9 px-3 text-xs sm:px-2.5",
-        lg: "h-9 px-6",
-        xl: "h-9 px-8",
-        icon: "h-9 w-9",
+        default: "h-8 px-4 py-1.5 sm:px-3 sm:py-1",
+        sm: "h-8 px-3 text-xs sm:px-2.5",
+        lg: "h-8 px-6",
+        xl: "h-8 px-8",
+        icon: "h-8 w-8",
       },
     },
     defaultVariants: {

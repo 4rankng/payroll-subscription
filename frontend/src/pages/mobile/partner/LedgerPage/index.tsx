@@ -43,14 +43,14 @@ const LedgerPageMobile = () => {
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 w-full sm:min-h-9"
+            className="min-h-11 w-full sm:min-h-8"
             onClick={() => setExportOpen(true)}
           >
             Xuất sao kê
           </Button>
           <Button
             type="button"
-            className="min-h-11 w-full sm:min-h-9"
+            className="min-h-11 w-full sm:min-h-8"
             onClick={() => setEmailOpen(true)}
           >
             Email Sao Kê

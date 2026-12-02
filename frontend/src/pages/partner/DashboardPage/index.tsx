@@ -51,7 +51,7 @@ function MonthSelector({ value, onChange }: { value: string; onChange: (v: strin
           onClick={() => onChange(opt.value)}
           aria-pressed={value === opt.value}
           className={cn(
-            'h-9 shrink-0 rounded-md px-3 text-xs font-semibold transition-[background-color,color,box-shadow]',
+            'h-8 shrink-0 rounded-md px-3 text-xs font-semibold transition-[background-color,color,box-shadow]',
             'outline-brand focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2',
             value === opt.value
               ? 'bg-card text-foreground shadow-sm ring-1 ring-inset ring-border/60'
@@ -70,7 +70,7 @@ function MonthSelector({ value, onChange }: { value: string; onChange: (v: strin
         <SelectTrigger
           aria-label="Chọn tháng khác"
           className={cn(
-            'h-9 min-h-9 w-[132px] shrink-0 border-0 bg-transparent px-3 text-xs font-semibold shadow-none focus:ring-1 focus:ring-ring focus:ring-offset-0',
+            'h-8 min-h-8 w-[132px] shrink-0 border-0 bg-transparent px-3 text-xs font-semibold shadow-none focus:ring-1 focus:ring-ring focus:ring-offset-0',
             isOtherMonth && 'bg-card text-foreground shadow-sm ring-1 ring-border/60',
           )}
         >

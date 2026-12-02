@@ -48,7 +48,7 @@ describe('DashboardOverview density', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Làm mới số liệu' })).toHaveClass(
-      'sm:min-h-9',
+      'sm:min-h-8',
     );
     expect(screen.getByRole('button', { name: /Bảng công chờ duyệt/ })).toHaveClass(
       'min-h-[64px]',

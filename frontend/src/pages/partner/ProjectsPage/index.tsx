@@ -267,7 +267,7 @@ function ProjectCard({
 
 // ─── Dense table view ─────────────────────────────────────────────────────────
 const TABLE_TH_CLASS =
-  'h-9 px-3 text-[11px] font-semibold leading-[1.35] tracking-[0.03em] text-muted-foreground whitespace-nowrap';
+  'h-8 px-3 text-[11px] font-semibold leading-[1.35] tracking-[0.03em] text-muted-foreground whitespace-nowrap';
 
 function ProjectTable({
   projects,
@@ -514,7 +514,7 @@ const ProjectsPage = () => {
             <button
               type="button"
               onClick={filterControls.clearFilters}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground outline-brand transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground outline-brand transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
             >
               <XClose className="h-3.5 w-3.5" aria-hidden="true" />
               Xóa lọc

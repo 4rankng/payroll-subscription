@@ -56,7 +56,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({ value, onChang
           variant="ghost"
           size="sm"
           onClick={handleShowAll}
-          className={`h-11 min-h-11 shrink-0 justify-center rounded-lg border px-3 text-xs font-semibold sm:h-9 sm:min-h-9 ${
+          className={`h-11 min-h-11 shrink-0 justify-center rounded-lg border px-3 text-xs font-semibold sm:h-8 sm:min-h-8 ${
             value === 'all'
               ? 'border-primary/20 bg-primary/10 text-primary'
               : 'border-transparent bg-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground'
@@ -71,7 +71,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({ value, onChang
             variant="outline"
             size="sm"
             onClick={handlePreviousMonth}
-            className="h-11 w-11 rounded-lg border-transparent bg-transparent p-0 hover:bg-muted/60 sm:h-9 sm:w-9"
+            className="h-11 w-11 rounded-lg border-transparent bg-transparent p-0 hover:bg-muted/60 sm:h-8 sm:w-8"
             aria-label="Tháng trước"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -82,7 +82,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({ value, onChang
               <Button
                 variant="outline"
                 aria-label="Chọn tháng"
-                className={`h-11 min-w-0 rounded-lg border-transparent bg-muted/55 px-3 text-sm font-semibold sm:h-9 sm:min-w-[136px] ${
+                className={`h-11 min-w-0 rounded-lg border-transparent bg-muted/55 px-3 text-sm font-semibold sm:h-8 sm:min-w-[136px] ${
                   value === 'all' ? 'opacity-70' : ''
                 }`}
               >
@@ -101,7 +101,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({ value, onChang
             variant="outline"
             size="sm"
             onClick={handleNextMonth}
-            className="h-11 w-11 rounded-lg border-transparent bg-transparent p-0 hover:bg-muted/60 sm:h-9 sm:w-9"
+            className="h-11 w-11 rounded-lg border-transparent bg-transparent p-0 hover:bg-muted/60 sm:h-8 sm:w-8"
             aria-label="Tháng sau"
           >
             <ChevronRight className="h-4 w-4" />

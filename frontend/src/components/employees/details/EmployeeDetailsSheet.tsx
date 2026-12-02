@@ -237,7 +237,7 @@ export function EmployeeDetailsSheet({
         disabled={isExporting}
         title="Xuất hồ sơ"
         aria-label={isExporting ? "Đang xuất hồ sơ nhân viên" : "Xuất Excel hồ sơ nhân viên"}
-        className={isNarrowViewport ? "min-h-11 min-w-11 px-2.5 gap-1 text-xs" : "min-h-9 px-3 gap-1.5 text-sm"}
+        className={isNarrowViewport ? "min-h-11 min-w-11 px-2.5 gap-1 text-xs" : "min-h-8 px-3 gap-1.5 text-sm"}
       >
         <FileDown className="h-3.5 w-3.5" />
         {!isNarrowViewport && "Xuất Excel"}
@@ -299,7 +299,7 @@ export function EmployeeDetailsSheet({
                 Bạn không có quyền xem nhân viên này hoặc dữ liệu không tồn tại.
               </p>
             </div>
-            <Button variant="outline" size="sm" onClick={onClose} className="min-h-11 sm:min-h-0 sm:h-9">
+            <Button variant="outline" size="sm" onClick={onClose} className="min-h-11 sm:min-h-0 sm:h-8">
               Đóng
             </Button>
           </div>
@@ -370,7 +370,7 @@ export function EmployeeDetailsSheet({
                     variant="outline"
                     size="sm"
                     onClick={handleEditClick}
-                    className={isNarrowViewport ? "min-h-11 px-3 gap-1 text-xs" : "h-9 px-3 gap-1 text-xs"}
+                    className={isNarrowViewport ? "min-h-11 px-3 gap-1 text-xs" : "h-8 px-3 gap-1 text-xs"}
                   >
                     <Pencil className="h-3 w-3" />
                     Chỉnh sửa

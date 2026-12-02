@@ -55,7 +55,7 @@ export function ApprovalRequestsCard({ className }: { className?: string }) {
       <Link
         to="/timesheet"
         className={cn(
-          'inline-flex h-9 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold',
+          'inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold',
           'text-foreground transition-colors hover:bg-muted focus-visible:outline-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
         )}
       >

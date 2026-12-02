@@ -329,7 +329,7 @@ export function DateRangePicker({
     switch (variant) {
       case "compact": return cn(base, "h-full w-[76px] text-xs");
       case "mobile":  return cn(base, "h-11 flex-1 text-sm w-[95px]");
-      default:        return cn(base, "w-[72px] h-7 text-xs");
+      default:        return cn(base, "w-[72px] h-8 text-xs");
     }
   }, [variant]);
 

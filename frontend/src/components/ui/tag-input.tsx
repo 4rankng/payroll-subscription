@@ -104,7 +104,7 @@ export function TagInput({
     <div className={cn('space-y-2', className)}>
       <div
         className={cn(
-          'flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card p-2 shadow-xs transition-colors',
+          'flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card p-2 shadow-xs transition-colors sm:min-h-8',
           'focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand',
           error && 'border-utility-error-300',
           disabled && 'cursor-not-allowed opacity-50',

@@ -74,7 +74,7 @@ export function AdminEmailComposer() {
             {composer.attachments.length > 0 && <div className="flex flex-wrap gap-2">{composer.attachments.map((file) => <Badge key={`${file.name}-${file.size}`} variant="secondary" className="min-w-0 max-w-full gap-1"><File05 className="h-3 w-3 shrink-0" /><span className="truncate" title={file.name}>{file.name}</span><button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => composer.setAttachments((current) => current.filter((item) => item !== file))} aria-label={`Bỏ tệp ${file.name}`}><XClose className="h-3 w-3" /></button></Badge>)}</div>}
           </div>
           {composer.error && <p role="alert" className="flex items-center gap-1.5 rounded-md border border-utility-error-300 bg-utility-error-50 px-3 py-2 text-sm text-fg-error-primary"><AlertCircle className="h-4 w-4" />{composer.error}</p>}
-          <Button type="button" className="w-full min-h-11" onClick={composer.handleSend} disabled={!composer.canSend || composer.sendEmail.isPending}><Send01 className="mr-2 h-4 w-4" />{composer.sendEmail.isPending ? 'Đang gửi email...' : 'Gửi email'}</Button>
+          <Button type="button" className="w-full min-h-11 sm:min-h-8" onClick={composer.handleSend} disabled={!composer.canSend || composer.sendEmail.isPending}><Send01 className="mr-2 h-4 w-4" />{composer.sendEmail.isPending ? 'Đang gửi email...' : 'Gửi email'}</Button>
         </section>
 
         <aside className="min-w-0 space-y-3 xl:sticky xl:top-4 xl:self-start" aria-labelledby="email-preview-title">

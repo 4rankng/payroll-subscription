@@ -185,10 +185,10 @@ export const ChangePasswordModal = ({ isOpen, onClose }: ChangePasswordModalProp
         </Form>
 
         <DialogFooter className="border-t border-border/65 pt-3">
-          <Button type="button" variant="outline" className="min-h-11" onClick={handleClose} disabled={isPending}>
+          <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={handleClose} disabled={isPending}>
             Đóng
           </Button>
-          <Button type="submit" form="change-password-form" className="min-h-11" disabled={isPending}>
+          <Button type="submit" form="change-password-form" className="min-h-11 sm:min-h-8" disabled={isPending}>
             {isPending ? 'Đang xử lý...' : 'Đổi mật khẩu'}
           </Button>
         </DialogFooter>

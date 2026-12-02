@@ -95,7 +95,7 @@ export function PayratePositionList({
                     }
                   }}
                   onBlur={onSaveHourType}
-                  className="h-9 min-w-20 border-0 bg-transparent px-0 text-sm font-semibold shadow-none focus-visible:ring-0"
+                  className="h-8 min-w-20 border-0 bg-transparent px-0 text-sm font-semibold shadow-none focus-visible:ring-0"
                   autoFocus
                 />
               ) : (

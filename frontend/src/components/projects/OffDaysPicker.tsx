@@ -39,7 +39,7 @@ export function OffDaysPicker({ value, onChange, disabled }: OffDaysPickerProps)
               onClick={() => toggle(bit)}
               disabled={disabled}
               className={cn(
-                'w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-xs font-semibold border transition-colors shrink-0',
+                'w-8 h-8 sm:w-8 sm:h-8 rounded-xl text-xs font-semibold border transition-colors shrink-0',
                 active
                   ? 'bg-utility-error-100 border-utility-error-400 text-fg-error-primary'
                   : 'bg-utility-success-50 border-utility-success-300 text-fg-success-primary hover:bg-utility-success-100',

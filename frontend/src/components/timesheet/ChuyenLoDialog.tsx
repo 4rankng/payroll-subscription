@@ -187,7 +187,7 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
                   type="date"
                   value={customFrom}
                   onChange={(e) => setCustomFrom(e.target.value)}
-                  className="h-9 flex-1 text-xs"
+                  className="h-8 flex-1 text-xs"
                   aria-label="Từ ngày"
                 />
                 <span className="text-xs text-muted-foreground">—</span>
@@ -195,7 +195,7 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
                   type="date"
                   value={customTo}
                   onChange={(e) => setCustomTo(e.target.value)}
-                  className="h-9 flex-1 text-xs"
+                  className="h-8 flex-1 text-xs"
                   aria-label="Đến ngày"
                 />
               </div>

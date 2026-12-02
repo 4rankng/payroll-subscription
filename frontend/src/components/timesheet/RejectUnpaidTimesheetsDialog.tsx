@@ -171,12 +171,12 @@ export function RejectUnpaidTimesheetsDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 sm:min-h-10"
+                  className="min-h-11 sm:min-h-8"
                   onClick={() => handleOpenChange(false)}
                 >
                   Hủy
                 </Button>
-                <Button type="button" className="min-h-11 sm:min-h-10" onClick={form.handleReview}>
+                <Button type="button" className="min-h-11 sm:min-h-8" onClick={form.handleReview}>
                   Kiểm tra phạm vi
                 </Button>
               </>
@@ -185,7 +185,7 @@ export function RejectUnpaidTimesheetsDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 sm:min-h-10"
+                  className="min-h-11 sm:min-h-8"
                   onClick={() => form.setStep('form')}
                   disabled={form.isPending}
                 >
@@ -195,7 +195,7 @@ export function RejectUnpaidTimesheetsDialog({
                 <Button
                   type="button"
                   variant="destructive"
-                  className="min-h-11 sm:min-h-10"
+                  className="min-h-11 sm:min-h-8"
                   onClick={() => void form.handleSubmit()}
                   disabled={form.isPending}
                 >

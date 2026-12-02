@@ -37,7 +37,7 @@ export const SidebarToggle = ({ className }: SidebarToggleProps) => {
           icon={expanded ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
           className={cn(
             'h-10 w-10 shrink-0 text-sidebar-foreground/70 hover:bg-card/10 hover:text-sidebar-foreground',
-            'sm:h-10 sm:w-10',
+            'sm:h-8 sm:w-8',
             'min-[1200px]:h-8 min-[1200px]:w-8',
             className,
           )}

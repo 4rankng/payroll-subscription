@@ -25,7 +25,7 @@ export function TransferFileLink({ assetId, filename, className = '' }: Transfer
   return (
     <Button
       variant="link"
-      className={`min-h-11 max-w-full gap-1.5 p-0 sm:min-h-9 ${className}`}
+      className={`min-h-11 max-w-full gap-1.5 p-0 sm:min-h-8 ${className}`}
       onClick={() => void downloadAssetFile(assetId, filename)}
       aria-label={`Tải xuống ${filename}`}
     >

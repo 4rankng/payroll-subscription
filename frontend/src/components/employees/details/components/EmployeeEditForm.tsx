@@ -67,7 +67,7 @@ export function EmployeeEditForm({
           >
             <Input
               id="fullname"
-              className={`h-11 text-sm sm:h-9 ${nameWarning ? "border-warning focus-visible:ring-warning" : ""}`}
+              className={`h-11 text-sm sm:h-8 ${nameWarning ? "border-warning focus-visible:ring-warning" : ""}`}
               value={formData.fullname || ''}
               onChange={(e) => {
                 onInputChange("fullname", e.target.value);
@@ -85,7 +85,7 @@ export function EmployeeEditForm({
           <Field id="cccd" label="CCCD">
             <Input
               id="cccd"
-              className="h-11 text-sm sm:h-9 font-mono tracking-wide"
+              className="h-11 text-sm sm:h-8 font-mono tracking-wide"
               value={formData.cccd || ''}
               onChange={(e) => onInputChange("cccd", e.target.value)}
             />
@@ -98,7 +98,7 @@ export function EmployeeEditForm({
               id="mobile"
               autoFocus={focusMobile}
               className={cn(
-                "h-11 text-sm sm:h-9",
+                "h-11 text-sm sm:h-8",
                 focusMobile && "ring-2 ring-primary ring-offset-1"
               )}
               value={formData.mobile || ''}
@@ -109,7 +109,7 @@ export function EmployeeEditForm({
             <Input
               id="date_of_birth"
               type="date"
-              className="h-11 text-sm sm:h-9"
+              className="h-11 text-sm sm:h-8"
               value={formData.date_of_birth || ''}
               onChange={(e) => onInputChange("date_of_birth", e.target.value)}
             />
@@ -120,7 +120,7 @@ export function EmployeeEditForm({
           <Input
             id="email"
             type="email"
-            className="h-11 text-sm sm:h-9"
+            className="h-11 text-sm sm:h-8"
             placeholder="example@email.com"
             value={formData.email || ''}
             onChange={(e) => onInputChange("email", e.target.value)}
@@ -130,7 +130,7 @@ export function EmployeeEditForm({
         <Field id="address" label="Địa chỉ">
           <Input
             id="address"
-            className="h-11 text-sm sm:h-9"
+            className="h-11 text-sm sm:h-8"
             value={formData.address || ''}
             onChange={(e) => onInputChange("address", e.target.value)}
           />

@@ -103,7 +103,7 @@ export const QuickActions = ({ className }: QuickActionsProps) => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="relative h-9 w-9 p-0 hover:bg-accent hover:text-accent-foreground touch-manipulation"
+                  className="relative h-8 w-8 p-0 hover:bg-accent hover:text-accent-foreground touch-manipulation"
                   onClick={() => handleActionClick(action)}
                   aria-label={action.label}
                 >

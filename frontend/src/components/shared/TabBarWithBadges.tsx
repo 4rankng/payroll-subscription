@@ -46,7 +46,7 @@ export const TabBarWithBadges = memo(function TabBarWithBadges({
             onClick={() => onTabChange(tab.id)}
             aria-pressed={isActive}
             className={cn(
-              'relative flex min-h-10 items-center gap-1.5 rounded-t-lg px-3 text-sm font-medium transition-colors',
+              'relative flex min-h-10 items-center gap-1.5 rounded-t-lg px-3 text-sm font-medium transition-colors sm:min-h-8',
               isActive
                 ? 'text-primary'
                 : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',

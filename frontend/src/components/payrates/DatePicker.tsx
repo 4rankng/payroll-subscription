@@ -43,7 +43,7 @@ export const DatePicker = memo(function DatePicker({
             type="date"
             value={fromDate}
             onChange={(e) => onFromDateChange(e.target.value)}
-            className={`h-10 w-auto ${hasFromErrors ? 'border-red-500 focus:ring-red-500' : hasFromWarnings ? 'border-yellow-500 focus:ring-yellow-500' : ''}`}
+            className={`h-10 sm:h-8 w-auto ${hasFromErrors ? 'border-red-500 focus:ring-red-500' : hasFromWarnings ? 'border-yellow-500 focus:ring-yellow-500' : ''}`}
             disabled={disabled}
             aria-describedby="effective-from-help"
             aria-invalid={hasFromErrors}

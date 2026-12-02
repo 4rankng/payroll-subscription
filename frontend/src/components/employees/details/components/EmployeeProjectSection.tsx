@@ -299,7 +299,7 @@ function ProjectCard({
               <Button
                 size="icon"
                 variant="ghost"
-                className="h-11 w-11 shrink-0 sm:h-7 sm:w-7"
+                className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
                 onClick={handleCancelEditing}
                 disabled={isSubmitting}
                 title="Hủy chỉnh sửa"
@@ -310,7 +310,7 @@ function ProjectCard({
               <Button
                 size="icon"
                 variant="default"
-                className="h-11 w-11 shrink-0 sm:h-7 sm:w-7"
+                className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
                 onClick={handleApplyEditing}
                 disabled={isSubmitting}
                 title="Áp dụng thay đổi"
@@ -324,7 +324,7 @@ function ProjectCard({
               <Button
                 size="icon"
                 variant="ghost"
-                className="h-11 w-11 shrink-0 sm:h-7 sm:w-7"
+                className="h-11 w-11 shrink-0 sm:h-8 sm:w-8"
                 onClick={handleStartEditing}
                 title="Chỉnh sửa phân công"
               >
@@ -340,7 +340,7 @@ function ProjectCard({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-11 w-11 p-0 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 sm:h-7 sm:w-7"
+                    className="h-11 w-11 p-0 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 sm:h-8 sm:w-8"
                     onClick={() => onRemove?.(project.project_id)}
                     disabled={isRemoving || isSubmitting}
                     aria-label="Gỡ khỏi dự án"
@@ -398,7 +398,7 @@ function ProjectCard({
                   placeholder="Nhập vị trí công việc"
                   aria-label="Vị trí công việc"
                   disabled={isSubmitting}
-                  className="h-11 typography-body-small sm:h-7"
+                  className="h-11 typography-body-small sm:h-8"
                 />
               ) : (
                 <Select
@@ -406,7 +406,7 @@ function ProjectCard({
                   onValueChange={handlePositionChange}
                   disabled={isSubmitting}
                 >
-                  <SelectTrigger aria-label="Vị trí công việc" className="h-11 typography-body-small sm:h-7">
+                  <SelectTrigger aria-label="Vị trí công việc" className="h-11 typography-body-small sm:h-8">
                     <SelectValue
                       placeholder={
                         availablePositions.length === 0
@@ -440,7 +440,7 @@ function ProjectCard({
                 onChange={handleDateChange}
                 aria-label="Ngày bắt đầu phân công"
                 disabled={isSubmitting}
-                className="h-11 min-w-[140px] pr-8 typography-body-small sm:h-7"
+                className="h-11 min-w-[140px] pr-8 typography-body-small sm:h-8"
               />
             </div>
           </div>
@@ -455,7 +455,7 @@ function ProjectCard({
                 onChange={handleEndDateChange}
                 aria-label="Ngày kết thúc phân công"
                 disabled={isSubmitting}
-                className="h-11 typography-body-small sm:h-7"
+                className="h-11 typography-body-small sm:h-8"
               />
               <p className="typography-label-small text-muted-foreground">
                 Để trống = vô thời hạn

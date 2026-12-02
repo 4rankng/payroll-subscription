@@ -417,7 +417,7 @@ export function AddEmployeesToProject({
                     onValueChange={setSelectedPosition}
                     disabled={!hasPayrates}
                   >
-                    <SelectTrigger className="h-11 w-full">
+                    <SelectTrigger className="h-11 w-full sm:h-8">
                       <SelectValue
                         placeholder={hasPayrates ? "Chọn vị trí" : "Dự án chưa có bảng lương"}
                       />
@@ -480,7 +480,7 @@ export function AddEmployeesToProject({
                 value={paymentSchedule}
                 onValueChange={(value) => setPaymentSchedule(value as 'weekly' | 'monthly' | 'flexible')}
               >
-                <SelectTrigger className="h-11">
+                <SelectTrigger className="h-11 sm:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -556,7 +556,7 @@ export function AddEmployeesToProject({
                 </p>
               </div>
               <SheetClose asChild>
-                <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0">
+                <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 sm:h-8 sm:w-8">
                   <X className="h-4 w-4" />
                   <span className="sr-only">Đóng</span>
                 </Button>

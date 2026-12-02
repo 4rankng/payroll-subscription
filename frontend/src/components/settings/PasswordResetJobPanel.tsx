@@ -51,7 +51,7 @@ export function PasswordResetJobPanel() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Button
           type="button"
-          className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+          className="min-h-11 w-full sm:min-h-8 sm:w-auto"
           disabled={processing || startJob.isPending}
           onClick={() => startJob.mutate()}
         >

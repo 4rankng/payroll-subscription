@@ -112,7 +112,7 @@ export const TimesheetFilters = () => {
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-muted-foreground">Trạng thái</Label>
                 <Select value={statusFilter} onValueChange={filters.onStatusChange}>
-                  <SelectTrigger aria-label="Trạng thái bảng công" className="h-11"><SelectValue placeholder="Tất cả trạng thái" /></SelectTrigger>
+                  <SelectTrigger aria-label="Trạng thái bảng công" className="h-11 sm:h-8"><SelectValue placeholder="Tất cả trạng thái" /></SelectTrigger>
                   <SelectContent className="z-40 border border-border bg-card shadow-lg">
                     <SelectItem value="all">Tất cả trạng thái</SelectItem>
                     {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}

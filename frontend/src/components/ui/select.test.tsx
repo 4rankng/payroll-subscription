@@ -30,7 +30,7 @@ describe('Select contract', () => {
 
     const trigger = screen.getByRole('combobox', { name: 'Kỳ lương' });
     expect(ref.current).toBe(trigger);
-    expect(trigger).toHaveClass('h-11', 'sm:h-9');
+    expect(trigger).toHaveClass('h-11', 'sm:h-8');
     expect(trigger).toHaveClass('rounded-lg', 'border-input', 'bg-card', 'shadow-xs');
   });
 

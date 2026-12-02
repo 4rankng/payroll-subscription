@@ -125,7 +125,7 @@ export const TimesheetTemplateExportDialog = memo(function TimesheetTemplateExpo
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal h-10 px-3 text-sm min-h-[44px]",
+                      "w-full justify-start text-left font-normal h-10 sm:h-8 px-3 text-sm min-h-[44px] sm:min-h-8",
                       !fromDate && "text-muted-foreground",
                       hasDateError && 'border-red-500 focus:ring-red-500'
                     )}
@@ -161,7 +161,7 @@ export const TimesheetTemplateExportDialog = memo(function TimesheetTemplateExpo
                   <Button
                     variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal h-10 px-3 text-sm min-h-[44px]",
+                      "w-full justify-start text-left font-normal h-10 sm:h-8 px-3 text-sm min-h-[44px] sm:min-h-8",
                       !toDate && "text-muted-foreground",
                       hasDateError && 'border-red-500 focus:ring-red-500'
                     )}
@@ -204,14 +204,14 @@ export const TimesheetTemplateExportDialog = memo(function TimesheetTemplateExpo
             variant="outline"
             onClick={handleClose}
             disabled={isLoading}
-            className="w-full h-10 min-h-[44px] text-sm order-2 sm:order-1"
+            className="w-full h-10 sm:h-8 min-h-[44px] sm:min-h-8 text-sm order-2 sm:order-1"
           >
             Đóng
           </Button>
           <Button
             onClick={handleExport}
             disabled={!canExport || isLoading}
-            className="w-full h-10 min-h-[44px] text-sm order-1 sm:order-2"
+            className="w-full h-10 sm:h-8 min-h-[44px] sm:min-h-8 text-sm order-1 sm:order-2"
           >
             {isLoading ? (
               <>

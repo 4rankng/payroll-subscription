@@ -234,7 +234,7 @@ export function UserMultiSelector({
                   <Badge
                     key={user.id}
                     variant="secondary"
-                    className="inline-flex min-h-9 items-center gap-1.5 whitespace-normal rounded-full py-1"
+                    className="inline-flex min-h-9 items-center gap-1.5 whitespace-normal rounded-full py-1 sm:min-h-8"
                   >
                     <span className="break-words typography-body-small">{user.fullname}</span>
                     <button
