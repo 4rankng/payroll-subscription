@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
@@ -31,6 +31,27 @@ vi.mock('@/hooks/api/useBilling', () => ({
 
 vi.mock('@/lib/auth', () => ({
   authManager: { getUserRole: vi.fn() },
+}));
+
+const { xlsxMocks } = vi.hoisted(() => ({
+  xlsxMocks: {
+    aoa: [] as unknown[][],
+    writeFile: vi.fn(),
+  },
+}));
+
+vi.mock('@/lib/xlsx-loader', () => ({
+  getXLSX: async () => ({
+    utils: {
+      book_new: () => ({}),
+      aoa_to_sheet: (rows: unknown[][]) => {
+        xlsxMocks.aoa = rows;
+        return {};
+      },
+      book_append_sheet: vi.fn(),
+    },
+    writeFile: xlsxMocks.writeFile,
+  }),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -180,10 +201,56 @@ describe('FeeInsightsPage dashboard blocks', () => {
     render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
 
     const links = screen.getAllByRole('link', { name: 'Tải Excel' });
-    expect(links.length).toBeGreaterThan(0);
+    // PAYSUB-156: only the header button remains — the duplicate beside
+    // "Tạo lúc …" was removed.
+    expect(links).toHaveLength(1);
     for (const link of links) {
       expect(link.getAttribute('href')).toContain('/api/v1/assets/7/download');
     }
+  });
+
+  it('exports the visible fee table to Excel (PAYSUB-156)', async () => {
+    mockLoadedSummary();
+    render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
+
+    xlsxMocks.aoa = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }));
+    await waitFor(() => expect(xlsxMocks.writeFile).toHaveBeenCalled());
+
+    // Header + the 12 trailing months + Tổng cộng.
+    expect(xlsxMocks.aoa).toHaveLength(14);
+    expect(xlsxMocks.aoa[0]).toEqual(['Tháng', 'Kỳ 1', 'Kỳ 2', 'Kỳ 3', 'Kỳ 4', 'Tổng', 'Phí tháng (₫)']);
+    expect(xlsxMocks.aoa[1]?.[0]).toBe('T02/2025');
+    // 20 NV×kỳ in T01/2026 × 10.000₫ — month row and Tổng cộng agree with the table.
+    expect(xlsxMocks.aoa[12]).toEqual(['T01/2026', 0, 0, 0, 20, 20, 200000]);
+    expect(xlsxMocks.aoa[13]).toEqual(['Tổng cộng', 0, 0, 0, 20, 20, 200000]);
+    expect(xlsxMocks.writeFile).toHaveBeenCalledWith(expect.anything(), 'phi-thang-12-thang-gan-nhat.xlsx');
+  });
+
+  it('exports only the selected year when the period changes (PAYSUB-156)', async () => {
+    mockLoadedSummary();
+    render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
+
+    fireEvent.click(screen.getByRole('radio', { name: '2026' }));
+    xlsxMocks.aoa = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }));
+    await waitFor(() => expect(xlsxMocks.writeFile).toHaveBeenCalled());
+
+    // Header + T01/2026 + Tổng cộng.
+    expect(xlsxMocks.aoa).toHaveLength(3);
+    expect(xlsxMocks.writeFile).toHaveBeenCalledWith(expect.anything(), 'phi-thang-2026.xlsx');
+  });
+
+  it('keeps the export button out of the loading skeleton (PAYSUB-156 AC-03)', () => {
+    mockLoadedSummary();
+    vi.mocked(useBillingKySummary).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+    } as unknown as UseQueryResult<DashboardKySummary>);
+    render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
+
+    expect(screen.queryByRole('button', { name: 'Xuất Excel' })).not.toBeInTheDocument();
   });
 
   it('hides the generate button from ketoan (PRD §3.5)', () => {

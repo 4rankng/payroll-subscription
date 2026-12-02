@@ -37,7 +37,7 @@ export const FeeInsightsPageMobile = () => {
         />
       )}
 
-      <KyFeeSummaryTable variant="mobile" withPeriod />
+      <KyFeeSummaryTable variant="mobile" withPeriod withExport />
     </div>
   );
 };

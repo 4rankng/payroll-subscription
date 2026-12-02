@@ -17,6 +17,7 @@ import type { ApiError } from '@/services/api/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { KyFeeExportButton } from '@/components/billing/KyFeeExportButton';
 import { KyPeriodToggle } from '@/components/billing/KyPeriodToggle';
 import { ReportPanel } from '@/components/billing/ReportPanel';
 import { authManager } from '@/lib/auth';
@@ -131,7 +132,21 @@ const FeeInsightsPage = () => {
         <>
         <Card>
           <CardContent className="pt-6">
-            <div className="mb-2 flex justify-end">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <KyFeeExportButton
+                period={period}
+                rows={rows.map((row) => ({
+                  label: row.label,
+                  kyCounts: row.kyCells.map((cell) => cell.distinct),
+                  employeeKyTotal: row.employeeKyTotal,
+                  feeVnd: row.feeVnd,
+                }))}
+                total={{
+                  kyCounts: KY_IDS.map((ky) => total.kyTotals[ky]),
+                  employeeKyTotal: total.employeeKyTotal,
+                  feeVnd: total.feeVnd,
+                }}
+              />
               <KyPeriodToggle period={period} periods={periods} onPeriodChange={setPeriod} />
             </div>
             <Table>

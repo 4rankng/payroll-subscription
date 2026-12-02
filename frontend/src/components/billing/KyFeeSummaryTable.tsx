@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ConsolePanel } from '@/components/shared/console-panel';
 import { KyPeriodToggle } from '@/components/billing/KyPeriodToggle';
+import { KyFeeExportButton } from '@/components/billing/KyFeeExportButton';
 import {
   Table,
   TableBody,
@@ -39,6 +40,9 @@ interface KyFeeSummaryTableProps {
   /** Show the 12-month/year period selector (Tổng quan); callers without
    * it keep the fixed trailing window. */
   withPeriod?: boolean;
+  /** PAYSUB-156: show the Xuất Excel button — only the Tổng quan mobile
+   * table enables it; Dashboard callers stay export-free. */
+  withExport?: boolean;
   className?: string;
 }
 
@@ -68,6 +72,7 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
   variant = 'desktop',
   months = 12,
   withPeriod = false,
+  withExport = false,
   className,
 }: KyFeeSummaryTableProps) {
   const isMobile = variant === 'mobile';
@@ -142,7 +147,23 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
         <p className={cn('font-bold text-foreground', isMobile ? 'text-[13px]' : 'text-sm')}>
           NV theo kỳ trả và phí
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {withExport && (
+            <KyFeeExportButton
+              period={period}
+              rows={rows.map((row) => ({
+                label: row.label,
+                kyCounts: row.counts,
+                employeeKyTotal: row.employeeKy,
+                feeVnd: row.feeVnd,
+              }))}
+              total={{
+                kyCounts: totals.kyTotals,
+                employeeKyTotal: totals.employeeKy,
+                feeVnd: totals.feeVnd,
+              }}
+            />
+          )}
           {withPeriod && (
             <KyPeriodToggle period={period} periods={periods} onPeriodChange={setPeriod} />
           )}

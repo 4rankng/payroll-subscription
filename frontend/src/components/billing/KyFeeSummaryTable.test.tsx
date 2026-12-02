@@ -56,3 +56,34 @@ describe('KyFeeSummaryTable mobile density (PAYSUB-68)', () => {
     expect(body?.className).not.toContain('pb-0');
   });
 });
+
+describe('KyFeeSummaryTable export gate (PAYSUB-156)', () => {
+  it('disables the export button while loading (mobile, AC-03)', () => {
+    vi.mocked(useKySummary).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+      refetch: vi.fn(),
+    } as unknown as UseQueryResult<DashboardKySummary>);
+
+    render(<KyFeeSummaryTable variant="mobile" withExport />);
+
+    expect(screen.getByRole('button', { name: 'Xuất Excel' })).toBeDisabled();
+  });
+
+  it('renders no export button without withExport — Dashboard callers unaffected (AC-05)', () => {
+    vi.mocked(useKySummary).mockReturnValue({
+      data: {
+        months: [{ work_month: '2026-01', counts: { '4': 20 } }],
+        fee_per_employee_per_ky_vnd: 10000,
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    } as unknown as UseQueryResult<DashboardKySummary>);
+
+    render(<KyFeeSummaryTable variant="mobile" />);
+
+    expect(screen.queryByRole('button', { name: 'Xuất Excel' })).not.toBeInTheDocument();
+  });
+});

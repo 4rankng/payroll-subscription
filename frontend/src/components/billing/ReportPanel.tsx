@@ -61,13 +61,6 @@ export function ReportPanel({ workMonth, canGenerate }: ReportPanelProps) {
             <div className="text-sm text-slate-600">
               Tạo lúc {formatDateTime(report.generated_at)} · Đơn giá{" "}
               {formatCurrency(report.fee_per_employee_per_ky_vnd)}/NV/kỳ
-              {report.asset_id != null && (
-                <Button asChild size="sm" variant="outline" className="ml-2">
-                  <a href={`${import.meta.env.VITE_API_BASE_URL ?? ''}/api/v1/assets/${report.asset_id}/download`} download>
-                    Tải Excel
-                  </a>
-                </Button>
-              )}
             </div>
             <Table>
               <TableHeader>
