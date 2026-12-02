@@ -1,4 +1,4 @@
-<!-- Generated: 2026-06-07 | Updated: 2026-11-28 -->
+<!-- Generated: 2026-06-07 | Updated: 2026-12-02 -->
 
 # Payroll
 
@@ -126,7 +126,7 @@ gives you structural context (callers, dependents, test coverage) that file sear
 <!-- /code-review-graph MCP tools -->
 
 ## Board tickets — plan.tingting.vip (bắt buộc từ 24/10)
-MỌI thay đổi code bắt nguồn từ request/complaint/feedback PHẢI có issue trên board TRƯỚC khi code; commit message cite ticket (vd PAYSUB-123).
+MỌI task PHẢI có ticket trên board TRƯỚC khi bắt đầu làm — KHÔNG có ticket thì KHÔNG code/không sửa gì, không ngoại lệ: kể cả task không xuất phát từ request/complaint/feedback (bugfix nội bộ, refactor, docs, schema, infra, tooling…). Tạo ticket ngay ở đầu session, trước mọi edit; commit message cite ticket (vd PAYSUB-123).
 
 - TICKET = SHIPMATE SPEC (owner 24/10): mở ticket bằng skill **shipmate specify** (`/specify` / `shipmate:specify`) — spec ngắn đã validate (Problem / Objective / Acceptance Criteria / Out of Scope / Technical Notes) qua independent review; `create_issue` dùng description = spec đã approve. Không tự viết ticket spec ngoài luồng shipmate.
 
