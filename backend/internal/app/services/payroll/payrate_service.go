@@ -7,7 +7,7 @@ import (
 
 	"api-server/internal/domain"
 	"api-server/internal/infra/observability"
-	"api-server/internal/pkg/services"
+	"api-server/internal/app/services"
 
 	"gorm.io/gorm"
 )

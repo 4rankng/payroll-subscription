@@ -9,7 +9,6 @@ import (
 
 	"api-server/internal/domain"
 	infrastructureports "api-server/internal/domain/ports/infrastructure"
-	"api-server/internal/infra/observability"
 	"api-server/internal/pkg/clock"
 )
 
@@ -104,7 +103,7 @@ func filterTimesheetReplacementDeletes(ctx context.Context, timesheets []*domain
 // Note: This validator allows hoursWorked=0 because the bulk create flow uses zero hours
 // as a deletion signal. The actual deletion logic is handled in BulkCreateTimesheets.
 func (s *TimesheetValidationService) ValidateTimesheet(ctx context.Context, timesheet *domain.Timesheet) error {
-	logger := observability.GetLogger()
+	logger := domainLog
 	logger.Info("ValidateTimesheet: Starting validation",
 		"project_id", timesheet.ProjectID,
 		"employee_id", timesheet.EmployeeID,

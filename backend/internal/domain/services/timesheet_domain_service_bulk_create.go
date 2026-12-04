@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"api-server/internal/domain"
-	"api-server/internal/infra/observability"
 )
 
 // BulkCreateTimesheetEntry represents a single timesheet creation request for bulk operations
@@ -44,7 +43,7 @@ type BulkCreateFailure struct {
 
 // BulkCreateTimesheets handles bulk timesheet upsert (create or update) with complete business logic
 func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, requests []BulkCreateTimesheetEntry, createdBy uint, userRole string) (*BulkCreateTimesheetResult, error) {
-	logger := observability.GetLogger()
+	logger := domainLog
 	logger.Info("TimesheetDomainService: BulkCreateTimesheets started",
 		"total_requests", len(requests),
 		"created_by", createdBy,
@@ -300,7 +299,7 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 			dayType = *req.DayType
 		}
 
-		logger := observability.GetLogger()
+		logger := domainLog
 		logger.Info("TimesheetDomainService: Constructing paytype",
 			"index", i,
 			"project_id", req.ProjectID,
@@ -485,7 +484,7 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 			}
 
 			// Validate timesheet using domain service
-			logger := observability.GetLogger()
+			logger := domainLog
 			logger.Info("TimesheetDomainService: Validating timesheet",
 				"index", i,
 				"project_id", timesheet.ProjectID,

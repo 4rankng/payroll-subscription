@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"api-server/internal/domain"
-	"api-server/internal/infra/observability"
 )
 
 // PaytypeConstructionService handles business logic for constructing paytype paths
@@ -49,7 +48,7 @@ func (s *PaytypeConstructionService) ConstructPaytypeFromAssignment(assignment *
 // ConstructPaytype constructs the paytype path for a timesheet entry
 // Returns: position.dayType.hourType (all lowercase)
 func (s *PaytypeConstructionService) ConstructPaytype(ctx context.Context, projectID uint, employeeID uint, date time.Time, hourType string, dayType string) (string, error) {
-	logger := observability.GetLogger()
+	logger := domainLog
 	logger.Info("PaytypeConstruction: ConstructPaytype called",
 		"project_id", projectID,
 		"employee_id", employeeID,

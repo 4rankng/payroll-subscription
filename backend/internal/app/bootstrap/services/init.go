@@ -105,6 +105,9 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 	bulkTransferService := billing.NewBulkTransferService(repos.Timesheet, repos.Employee, logger)
 
 	// Step 4: Create domain services using infrastructure ports
+	// Domain services log through the domain Logger port; install the
+	// observability logger once here at the composition root.
+	domainServices.SetLogger(logger)
 	timesheetService := timesheet.NewTimesheetService(repos.Timesheet, repos.Employee, repos.Project, repos.ProjectEmployee, repos.Payrate, transactionManager, cachePort, eventBus)
 
 	// Create email service for notification adapter (needed before adapter creation)
