@@ -38,11 +38,9 @@ Reusable React components organized by feature domain. Contains shadcn/ui base p
 | `settings/` | Settings page components (see `settings/AGENTS.md`) |
 | `transaction/` | Transaction history, settlement, export dialogs |
 | `notifications/` | Notification provider, badge, sheet, push toggle |
-| `header/` | Desktop and mobile headers, command palette, quick actions |
 | `modals/` | Centralized modal components (ModalRouter, SecureModalProvider, etc.) |
 | `dialogs/` | Reusable dialog components (confirmation, password reset, etc.) |
 | `shared/` | Shared utility components (PageHeader, FilterBar, StatsCards, etc.) |
-| `dashboard/` | Admin dashboard widgets and charts |
 | `admin-dashboard/` | Dashboard hero cards, KPI cards, financial charts |
 | `partner-dashboard/` | Partner-specific dashboard components (employee list sheet, workforce overview card) |
 | `admin/` | Admin-specific fee schedule components and partner project header |
@@ -55,7 +53,6 @@ Reusable React components organized by feature domain. Contains shadcn/ui base p
 | `cron-health/` | Cron job monitoring cards and tables |
 | `system-health/` | System health monitoring (errors, latency, users) |
 | `users/` | User management table columns |
-| `premium/` | Premium dashboard hero, empty states, stat strip |
 
 ## For AI Agents
 

@@ -19,7 +19,6 @@ Custom React hooks organized into API hooks (TanStack Query), feature-specific h
 | `useDebounce.ts` | Generic debounce hook |
 | `useDebouncedInput.ts` | Debounced input value with controlled/uncontrolled modes |
 | `useModalNavigation.ts` | URL-based modal navigation and deep-linking |
-| `useSecureModal.ts` | Security-checked modal access hook |
 | `useDashboardNavigation.ts` | Dashboard navigation state and actions |
 | `usePushNotifications.ts` | Web Push notification subscription management (VAPID) |
 | `useNotificationToasts.ts` | Toast notifications from push events |
@@ -33,7 +32,6 @@ Custom React hooks organized into API hooks (TanStack Query), feature-specific h
 | `useProjectCodeGenerator.ts` | Auto-generate project codes |
 | `useProjectStatsConfig.ts` | Project statistics column configuration |
 | `useTimesheetStatsConfig.ts` | Timesheet statistics column configuration |
-| `useLoanCalculations.ts` | Loan amortization and interest calculations |
 | `useLoanValidation.ts` | Loan form validation logic |
 | `useSenderProfiles.ts` | Notification sender profile management |
 | `useDisbursementSettings.ts` | Disbursement fee configuration hook |
@@ -45,7 +43,6 @@ Custom React hooks organized into API hooks (TanStack Query), feature-specific h
 |-----------|---------|
 | `api/` | TanStack Query API hooks — all data fetching (see `api/AGENTS.md`) |
 | `admin/` | Admin-specific hooks |
-| `admin-dashboard/` | Admin dashboard data hooks |
 | `advance-payment/` | Advance payment hooks |
 | `approvals/` | Approval workflow hooks |
 | `business/` | Business logic hooks |

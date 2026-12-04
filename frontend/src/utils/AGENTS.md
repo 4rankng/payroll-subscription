@@ -39,7 +39,6 @@ Pure utility functions and helper modules for date formatting, number formatting
 | `timesheetEditRequests.ts` | Timesheet edit request helpers |
 | `advancePaymentHelpers.ts` | Advance payment calculation and display helpers |
 | `approvalHelpers.ts` | Approval workflow helpers |
-| `loanHelpers.ts` | Loan calculation helpers (amortization, interest) |
 | `badge-styles.ts` | Badge color/style mapping for status badges |
 | `avatarHelpers.ts` | Avatar URL and initials helpers |
 | `userHelpers.ts` | User display helpers (role labels, name formatting) |

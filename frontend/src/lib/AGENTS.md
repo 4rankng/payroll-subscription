@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Core infrastructure modules that power the application's data layer, navigation, and security. Contains the TanStack Query key registry (`queryKeys.ts`), cache invalidation service (`cache/`), IndexedDB persistence (`storage/`), authentication utilities (`auth.ts`), modal navigation (`modal-navigation.ts`), permissions, typography tokens, and validation helpers.
+Core infrastructure modules that power the application's data layer, navigation, and security. Contains the TanStack Query key registry (`queryKeys.ts`), cache invalidation service (`cache/`), IndexedDB persistence (`storage/`), authentication utilities (`auth.ts`), modal navigation (`modal-navigation.ts`), permissions, and validation helpers.
 
 ## Key Files
 
@@ -18,8 +18,6 @@ Core infrastructure modules that power the application's data layer, navigation,
 | `modal-navigation.ts` | URL-based modal navigation (open/close/deep-link) |
 | `modal-permissions.ts` | Modal access control by user role |
 | `modal-security.ts` | Modal security checks and audit logging |
-| `realtime.ts` | Real-time event handling (SSE/WebSocket connection) |
-| `typography.ts` | Typography token definitions for the design system |
 | `responsive-utils.ts` | Responsive breakpoint and layout utility functions |
 | `logger.ts` | Structured logging utility |
 | `console-filter.ts` | Console log filtering for production |
