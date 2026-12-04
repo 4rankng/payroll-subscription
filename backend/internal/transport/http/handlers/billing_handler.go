@@ -11,6 +11,7 @@ import (
 	"api-server/internal/app/services/billing"
 	"api-server/internal/constants"
 	"api-server/internal/pkg/clock"
+	"api-server/internal/transport/http/response"
 
 	"github.com/gin-gonic/gin"
 )
@@ -34,35 +35,35 @@ func NewBillingHandler(uploads *billing.TransferUploadService, reports *billing.
 func (h *BillingHandler) Upload(c *gin.Context) {
 	cycle, err := strconv.Atoi(c.PostForm("cycle"))
 	if err != nil || cycle < 1 || cycle > 4 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "cycle phải là số 1..4"})
+		response.BadRequest(c, "cycle phải là số 1..4")
 		return
 	}
 	workMonth := strings.TrimSpace(c.PostForm("work_month"))
 	if len(workMonth) != 7 || workMonth[4] != '-' {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "work_month phải có dạng YYYY-MM"})
+		response.BadRequest(c, "work_month phải có dạng YYYY-MM")
 		return
 	}
 	fileHeader, err := c.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "thiếu file kết quả chuyển khoản"})
+		response.BadRequest(c, "thiếu file kết quả chuyển khoản")
 		return
 	}
 	f, err := fileHeader.Open()
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("mở file thất bại: %v", err)})
+		response.BadRequest(c, fmt.Sprintf("mở file thất bại: %v", err))
 		return
 	}
 	defer f.Close()
 	data, err := io.ReadAll(f)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("đọc file thất bại: %v", err)})
+		response.BadRequest(c, fmt.Sprintf("đọc file thất bại: %v", err))
 		return
 	}
 
 	uploaderID := c.GetUint(constants.CtxUserID)
 	result, err := h.uploads.ProcessUpload(c.Request.Context(), cycle, workMonth, fileHeader.Filename, data, uploaderID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": result})
@@ -72,13 +73,13 @@ func (h *BillingHandler) Upload(c *gin.Context) {
 func (h *BillingHandler) ListUploads(c *gin.Context) {
 	workMonth := strings.TrimSpace(c.Query("work_month"))
 	if len(workMonth) != 7 || workMonth[4] != '-' {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "work_month phải có dạng YYYY-MM"})
+		response.BadRequest(c, "work_month phải có dạng YYYY-MM")
 		return
 	}
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "100"))
 	rows, err := h.uploads.ListUploads(c.Request.Context(), workMonth, limit)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{"items": rows}})
@@ -92,14 +93,14 @@ func (h *BillingHandler) ReconStatus(c *gin.Context) {
 	workMonth := now.Format("2006-01")
 	if v := c.Query("work_month"); v != "" {
 		if len(v) != 7 || v[4] != '-' {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "work_month phải có dạng YYYY-MM"})
+			response.BadRequest(c, "work_month phải có dạng YYYY-MM")
 			return
 		}
 		workMonth = v
 	}
 	states, err := h.uploads.ReconStatus(c.Request.Context(), workMonth)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{
@@ -114,17 +115,17 @@ func (h *BillingHandler) ReconStatus(c *gin.Context) {
 func (h *BillingHandler) KyPaidRecords(c *gin.Context) {
 	workMonth := strings.TrimSpace(c.Query("work_month"))
 	if len(workMonth) != 7 || workMonth[4] != '-' {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "work_month phải có dạng YYYY-MM"})
+		response.BadRequest(c, "work_month phải có dạng YYYY-MM")
 		return
 	}
 	rows, err := h.uploads.ListEmployeePayCycles(c.Request.Context(), workMonth)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	summary, err := h.uploads.MonthlySummary(c.Request.Context(), workMonth)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{"items": rows, "summary_by_cycle": summary}})
@@ -138,18 +139,18 @@ func (h *BillingHandler) GenerateReport(c *gin.Context) {
 		WorkMonth string `json:"work_month" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "work_month là bắt buộc (YYYY-MM)"})
+		response.BadRequest(c, "work_month là bắt buộc (YYYY-MM)")
 		return
 	}
 	workMonth := strings.TrimSpace(body.WorkMonth)
 	if len(workMonth) != 7 || workMonth[4] != '-' {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "work_month phải có dạng YYYY-MM"})
+		response.BadRequest(c, "work_month phải có dạng YYYY-MM")
 		return
 	}
 	generatedBy := c.GetUint(constants.CtxUserID)
 	report, lines, err := h.reports.GenerateMonthly(c.Request.Context(), workMonth, generatedBy)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	h.reports.NotifyReportReady(c.Request.Context(), workMonth)
@@ -160,16 +161,16 @@ func (h *BillingHandler) GenerateReport(c *gin.Context) {
 func (h *BillingHandler) GetReport(c *gin.Context) {
 	workMonth := strings.TrimSpace(c.Query("work_month"))
 	if len(workMonth) != 7 || workMonth[4] != '-' {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "work_month phải có dạng YYYY-MM"})
+		response.BadRequest(c, "work_month phải có dạng YYYY-MM")
 		return
 	}
 	report, lines, err := h.reports.GetReport(c.Request.Context(), workMonth)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	if report == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "chưa có báo cáo cho tháng này"})
+		response.NotFound(c, "chưa có báo cáo cho tháng này")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{"report": report, "lines": lines}})
@@ -183,7 +184,7 @@ func (h *BillingHandler) PaidSeries(c *gin.Context) {
 	if v := c.Query("from"); v != "" {
 		parsed, err := time.ParseInLocation("2006-01-02", v, time.Local)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "from phải có dạng YYYY-MM-DD"})
+			response.BadRequest(c, "from phải có dạng YYYY-MM-DD")
 			return
 		}
 		from = parsed
@@ -191,7 +192,7 @@ func (h *BillingHandler) PaidSeries(c *gin.Context) {
 	if v := c.Query("to"); v != "" {
 		parsed, err := time.ParseInLocation("2006-01-02", v, time.Local)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "to phải có dạng YYYY-MM-DD"})
+			response.BadRequest(c, "to phải có dạng YYYY-MM-DD")
 			return
 		}
 		to = parsed
@@ -200,7 +201,7 @@ func (h *BillingHandler) PaidSeries(c *gin.Context) {
 	if v := c.Query("project_id"); v != "" {
 		id, err := strconv.ParseUint(v, 10, 64)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "project_id không hợp lệ"})
+			response.BadRequest(c, "project_id không hợp lệ")
 			return
 		}
 		p := uint(id)
@@ -208,7 +209,7 @@ func (h *BillingHandler) PaidSeries(c *gin.Context) {
 	}
 	rows, err := h.reports.PaidSeries(c.Request.Context(), from, to, projectID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{"items": rows}})
@@ -222,14 +223,14 @@ func (h *BillingHandler) KySummary(c *gin.Context) {
 	if v := c.Query("months"); v != "" {
 		parsed, err := strconv.Atoi(v)
 		if err != nil || parsed < 1 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "months phải là số nguyên dương"})
+			response.BadRequest(c, "months phải là số nguyên dương")
 			return
 		}
 		months = parsed
 	}
 	summary, err := h.reports.DashboardKySummary(c.Request.Context(), months)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": summary})

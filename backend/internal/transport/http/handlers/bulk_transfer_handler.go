@@ -10,6 +10,7 @@ import (
 	"api-server/internal/app/services/billing"
 	"api-server/internal/app/services/infrastructure"
 	"api-server/internal/pkg/clock"
+	"api-server/internal/transport/http/response"
 
 	"github.com/gin-gonic/gin"
 )
@@ -41,18 +42,18 @@ type bulkTransferExportRequest struct {
 func (h *BulkTransferHandler) Export(c *gin.Context) {
 	var req bulkTransferExportRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Thiếu hoặc sai dữ liệu: from_date, to_date (YYYY-MM-DD)"})
+		response.BadRequest(c, "Thiếu hoặc sai dữ liệu: from_date, to_date (YYYY-MM-DD)")
 		return
 	}
 	loc := clock.DefaultLocation
 	from, err := time.ParseInLocation("2006-01-02", req.FromDate, loc)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "from_date phải có dạng YYYY-MM-DD"})
+		response.BadRequest(c, "from_date phải có dạng YYYY-MM-DD")
 		return
 	}
 	to, err := time.ParseInLocation("2006-01-02", req.ToDate, loc)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "to_date phải có dạng YYYY-MM-DD"})
+		response.BadRequest(c, "to_date phải có dạng YYYY-MM-DD")
 		return
 	}
 
@@ -63,7 +64,7 @@ func (h *BulkTransferHandler) Export(c *gin.Context) {
 		EmployeeIDs: req.EmployeeIDs,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 

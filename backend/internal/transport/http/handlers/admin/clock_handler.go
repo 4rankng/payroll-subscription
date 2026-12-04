@@ -33,7 +33,7 @@ func (h *ClockHandler) fake() *clock.FakeClock {
 // GET /api/v1/admin/clock
 func (h *ClockHandler) GetTime(c *gin.Context) {
 	if h.env == "production" {
-		c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+		response.NotFound(c, "not found")
 		return
 	}
 	clk := clock.Global()
@@ -56,7 +56,7 @@ type setTimeRequest struct {
 // POST /api/v1/admin/clock/set
 func (h *ClockHandler) SetTime(c *gin.Context) {
 	if h.env == "production" {
-		c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+		response.NotFound(c, "not found")
 		return
 	}
 
@@ -99,7 +99,7 @@ type advanceTimeRequest struct {
 // POST /api/v1/admin/clock/advance
 func (h *ClockHandler) AdvanceTime(c *gin.Context) {
 	if h.env == "production" {
-		c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+		response.NotFound(c, "not found")
 		return
 	}
 
@@ -139,7 +139,7 @@ func (h *ClockHandler) AdvanceTime(c *gin.Context) {
 // Unfreezes the FakeClock so it auto-advances from real time again.
 func (h *ClockHandler) ResetTime(c *gin.Context) {
 	if h.env == "production" {
-		c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+		response.NotFound(c, "not found")
 		return
 	}
 

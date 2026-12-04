@@ -40,7 +40,7 @@ func (h *DBExportHandler) StartExport(c *gin.Context) {
 
 	jobID, err := h.service.CreateJob(c.Request.Context(), userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create export job"})
+		response.InternalServerError(c, "failed to create export job")
 		return
 	}
 
@@ -60,13 +60,13 @@ func (h *DBExportHandler) StartExport(c *gin.Context) {
 func (h *DBExportHandler) GetExportStatus(c *gin.Context) {
 	jobID := c.Param("jobId")
 	if jobID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "job_id is required"})
+		response.BadRequest(c, "job_id is required")
 		return
 	}
 
 	job, err := h.service.GetJob(c.Request.Context(), jobID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "job not found"})
+		response.NotFound(c, "job not found")
 		return
 	}
 
@@ -79,7 +79,7 @@ func (h *DBExportHandler) GetExportStatus(c *gin.Context) {
 func (h *DBExportHandler) ListExportJobs(c *gin.Context) {
 	jobs, err := h.service.ListPendingJobs(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list jobs"})
+		response.InternalServerError(c, "failed to list jobs")
 		return
 	}
 
@@ -96,29 +96,29 @@ func (h *DBExportHandler) ListExportJobs(c *gin.Context) {
 func (h *DBExportHandler) DownloadExport(c *gin.Context) {
 	jobID := c.Param("jobId")
 	if jobID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "job_id is required"})
+		response.BadRequest(c, "job_id is required")
 		return
 	}
 
 	job, err := h.service.GetJob(c.Request.Context(), jobID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "job not found"})
+		response.NotFound(c, "job not found")
 		return
 	}
 
 	if job.Status != "completed" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "export not yet completed", "status": job.Status})
+		response.BadRequest(c, "export not yet completed")
 		return
 	}
 
 	filePath, err := h.service.GetFilePath(c.Request.Context(), jobID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "export file not found"})
+		response.NotFound(c, "export file not found")
 		return
 	}
 
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
-		c.JSON(http.StatusNotFound, gin.H{"error": "export file has been removed"})
+		response.NotFound(c, "export file has been removed")
 		return
 	}
 

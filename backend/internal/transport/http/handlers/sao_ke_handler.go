@@ -9,6 +9,7 @@ import (
 	"api-server/internal/app/services/billing"
 	"api-server/internal/app/services/infrastructure"
 	"api-server/internal/constants"
+	"api-server/internal/transport/http/response"
 
 	"github.com/gin-gonic/gin"
 )
@@ -33,12 +34,12 @@ func NewSaoKeHandler(saoke *billing.SaoKeService, audit *infrastructure.AuditSer
 func (h *SaoKeHandler) Export(c *gin.Context) {
 	workMonth, err := billing.ParseSaoKeWorkMonth(c.Query("work_month"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.BadRequest(c, err.Error())
 		return
 	}
 	data, workbook, filename, err := h.saoke.Export(c.Request.Context(), workMonth)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	// The filename is ASCII (sao_ke_tt_<MM-YYYY>.xlsx) so the plain
@@ -77,12 +78,12 @@ type saokeSummaryData struct {
 func (h *SaoKeHandler) Summary(c *gin.Context) {
 	workMonth, err := billing.ParseSaoKeWorkMonth(c.Query("work_month"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.BadRequest(c, err.Error())
 		return
 	}
 	data, err := h.saoke.Collect(c.Request.Context(), workMonth)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	groups := make([]saokeSummaryGroup, 0, len(data.Groups))
@@ -108,7 +109,7 @@ func (h *SaoKeHandler) Summary(c *gin.Context) {
 func (h *SaoKeHandler) GetRecipients(c *gin.Context) {
 	recipients, err := h.saoke.GetRecipients(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		response.HandleDomainError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": recipients})
@@ -125,14 +126,14 @@ type saoKeRecipientsRequest struct {
 func (h *SaoKeHandler) SaveRecipients(c *gin.Context) {
 	var req saoKeRecipientsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "danh sách người nhận không hợp lệ"})
+		response.BadRequest(c, "danh sách người nhận không hợp lệ")
 		return
 	}
 	if err := h.saoke.SaveRecipients(c.Request.Context(), &billing.SaoKeRecipients{
 		Recipients: req.Recipients,
 		CC:         req.CC,
 	}, c.GetUint(constants.CtxUserID)); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.BadRequest(c, err.Error())
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": billing.SaoKeRecipients{
@@ -154,16 +155,16 @@ type saoKeEmailRequest struct {
 func (h *SaoKeHandler) SendEmail(c *gin.Context) {
 	var req saoKeEmailRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "yêu cầu gửi sao kê không hợp lệ"})
+		response.BadRequest(c, "yêu cầu gửi sao kê không hợp lệ")
 		return
 	}
 	workMonth, err := billing.ParseSaoKeWorkMonth(req.WorkMonth)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.BadRequest(c, err.Error())
 		return
 	}
 	if _, err := h.saoke.SendEmail(c.Request.Context(), workMonth, req.Recipients, req.CC); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.BadRequest(c, err.Error())
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{

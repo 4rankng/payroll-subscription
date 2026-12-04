@@ -92,14 +92,14 @@ func (h *PaymentHistoryHandler) parseQuery(c *gin.Context) (billing.PaymentHisto
 	if q.Month == "" {
 		q.Month = clock.Now().Format("2006-01")
 	} else if len(q.Month) != 7 || q.Month[4] != '-' {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "month phải có dạng YYYY-MM"})
+		response.BadRequest(c, "month phải có dạng YYYY-MM")
 		return q, false
 	}
 
 	if v := strings.TrimSpace(c.Query("ky")); v != "" {
 		ky, err := strconv.Atoi(v)
 		if err != nil || ky < 1 || ky > 4 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "ky phải là số 1..4"})
+			response.BadRequest(c, "ky phải là số 1..4")
 			return q, false
 		}
 		q.Ky = ky
