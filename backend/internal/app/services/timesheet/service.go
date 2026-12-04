@@ -172,6 +172,18 @@ func (s *TimesheetService) GetPayrollSummary(ctx context.Context, fromDate, toDa
 	return s.calculationService.GetPayrollSummary(ctx, fromDate, toDate)
 }
 
+// invalidateTimesheetCaches drops the timesheet list and summary caches after a
+// mutation. Mechanism decision: this direct synchronous invalidation is kept
+// even though Timesheet* domain events also reach the cache-invalidation event
+// handler, because the handler invalidates asynchronously (in a goroutine), so
+// a read immediately following the mutation could still observe stale data.
+// Every site here publishes a Timesheet* event as well; the direct pair stays
+// as the freshness guarantee, the event remains for other subscribers.
+func (s *TimesheetService) invalidateTimesheetCaches(ctx context.Context) {
+	_ = s.cache.InvalidatePattern(ctx, "timesheets:list:*")
+	_ = s.cache.InvalidatePattern(ctx, "timesheets:summary:*")
+}
+
 // BulkApproveTimesheets orchestrates bulk operations
 func (s *TimesheetService) BulkApproveTimesheets(ctx context.Context, timesheetIDs []uint, approvedBy uint) (*domain.BulkOperationResult, error) {
 	result, err := s.bulkOperations.BulkApprove(ctx, timesheetIDs, approvedBy, "")
@@ -179,9 +191,7 @@ func (s *TimesheetService) BulkApproveTimesheets(ctx context.Context, timesheetI
 		return nil, err
 	}
 
-	// Invalidate timesheet caches synchronously so subsequent reads see fresh data
-	_ = s.cache.InvalidatePattern(ctx, "timesheets:list:*")
-	_ = s.cache.InvalidatePattern(ctx, "timesheets:summary:*")
+	s.invalidateTimesheetCaches(ctx)
 
 	// Publish bulk approved event for other subscribers
 	event := domain.NewTimesheetBulkApprovedEvent(ctx, len(timesheetIDs), nil, approvedBy)
@@ -414,9 +424,7 @@ func (s *TimesheetService) BulkReject(ctx context.Context, timesheetIDs []uint, 
 		return err
 	}
 
-	// Invalidate timesheet caches synchronously so subsequent reads see fresh data
-	_ = s.cache.InvalidatePattern(ctx, "timesheets:list:*")
-	_ = s.cache.InvalidatePattern(ctx, "timesheets:summary:*")
+	s.invalidateTimesheetCaches(ctx)
 
 	// Publish bulk rejected event after transaction
 	event := domain.NewTimesheetBulkRejectedEvent(ctx, len(timesheetIDs), nil, rejectedBy)
@@ -443,9 +451,7 @@ func (s *TimesheetService) BulkReset(ctx context.Context, timesheetIDs []uint, r
 		return err
 	}
 
-	// Invalidate timesheet caches synchronously so subsequent reads see fresh data
-	_ = s.cache.InvalidatePattern(ctx, "timesheets:list:*")
-	_ = s.cache.InvalidatePattern(ctx, "timesheets:summary:*")
+	s.invalidateTimesheetCaches(ctx)
 
 	// Publish bulk reset event after transaction
 	event := domain.NewTimesheetBulkResetEvent(ctx, len(timesheetIDs), nil, resetBy)
@@ -465,9 +471,7 @@ func (s *TimesheetService) ResetAllTimesheets(ctx context.Context, resetBy uint)
 		return 0, err
 	}
 
-	// Invalidate timesheet caches synchronously so subsequent reads see fresh data
-	_ = s.cache.InvalidatePattern(ctx, "timesheets:list:*")
-	_ = s.cache.InvalidatePattern(ctx, "timesheets:summary:*")
+	s.invalidateTimesheetCaches(ctx)
 
 	// Publish bulk reset event after the update
 	event := domain.NewTimesheetBulkResetEvent(ctx, int(reset), nil, resetBy)
