@@ -31,7 +31,6 @@ Container directory for all application source code. Entry points (`main.tsx`, `
 | `config/` | App configuration and route config (see `config/AGENTS.md`) |
 | `constants/` | App-wide constants (branding, email defaults, timesheet constants, modal registry) |
 | `contexts/` | React context providers (Auth, AppState, CommandPalette, UserPreferences, etc.) |
-| `schemas/` | Zod validation schemas for modals |
 | `layouts/` | Layout components (`AdminLayout`, `PartnerLayout`) |
 | `styles/` | Additional CSS (react-datepicker styles) |
 

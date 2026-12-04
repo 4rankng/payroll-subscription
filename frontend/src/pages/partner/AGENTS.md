@@ -23,7 +23,6 @@ Page-level route components for the Partner role. Partners have a scoped view: t
 | `DashboardPage/` | Partner dashboard |
 | `EmployeesPage/` | Partner-scoped employee list |
 | `ProjectsPage/` | Partner-scoped project list |
-| `TimesheetsPage/` | Partner-scoped timesheet view |
 
 ## For AI Agents
 

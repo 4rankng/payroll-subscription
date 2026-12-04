@@ -11,17 +11,9 @@ Shared TypeScript type definitions used across the application. Contains interfa
 
 | File | Description |
 |------|-------------|
-| `api.ts` | Core API response types — `ApiResult<T>`, pagination, error types |
 | `user.ts` | User, Role, Permission interfaces |
 | `timesheet.ts` | Timesheet, TimesheetEntry, timesheet status enums, filter types |
-| `payrates.ts` | Payrate configuration types (flexible and matrix modes) |
-| `financial.ts` | Transaction, Wallet, Ledger, Settlement types |
-| `partnerProject.ts` | Partner-scoped project view types |
-| `approval.ts` | Approval workflow types |
-| `filter.types.ts` | Generic filter parameter types for list endpoints |
-| `table.types.ts` | DataTable column definition types |
 | `modal-config.types.ts` | Modal registry configuration types |
-| `modal.types.ts` | Modal state and navigation types |
 | `sheetjs.d.ts` | SheetJS type declarations for Excel import/export |
 | `global.d.ts` | Global type declarations and augmentations |
 

@@ -25,7 +25,6 @@ Live components for the timesheet management feature: grouped tables by employee
 | `TimesheetListTable.tsx` | Simplified timesheet list view |
 | `TimesheetMobileList.tsx` | Mobile-optimized timesheet list |
 | `TimesheetMonthSelector.tsx` | Monthly period selector |
-| `TimesheetStatusBadge.tsx` | Status badge with color coding (pending/approved/paid/rejected) |
 | `UploadHistorySheet.tsx` | Upload history slide-over panel |
 
 ## Subdirectories

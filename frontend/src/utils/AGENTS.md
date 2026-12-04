@@ -13,11 +13,9 @@ Pure utility functions and helper modules for date formatting, number formatting
 |------|-------------|
 | `dateHelpers.ts` | Date formatting, parsing, and manipulation using date-fns |
 | `weekPeriodHelpers.ts` | Weekly period calculations (start/end of week, period ranges) |
-| `monthPeriodHelpers.ts` | Monthly period calculations |
 | `date-range.utils.ts` | Date range selection utilities |
 | `formatters.ts` | Number, currency, and percentage formatting |
 | `vietnamese.ts` | Vietnamese text processing (normalization, accent handling) |
-| `vietnameseHelpers.ts` | Vietnamese string comparison and search helpers |
 | `vietnameseNormalization.ts` | Vietnamese diacritics normalization for search |
 | `numericInput.ts` | Numeric input formatting and validation |
 | `validators.ts` | Form validation utility functions |
@@ -25,35 +23,21 @@ Pure utility functions and helper modules for date formatting, number formatting
 | `error-handler.ts` | Centralized error handling and user-friendly error messages |
 | `file-download.ts` | File download trigger utilities |
 | `file-upload.ts` | File upload validation and processing |
-| `file-naming.ts` | File naming convention helpers |
-| `fileGrouping.ts` | File grouping and categorization logic |
-| `xls-export.ts` | Excel export utility (SheetJS) |
 | `import-errors.ts` | Import error message formatting |
 | `projectHelpers.ts` | Project-related helper functions (status labels, type labels) |
-| `employeeHelpers.ts` | Employee-related helpers |
-| `partnerProjectHelpers.ts` | Partner-scoped project helpers |
 | `timesheetHelpers.ts` | Timesheet display helpers (status labels, duration formatting) |
 | `timesheetTransformers.ts` | Timesheet data transformation for tables and charts |
-| `timesheet.utils.ts` | Timesheet utility functions |
 | `timesheetBulkHelpers.tsx` | Bulk timesheet operation UI helper components |
-| `timesheetEditRequests.ts` | Timesheet edit request helpers |
 | `advancePaymentHelpers.ts` | Advance payment calculation and display helpers |
-| `approvalHelpers.ts` | Approval workflow helpers |
-| `badge-styles.ts` | Badge color/style mapping for status badges |
 | `avatarHelpers.ts` | Avatar URL and initials helpers |
 | `userHelpers.ts` | User display helpers (role labels, name formatting) |
 | `notification-helpers.ts` | Notification formatting helpers |
 | `notification-navigation.ts` | Notification click navigation routing |
 | `notification-styles.ts` | Notification type-to-style mapping |
 | `sorting.ts` | Generic sorting utilities with Vietnamese support |
-| `email.ts` | Email validation and formatting |
-| `cron-human.ts` | Cron expression to human-readable text (Vietnamese) |
-| `scheduleSummary.ts` | Schedule summary formatting |
 | `dom-safety.ts` | DOM safety utilities (XSS prevention, safe HTML) |
 | `environment.ts` | Environment detection utilities |
 | `vibration.ts` | Haptic feedback utility for mobile devices |
-| `payrateHelpers.ts` | Payrate calculation helpers |
-| `payrate-test.ts` | Payrate test data and fixtures |
 
 ## Subdirectories
 
@@ -61,8 +45,6 @@ Pure utility functions and helper modules for date formatting, number formatting
 |-----------|---------|
 | `employeePortal/` | Employee portal-specific utility functions |
 | `employees/` | Employee domain utility functions |
-| `excel/` | Excel import/export processing utilities |
-| `pdf/` | PDF generation utilities |
 | `timesheet/` | Timesheet-specific utility functions |
 
 ## For AI Agents

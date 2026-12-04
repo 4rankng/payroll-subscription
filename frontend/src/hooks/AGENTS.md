@@ -12,30 +12,17 @@ Custom React hooks organized into API hooks (TanStack Query), feature-specific h
 | File | Description |
 |------|-------------|
 | `use-infinite-scroll.tsx` | Infinite scroll container hook for virtualized lists |
-| `use-media-query.tsx` | CSS media query matching hook |
-| `use-mobile.tsx` | Mobile device detection hook |
-| `useIsMobile.ts` | Simplified mobile detection (used in most components) |
 | `useBreakpoint.ts` | Responsive breakpoint detection |
 | `useDebounce.ts` | Generic debounce hook |
 | `useDebouncedInput.ts` | Debounced input value with controlled/uncontrolled modes |
 | `useModalNavigation.ts` | URL-based modal navigation and deep-linking |
-| `useDashboardNavigation.ts` | Dashboard navigation state and actions |
 | `usePushNotifications.ts` | Web Push notification subscription management (VAPID) |
 | `useNotificationToasts.ts` | Toast notifications from push events |
 | `useNotificationPageLoad.ts` | Notification fetching on page load |
-| `usePageShortcuts.ts` | Keyboard shortcut registration for page actions |
 | `useTabDeepLink.ts` | URL-based tab state synchronization |
 | `useCountUp.ts` | Animated number counter hook |
-| `useAutoResizeTextarea.ts` | Auto-resizing textarea hook |
-| `useBellAnimation.ts` | Notification bell animation trigger |
 | `useCanEditProject.ts` | Project edit permission check |
-| `useProjectCodeGenerator.ts` | Auto-generate project codes |
-| `useProjectStatsConfig.ts` | Project statistics column configuration |
 | `useTimesheetStatsConfig.ts` | Timesheet statistics column configuration |
-| `useLoanValidation.ts` | Loan form validation logic |
-| `useSenderProfiles.ts` | Notification sender profile management |
-| `useDisbursementSettings.ts` | Disbursement fee configuration hook |
-| `useInfiniteScroll.ts` | Infinite scroll pagination hook |
 
 ## Subdirectories
 
@@ -43,20 +30,15 @@ Custom React hooks organized into API hooks (TanStack Query), feature-specific h
 |-----------|---------|
 | `api/` | TanStack Query API hooks — all data fetching (see `api/AGENTS.md`) |
 | `admin/` | Admin-specific hooks |
-| `advance-payment/` | Advance payment hooks |
-| `approvals/` | Approval workflow hooks |
 | `business/` | Business logic hooks |
 | `employees/` | Employee domain hooks |
-| `ledger/` | Ledger entry hooks |
 | `partner/` | Partner role hooks |
 | `partner-dashboard/` | Partner dashboard data hooks |
 | `partner-employees/` | Partner employee hooks |
-| `partner-timesheet/` | Partner timesheet hooks |
 | `projects/` | Project domain hooks |
 | `settings/` | Settings hooks |
 | `shared/` | Shared cross-domain hooks |
 | `timesheet/` | Timesheet domain hooks |
-| `transactions/` | Transaction domain hooks |
 | `users/` | User management hooks |
 
 ## For AI Agents

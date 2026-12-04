@@ -27,16 +27,11 @@ Reusable React components organized by feature domain. Contains shadcn/ui base p
 | `ui/` | shadcn/ui base components and custom UI primitives (see `ui/AGENTS.md`) |
 | `timesheet/` | Timesheet feature components (see `timesheet/AGENTS.md`) |
 | `payrates/` | Payrate editor — flexible + matrix editors (see `payrates/AGENTS.md`) |
-| `advance-payment/` | Advance payment / FlexPay components (see `advance-payment/AGENTS.md`) |
 | `payroll/` | Payroll processing components (see `payroll/AGENTS.md`) |
 | `employees/` | Employee management (see `employees/AGENTS.md`) |
 | `projects/` | Project management (see `projects/AGENTS.md`) |
 | `sheets/` | Sheet/slide-over panels for CRUD forms (see `sheets/AGENTS.md`) |
-| `wallet/` | Wallet balance display (see `wallet/AGENTS.md`) |
-| `ledger/` | Double-entry ledger components (see `ledger/AGENTS.md`) |
-| `disbursement/` | Disbursement and wallet transactions (see `disbursement/AGENTS.md`) |
 | `settings/` | Settings page components (see `settings/AGENTS.md`) |
-| `transaction/` | Transaction history, settlement, export dialogs |
 | `notifications/` | Notification provider, badge, sheet, push toggle |
 | `modals/` | Centralized modal components (ModalRouter, SecureModalProvider, etc.) |
 | `dialogs/` | Reusable dialog components (confirmation, password reset, etc.) |
@@ -46,12 +41,6 @@ Reusable React components organized by feature domain. Contains shadcn/ui base p
 | `admin/` | Admin-specific fee schedule components and partner project header |
 | `partner/` | Partner-specific components |
 | `project-employees/` | Add employees to project, check-in toggle, payment schedule |
-| `approvals/` | Approval flow components |
-| `loans/` | Loan management components |
-| `lenders/` | Lender management components |
-| `attendance/` | Attendance tracking service |
-| `cron-health/` | Cron job monitoring cards and tables |
-| `system-health/` | System health monitoring (errors, latency, users) |
 | `users/` | User management table columns |
 
 ## For AI Agents

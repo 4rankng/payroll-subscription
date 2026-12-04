@@ -13,7 +13,6 @@ Components for payroll processing including payment history tables, filters, and
 |------|-------------|
 | `PaymentHistoryTable.tsx` | Table displaying payroll payment history |
 | `PaymentHistoryFilters.tsx` | Filter bar for payment history (date range, status, employee) |
-| `PaymentHistorySheet.tsx` | Detail slide-over for individual payment records |
 
 ## Subdirectories
 

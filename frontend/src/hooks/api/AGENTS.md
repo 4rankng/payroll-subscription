@@ -16,32 +16,16 @@ All data-fetching hooks using TanStack Query (React Query v5). Each hook wraps `
 | `useProjects.ts` | Project CRUD, assignment, statistics hooks |
 | `useProjectEmployees.ts` | Project-employee assignment hooks |
 | `usePayRates.ts` | Payrate CRUD and configuration hooks |
-| `useAdvancePayments.ts` | Advance payment request, approval, transfer hooks |
-| `useLoans.ts` | Loan CRUD, repayment, disbursement hooks |
-| `usePayrolls.ts` | Payroll processing hooks |
 | `useAuth.ts` | Authentication (login, logout, token refresh) hooks |
 | `useUsers.ts` | User management CRUD hooks |
 | `useDashboard.ts` | Dashboard statistics and widget data hooks |
-| `useLedger.ts` | Ledger entry query and reversal hooks |
-| `useAudit.ts` | Audit log query hooks |
 | `useAuditLogs.ts` | Audit log list hooks |
-| `useAssets.ts` | Asset management hooks |
 | `useBanks.ts` | Bank list query hooks |
-| `useBankMutations.ts` | Bank CRUD mutation hooks |
 | `useNotifications.tsx` | Notification list and push subscription hooks |
 | `useProfile.ts` | User profile query and update hooks |
 | `useSettings.ts` | Settings query and update hooks |
 | `useEmails.ts` | Email sending and history hooks |
-| `useCronHealth.ts` | Cron health status hooks |
-| `useSystemHealth.ts` | System health monitoring hooks |
-| `useAttendance.ts` | Attendance query hooks |
-| `useAdminAttendance.ts` | Admin attendance management hooks |
-| `useManualDisbursement.ts` | Manual disbursement creation hooks |
 | `useEmployeePortal.ts` | Employee portal data hooks |
-| `useAdvancePaymentFeeSchedules.ts` | Advance payment fee schedule hooks |
-| `useAdvancePaymentReconciliation.ts` | Advance payment reconciliation hooks |
-| `useDisbursementFeeSchedules.ts` | Disbursement fee schedule hooks |
-| `useTimesheetEditRequests.ts` | Timesheet edit request hooks |
 
 ## For AI Agents
 

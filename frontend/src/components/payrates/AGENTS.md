@@ -17,15 +17,6 @@ Payrate configuration components supporting two editing modes: **flexible payrat
 | `FlexiblePayrateEditor.tsx` | Flexible project payrate editor with dynamic positions and hour types |
 | `PayrateMatrixEditor.tsx` | Matrix editor for position x hour-type rate grid |
 | `PayrateRateGrid.tsx` | Rate grid table component for the matrix editor |
-| `PayrateJsonEditor.tsx` | Raw JSON editor for advanced payrate configuration |
-| `CurrencyInput.tsx` | Currency-formatted input component for rate values |
-| `DatePicker.tsx` | Date picker for effective date selection |
-| `CategoryNameModal.tsx` | Modal for editing hour type category names |
-| `RateTypeSelector.tsx` | Rate type selection (hourly, daily, monthly) |
-| `PositionInput.tsx` | Position name input with auto-suggest |
-| `PositionRateForm.tsx` | Form for adding/editing a position with its rates |
-| `QuickTemplateSelector.tsx` | Quick template picker for common payrate configurations |
-| `usePayrateValidation.ts` | Validation logic for payrate form data |
 | `usePayrateEditor.ts` | Hook managing payrate editor state and operations |
 | `useHourTypeManager.ts` | Hook for managing hour type categories |
 | `usePositionManager.ts` | Hook for managing positions |
@@ -35,8 +26,6 @@ Payrate configuration components supporting two editing modes: **flexible payrat
 | Directory | Purpose |
 |-----------|---------|
 | `components/` | Shared payrate sub-components |
-| `components/matrix-editor/` | Matrix editor specific components |
-| `components/rate-matrix/` | Rate matrix grid components |
 | `hooks/` | Payrate-specific hooks (editor, position, hour type) |
 | `utils/` | Payrate utility functions |
 
@@ -45,9 +34,7 @@ Payrate configuration components supporting two editing modes: **flexible payrat
 | File | Description |
 |------|-------------|
 | `rateOperations.ts` | Rate CRUD operations for the editor |
-| `statusHelpers.ts` | Payrate status badge and label helpers |
 | `suggestions.ts` | Auto-suggest data for position names and hour types |
-| `templateGenerator.ts` | Quick template generation for common payrate configs |
 
 ## For AI Agents
 

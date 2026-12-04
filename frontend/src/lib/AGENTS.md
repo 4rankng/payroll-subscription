@@ -18,10 +18,8 @@ Core infrastructure modules that power the application's data layer, navigation,
 | `modal-navigation.ts` | URL-based modal navigation (open/close/deep-link) |
 | `modal-permissions.ts` | Modal access control by user role |
 | `modal-security.ts` | Modal security checks and audit logging |
-| `responsive-utils.ts` | Responsive breakpoint and layout utility functions |
 | `logger.ts` | Structured logging utility |
 | `console-filter.ts` | Console log filtering for production |
-| `favicon.ts` | Dynamic favicon generation based on notification state |
 | `xlsx-loader.ts` | Lazy-loaded xlsx library loader |
 | `utils.ts` | shadcn/ui `cn()` utility (clsx + tailwind-merge) |
 

@@ -11,17 +11,9 @@ Axios-based API service modules that communicate with the backend REST API. Each
 
 | File | Description |
 |------|-------------|
-| `api.types.ts` | Base API response types (pagination, APIResult wrapper) |
-| `filter.types.ts` | Filter parameter types for list queries |
 | `modal-config.types.ts` | Modal configuration type definitions |
-| `modal.types.ts` | Modal state type definitions |
-| `table.types.ts` | Table column and data types |
 | `user.ts` | User-related type definitions |
 | `timesheet.ts` | Timesheet type definitions (status enums, filter types) |
-| `payrates.ts` | Payrate type definitions |
-| `financial.ts` | Financial type definitions |
-| `partnerProject.ts` | Partner project type definitions |
-| `approval.ts` | Approval type definitions |
 | `global.d.ts` | Global type declarations |
 
 ## Subdirectories
@@ -29,7 +21,6 @@ Axios-based API service modules that communicate with the backend REST API. Each
 | Directory | Purpose |
 |-----------|---------|
 | `api/` | Axios client and per-domain service modules |
-| `attendance/` | Attendance tracking service |
 
 ## For AI Agents
 

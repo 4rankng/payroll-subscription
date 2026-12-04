@@ -21,7 +21,6 @@ Page-level route components for the Employee role (flexible pay employees). Empl
 |-----------|---------|
 | `EmployeeRouter/` | Employee type router |
 | `EmployeePage/` | Standard employee view |
-| `FlexiblePayEmployeePage/` | Flexible pay employee interactive page |
 
 ## For AI Agents
 

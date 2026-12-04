@@ -23,7 +23,6 @@ Page-level route components for the Admin role. Admins have full access to all f
 | `ProjectsPage/` | Project list, create, detail with assignments |
 | `TimesheetPage/` | Timesheet entry, approval, export, import |
 | `PayrateEditPage/` | Payrate editor (flexible and matrix modes) |
-| `ManualDisbursementPage/` | Shared manual disbursement form/dialog components used by wallet flows |
 | `UsersPage/` | User management with role assignments |
 | `AuditLogPage/` | Audit log viewer with filtering |
 | `SettingsPage/` | Application settings configuration |
@@ -34,7 +33,6 @@ Page-level route components for the Admin role. Admins have full access to all f
 | File | Description |
 |------|-------------|
 | `index.tsx` | Dashboard page with widget grid |
-| `DashboardMasonryCard.tsx` | Dashboard card wrapper |
 | `constants.ts` | Dashboard layout constants |
 
 ### EmployeesPage/
@@ -71,12 +69,6 @@ Page-level route components for the Admin role. Admins have full access to all f
 
 | File | Description |
 |------|-------------|
-| `ConfirmManualDisbursementDialog.tsx` | Confirmation dialog |
-| `ManualDisbursementForm.tsx` | Disbursement form component |
-| `RecentTransfers.tsx` | Recent transfer list |
-| `ReconciliationDownloadDialog.tsx` | Reconciliation download dialog |
-| `TransactionStatusPanel.tsx` | Transaction status display |
-| `helpers.ts` | Disbursement helper functions |
 
 ### UsersPage/
 

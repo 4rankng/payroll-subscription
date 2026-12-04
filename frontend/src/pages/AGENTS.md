@@ -11,7 +11,6 @@ Top-level route components organized by user role. Each page is a composition la
 
 | File | Description |
 |------|-------------|
-| `Index.tsx` | Root redirect page |
 | `Login.tsx` | Login page with authentication form and session handling |
 | `NotFound.tsx` | 404 page with navigation back to dashboard |
 
