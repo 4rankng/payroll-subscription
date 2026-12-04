@@ -2,7 +2,6 @@ package persistence
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -52,10 +51,7 @@ func (r *AssetRepository) GetByID(ctx context.Context, id uint) (*domain.Asset, 
 	if err := r.DB.WithContext(ctx).
 		Preload("Uploader").
 		First(&asset, id).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("asset not found")
-		}
-		return nil, domain.NewInternalError("failed to get asset by ID", err)
+		return nil, common.GetWithError(err, "asset not found", "failed to get asset by ID")
 	}
 
 	return &asset, nil
@@ -66,10 +62,7 @@ func (r *AssetRepository) GetByChecksum(ctx context.Context, checksum string, up
 	if err := r.DB.WithContext(ctx).
 		Where("checksum = ? AND upload_type = ?", checksum, uploadType).
 		First(&asset).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("asset with checksum not found")
-		}
-		return nil, domain.NewInternalError("failed to get asset by checksum", err)
+		return nil, common.GetWithError(err, "asset with checksum not found", "failed to get asset by checksum")
 	}
 
 	return &asset, nil

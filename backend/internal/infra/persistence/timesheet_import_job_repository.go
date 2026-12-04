@@ -2,10 +2,10 @@ package persistence
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"api-server/internal/domain"
+	"api-server/internal/infra/persistence/common"
 	"api-server/internal/pkg/clock"
 
 	"gorm.io/gorm"
@@ -46,10 +46,7 @@ func (r *TimesheetImportJobRepository) ReleaseTerminalScope(ctx context.Context,
 func (r *TimesheetImportJobRepository) GetByAssetID(ctx context.Context, assetID uint) (*domain.TimesheetImportJob, error) {
 	var job domain.TimesheetImportJob
 	if err := r.db(ctx).First(&job, "asset_id = ?", assetID).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("timesheet import job not found")
-		}
-		return nil, domain.NewInternalError("failed to get timesheet import job", err)
+		return nil, common.GetWithError(err, "timesheet import job not found", "failed to get timesheet import job")
 	}
 	return &job, nil
 }
@@ -60,10 +57,7 @@ func (r *TimesheetImportJobRepository) GetByIdempotencyKey(ctx context.Context, 
 		Where("uploaded_by = ? AND idempotency_key = ?", uploadedBy, key).
 		First(&job).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("timesheet import job not found")
-		}
-		return nil, domain.NewInternalError("failed to get timesheet import job by idempotency key", err)
+		return nil, common.GetWithError(err, "timesheet import job not found", "failed to get timesheet import job by idempotency key")
 	}
 	return &job, nil
 }
@@ -104,7 +98,7 @@ func (r *TimesheetImportJobRepository) LockProcessingAttempt(ctx context.Context
 		Where("asset_id = ? AND status = ? AND attempt = ?",
 			assetID, domain.TimesheetImportStatusProcessing, attempt).
 		First(&job).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if common.IsRecordNotFound(err) {
 		return domain.NewConflictError("timesheet import attempt is no longer active")
 	}
 	if err != nil {

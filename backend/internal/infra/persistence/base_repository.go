@@ -2,7 +2,6 @@ package persistence
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"api-server/internal/domain"
@@ -97,7 +96,7 @@ func (r *BaseRepository) SafeGetByID(ctx context.Context, dest any, id uint, pre
 
 		err := query.First(dest, id).Error
 		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
+			if common.IsRecordNotFound(err) {
 				return domain.NewNotFoundError("record not found")
 			}
 			return r.dbHelper.WrapDatabaseError(err)

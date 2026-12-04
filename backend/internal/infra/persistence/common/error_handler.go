@@ -25,6 +25,26 @@ func NewRepoErrorHandler() *RepoErrorHandler {
 	}
 }
 
+// IsRecordNotFound reports whether err wraps gorm.ErrRecordNotFound.
+func IsRecordNotFound(err error) bool {
+	return errors.Is(err, gorm.ErrRecordNotFound)
+}
+
+// GetWithError maps a point-lookup error (First/Take) with the caller's exact
+// semantics: not-found becomes a domain NotFoundError carrying the caller's
+// user-visible message; any other failure becomes a domain InternalError
+// wrapped with the caller's operation message (hidden from clients by the
+// API error sanitizer).
+func GetWithError(err error, notFoundMessage, internalMessage string) error {
+	if err == nil {
+		return nil
+	}
+	if IsRecordNotFound(err) {
+		return domain.NewNotFoundError(notFoundMessage)
+	}
+	return domain.NewInternalError(internalMessage, err)
+}
+
 // HandleGetError handles errors from Get/Find operations.
 // Returns a proper domain.NotFoundError for GORM's ErrRecordNotFound.
 // Wraps other errors with context about the operation.

@@ -2,7 +2,6 @@ package persistence
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -141,7 +140,7 @@ func (r *SettingsRepository) getByID(ctx context.Context, id uint, forUpdate boo
 	err := query.First(&settings, id).Error
 
 	if err != nil {
-		if err == gorm.ErrRecordNotFound {
+		if common.IsRecordNotFound(err) {
 			return nil, domain.NewNotFoundError("setting not found")
 		}
 		return nil, err
@@ -167,7 +166,7 @@ func (r *SettingsRepository) getByKey(ctx context.Context, key string, forUpdate
 	err := query.Where("`key` = ?", key).First(&settings).Error
 
 	if err != nil {
-		if err == gorm.ErrRecordNotFound {
+		if common.IsRecordNotFound(err) {
 			return nil, domain.NewNotFoundError("setting not found")
 		}
 		return nil, err
@@ -253,7 +252,7 @@ func (r *SettingsRepository) compareAndSwapSealed(
 
 	var stored domain.Settings
 	if err := db.Where("`key` = ?", key).First(&stored).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if common.IsRecordNotFound(err) {
 			return false, nil
 		}
 		return false, err
@@ -339,7 +338,7 @@ func (r *SettingsRepository) EncryptProtectedValues(ctx context.Context) ([]stri
 		// cannot tell a sealed row from a legacy plaintext one.
 		var stored domain.Settings
 		if err := db.Where("`key` = ?", key).First(&stored).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
+			if common.IsRecordNotFound(err) {
 				continue
 			}
 			return converted, err

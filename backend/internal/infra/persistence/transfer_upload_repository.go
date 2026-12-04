@@ -2,12 +2,10 @@ package persistence
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"api-server/internal/domain"
-
-	"gorm.io/gorm"
+	"api-server/internal/infra/persistence/common"
 )
 
 // TransferUploadRepository persists transfer_uploads rows (FR-2).
@@ -28,7 +26,7 @@ func (r *TransferUploadRepository) GetByFileHash(ctx context.Context, fileHash s
 	var row domain.TransferUpload
 	err := r.dbForContext(ctx).Where("file_hash = ?", fileHash).First(&row).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if common.IsRecordNotFound(err) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("transfer_uploads: get by file_hash: %w", err)
@@ -41,7 +39,7 @@ func (r *TransferUploadRepository) GetByID(ctx context.Context, id uint64) (*dom
 	var row domain.TransferUpload
 	err := r.dbForContext(ctx).Where("id = ?", id).First(&row).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if common.IsRecordNotFound(err) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("transfer_uploads: get by id: %w", err)

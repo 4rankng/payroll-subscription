@@ -71,10 +71,7 @@ func (r *UserRepository) Create(ctx context.Context, user *domain.User) error {
 func (r *UserRepository) GetByID(ctx context.Context, id uint) (*domain.User, error) {
 	var user domain.User
 	if err := r.DB.WithContext(ctx).First(&user, id).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("user not found")
-		}
-		return nil, domain.NewInternalError("failed to get user by ID", err)
+		return nil, common.GetWithError(err, "user not found", "failed to get user by ID")
 	}
 
 	return &user, nil
@@ -109,10 +106,7 @@ func (r *UserRepository) GetByIDs(ctx context.Context, ids []uint) (map[uint]*do
 func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*domain.User, error) {
 	var user domain.User
 	if err := r.DB.WithContext(ctx).Where("email = ?", email).First(&user).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("user not found")
-		}
-		return nil, domain.NewInternalError("failed to get user by email", err)
+		return nil, common.GetWithError(err, "user not found", "failed to get user by email")
 	}
 
 	return &user, nil
@@ -121,10 +115,7 @@ func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*domain.
 func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*domain.User, error) {
 	var user domain.User
 	if err := r.DB.WithContext(ctx).Where("username = ?", username).First(&user).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("user not found")
-		}
-		return nil, domain.NewInternalError("failed to get user by username", err)
+		return nil, common.GetWithError(err, "user not found", "failed to get user by username")
 	}
 
 	return &user, nil
@@ -133,10 +124,7 @@ func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*d
 func (r *UserRepository) GetByUsernameIncludingDeleted(ctx context.Context, username string) (*domain.User, error) {
 	var user domain.User
 	if err := r.DB.WithContext(ctx).Unscoped().Where("username = ?", username).First(&user).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("user not found")
-		}
-		return nil, domain.NewInternalError("failed to get user by username", err)
+		return nil, common.GetWithError(err, "user not found", "failed to get user by username")
 	}
 
 	return &user, nil
@@ -440,10 +428,7 @@ func (r *UserRepository) ExistsByUsername(ctx context.Context, username string) 
 func (r *UserRepository) GetByCCCD(ctx context.Context, cccd string) (*domain.User, error) {
 	var user domain.User
 	if err := r.DB.WithContext(ctx).Where("cccd = ?", cccd).First(&user).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("user not found")
-		}
-		return nil, domain.NewInternalError("failed to get user by CCCD", err)
+		return nil, common.GetWithError(err, "user not found", "failed to get user by CCCD")
 	}
 	return &user, nil
 }
@@ -451,10 +436,7 @@ func (r *UserRepository) GetByCCCD(ctx context.Context, cccd string) (*domain.Us
 func (r *UserRepository) GetByMobile(ctx context.Context, mobile string) (*domain.User, error) {
 	var user domain.User
 	if err := r.DB.WithContext(ctx).Where("mobile = ?", mobile).First(&user).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.NewNotFoundError("user not found")
-		}
-		return nil, domain.NewInternalError("failed to get user by mobile", err)
+		return nil, common.GetWithError(err, "user not found", "failed to get user by mobile")
 	}
 	return &user, nil
 }

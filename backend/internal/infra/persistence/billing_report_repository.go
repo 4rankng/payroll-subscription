@@ -2,10 +2,10 @@ package persistence
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"api-server/internal/domain"
+	"api-server/internal/infra/persistence/common"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -69,7 +69,7 @@ func (r *BillingReportRepository) GetByWorkMonth(ctx context.Context, workMonth 
 	var row domain.BillingReport
 	err := r.dbForContext(ctx).Where("work_month = ?", workMonth).First(&row).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if common.IsRecordNotFound(err) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("billing_reports: get by work_month: %w", err)
