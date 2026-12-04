@@ -3,148 +3,28 @@ import { useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, FileUp, FileSpreadsheet, Plus, X } from "lucide-react";
 import { Clock, DotsVertical, Download01, BankNote01 } from "@untitledui/icons";
-import { ChuyenLoDialog } from "@/components/timesheet/ChuyenLoDialog";
-import { NhapKQDialog } from "@/components/timesheet/NhapKQDialog";
 import { canUploadTransferResult } from "@/utils/transfer-upload-permission";
 import { TimesheetMonthSelector } from "@/components/timesheet/TimesheetMonthSelector";
 import { TimesheetFilters } from "@/components/timesheet/TimesheetFilters";
+import { TimesheetStatsRow } from "@/components/timesheet/TimesheetStatsRow";
 import { TimesheetListTable } from "@/components/timesheet/TimesheetListTable";
-import { TimesheetMobileList } from "@/components/timesheet/TimesheetMobileList";
 import { TimesheetEmptyState } from "@/components/timesheet/TimesheetEmptyState";
 import { TimesheetProvider } from "@/components/timesheet/TimesheetContext";
-import { useIsMobile } from '@/hooks/useBreakpoint';
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Textarea } from "@/components/ui/textarea";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useTimesheetManagement } from "@/hooks/timesheet/useTimesheetManagement";
 import { useTimesheetModals, useModalNavigation } from "@/hooks/useModalNavigation";
 import { MODAL_IDS } from "@/constants/modalRegistry";
 import { useTimesheetStatsConfig } from "@/hooks/useTimesheetStatsConfig";
 import { useApproveAllTimesheets, useResetAllTimesheets, useTimesheetSummary } from "@/hooks/api/useTimesheets";
-import { BCCUploadModal } from "@/components/timesheet/BCCUploadModal";
-import { UploadHistorySheet } from "@/components/timesheet/UploadHistorySheet";
-import { RejectUnpaidTimesheetsDialog } from "@/components/timesheet/RejectUnpaidTimesheetsDialog";
 import { TransferUploadPanel } from "@/components/billing/TransferUploadPanel";
 import { billingKeys, useBankTransferExport } from "@/hooks/api/useBilling";
 import { useAuth } from "@/contexts";
-import { cn } from "@/lib/utils";
 import { hasCapability } from "@/lib/rbac";
-import { formatFullCurrency } from "@/utils/formatters";
-import { formatTimesheetHours } from "@/components/timesheet/utils/timesheetGrouping";
 import { parseTimesheetStatusFilter } from "@/utils/timesheetFilterHelpers";
 import type { Timesheet } from "@/types/api/timesheet.types";
-
-/* ------------------------------------------------------------------ */
-/*  TimesheetStatsRow — inline KPI strip inside the filter card        */
-/*  (left-aligned, divide-x, clickable pending/approved)              */
-/* ------------------------------------------------------------------ */
-
-interface TimesheetStatsRowProps {
-  isLoading: boolean;
-  totalHours: number;
-  totalPay: number;
-  pendingCount: number;
-  approvedCount: number;
-  statusFilter: string;
-  onToggleStatus: (status: string) => void;
-}
-
-function TimesheetStatsRow({
-  isLoading,
-  totalHours,
-  totalPay,
-  pendingCount,
-  approvedCount,
-  statusFilter,
-  onToggleStatus,
-}: TimesheetStatsRowProps) {
-  if (isLoading) {
-    return (
-      <div className="flex items-center gap-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-1.5">
-            <div className="h-2.5 w-12 bg-muted rounded animate-pulse" />
-            <div className="h-3.5 w-10 bg-muted rounded animate-pulse" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  const cells = [
-    {
-      key: "total_hours",
-      label: "Tổng giờ",
-      value: `${formatTimesheetHours(totalHours)} giờ`,
-      active: false,
-      onClick: undefined as (() => void) | undefined,
-      dot: "",
-    },
-    {
-      key: "total_pay",
-      label: "Tổng chi trả",
-      value: formatFullCurrency(totalPay),
-      active: false,
-      onClick: undefined,
-      dot: "",
-    },
-    {
-      key: "pending_approval",
-      label: "Chờ duyệt",
-      value: pendingCount.toLocaleString("vi-VN"),
-      active: statusFilter === "pending_approval",
-      onClick: pendingCount > 0
-        ? () => onToggleStatus(statusFilter === "pending_approval" ? "all" : "pending_approval")
-        : undefined,
-      dot: pendingCount > 0 ? "bg-amber-400" : "bg-muted-foreground/40",
-    },
-    {
-      key: "approved",
-      label: "Đã duyệt",
-      value: approvedCount.toLocaleString("vi-VN"),
-      active: statusFilter === "approved",
-      onClick: approvedCount > 0
-        ? () => onToggleStatus(statusFilter === "approved" ? "all" : "approved")
-        : undefined,
-      dot: approvedCount > 0 ? "bg-green-500" : "bg-muted-foreground/40",
-    },
-  ];
-
-  return (
-    <div className="flex flex-wrap items-center gap-y-1 text-xs leading-[1.45] tabular-nums divide-y divide-border/60 max-sm:w-full sm:divide-y-0 sm:divide-x">
-      {cells.map(({ key, label, value, active, onClick, dot }) => {
-        const content = (
-          <>
-            {dot && <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dot)} aria-hidden="true" />}
-            <span className="text-muted-foreground">{label}</span>
-            <span className={cn("font-semibold", active ? "text-primary" : "text-foreground")}>{value}</span>
-          </>
-        );
-        const className = cn(
-          "flex min-w-0 items-center gap-1.5 whitespace-nowrap px-2.5 first:pl-0 last:pr-0 outline-brand transition-colors",
-          onClick && "cursor-pointer hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2",
-          active && "text-primary",
-        );
-        if (!onClick) {
-          return <div key={key} className={className}>{content}</div>;
-        }
-        return (
-          <button
-            key={key}
-            type="button"
-            onClick={onClick}
-            aria-pressed={active}
-            className={className}
-          >
-            {content}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+import { TimesheetPageDialogs } from "./TimesheetPageDialogs";
 
 export default function TimesheetPage() {
   const { user } = useAuth();
@@ -176,7 +56,6 @@ export default function TimesheetPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { openTimesheetEntry } = useTimesheetModals();
   const { openModal } = useModalNavigation();
-  const isMobile = useIsMobile();
 
   const urlEmployeeId = searchParams.get("employee");
   const urlProjectId = searchParams.get("project");
@@ -570,16 +449,18 @@ export default function TimesheetPage() {
           </div>
 
           {/* Admin-only empty states (previously in TimesheetDisplaySection) */}
-          {isAdmin && !isMobile && timesheetManagement.timesheets.length === 0 && hasActiveFilter && (
+          {isAdmin && timesheetManagement.timesheets.length === 0 && hasActiveFilter && (
             <TimesheetEmptyState variant="no-filter-results" onClearFilters={handleClearFilters} />
           )}
-          {isAdmin && !isMobile && timesheetManagement.timesheets.length === 0 && !hasActiveFilter && (globalSummary?.totalEntries ?? 0) === 0 && (
+          {isAdmin && timesheetManagement.timesheets.length === 0 && !hasActiveFilter && (globalSummary?.totalEntries ?? 0) === 0 && (
             <TimesheetEmptyState variant="no-data" onAddTimesheet={handleAddTimesheet} />
           )}
 
-          {/* Grid — sticky header + frozen name column live in TimesheetGroupedTable */}
+          {/* Grid — sticky header + frozen name column live in TimesheetGroupedTable.
+              Mobile renders the routed Mobile.tsx surface (App.tsx ResponsivePage);
+              this page is desktop-only. */}
           <div className="motion-safe:animate-fade-in-up [animation-delay:130ms] [animation-fill-mode:both]">
-            {isMobile ? <TimesheetMobileList /> : <TimesheetListTable />}
+            <TimesheetListTable />
           </div>
         </TimesheetProvider>
 
@@ -613,120 +494,43 @@ export default function TimesheetPage() {
 
       </div>
 
-      <BCCUploadModal
-        open={bccUploadOpen}
-        onClose={() => setBccUploadOpen(false)}
-        projectId={
+      <TimesheetPageDialogs
+        bccUploadOpen={bccUploadOpen}
+        setBccUploadOpen={setBccUploadOpen}
+        bccHistoryOpen={bccHistoryOpen}
+        setBccHistoryOpen={setBccHistoryOpen}
+        selectedProjectId={
           timesheetManagement.selectedProject !== "all"
             ? parseInt(timesheetManagement.selectedProject, 10)
             : 0
         }
         projects={timesheetManagement.projects}
-      />
-
-      <UploadHistorySheet
-        open={bccHistoryOpen}
-        onClose={() => setBccHistoryOpen(false)}
-        projectId={
-          timesheetManagement.selectedProject !== "all"
-            ? parseInt(timesheetManagement.selectedProject, 10)
-            : undefined
-        }
-        projects={timesheetManagement.projects}
-      />
-
-      {/* Filter-scoped bulk confirm dialogs (quanly/ketoan) */}
-      <ConfirmDialog
-        open={bulkApproveOpen}
-        onOpenChange={setBulkApproveOpen}
-        title="Duyệt bảng công hàng loạt"
-        description={`Duyệt tất cả ${pendingTimesheets.length} bảng công đang chờ trong phạm vi bộ lọc hiện tại?`}
-        confirmText="Duyệt"
-        onConfirm={handleBulkApprove}
-        loading={timesheetManagement.isLoading}
-      />
-
-      <ChuyenLoDialog open={chuyenLoOpen} onOpenChange={setChuyenLoOpen} />
-      <NhapKQDialog open={nhapKQOpen} onOpenChange={setNhapKQOpen} />
-
-      <ConfirmDialog
-        open={bulkRejectOpen}
-        onOpenChange={setBulkRejectOpen}
-        title="Loại bảng công hàng loạt"
-        description={
-          <div className="space-y-3">
-            <p>
-              Loại tất cả {pendingTimesheets.length} bảng công đang chờ trong phạm vi bộ lọc hiện tại?
-            </p>
-            <Textarea
-              value={bulkRejectReason}
-              onChange={(e) => setBulkRejectReason(e.target.value)}
-              placeholder="Lý do loại (bắt buộc)"
-              rows={3}
-              className="text-sm"
-            />
-          </div>
-        }
-        confirmText="Loại"
-        confirmVariant="destructive"
-        disabled={!bulkRejectReason.trim()}
-        onConfirm={handleBulkReject}
-        loading={timesheetManagement.isLoading}
-      />
-
-      {/* Admin global dialogs */}
-      <ConfirmDialog
-        open={globalApproveOpen}
-        onOpenChange={setGlobalApproveOpen}
-        title="Duyệt hết bảng công"
-        description={
-          <div className="space-y-0 divide-y divide-border/60">
-            <div className="flex items-center justify-between py-2 text-sm">
-              <span className="text-muted-foreground">Bảng công chờ duyệt</span>
-              <span className="font-semibold tabular-nums">{globalSummary?.pendingApproval ?? 0}</span>
-            </div>
-            <div className="flex items-center justify-between py-2 text-sm">
-              <span className="text-muted-foreground">Số NV liên quan</span>
-              <span className="font-semibold tabular-nums">{globalSummary?.pendingEmployees ?? '—'}</span>
-            </div>
-          </div>
-        }
-        confirmText="Duyệt"
-        onConfirm={handleConfirmGlobalApprove}
-        loading={approveAllMutation.isPending}
-        disabled={(globalSummary?.pendingApproval ?? 0) === 0}
-      />
-
-      <ConfirmDialog
-        open={resetAllDialogOpen}
-        onOpenChange={setResetAllDialogOpen}
-        title="Bỏ duyệt tất cả bảng công"
-        description={
-          <div className="space-y-0 divide-y divide-border/60">
-            <div className="flex items-center justify-between py-2 text-sm">
-              <span className="text-muted-foreground">Bảng công đã duyệt</span>
-              <span className="font-semibold tabular-nums">{globalSummary?.approvedEntries ?? 0}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4 py-2 text-sm">
-              <span className="text-muted-foreground">Bảng công đã thanh toán</span>
-              <span className="font-semibold tabular-nums">{globalSummary?.paidEntries ?? 0}</span>
-            </div>
-            <p className="py-2 text-xs text-muted-foreground">
-              Toàn bộ bảng công đã duyệt (chưa thanh toán) sẽ trở về trạng thái chờ duyệt. Bảng công đã thanh toán không bị ảnh hưởng.
-            </p>
-          </div>
-        }
-        confirmText="Bỏ duyệt"
-        confirmVariant="destructive"
-        onConfirm={handleConfirmResetAll}
-        loading={resetAllMutation.isPending}
-        disabled={(globalSummary?.approvedEntries ?? 0) === 0}
-      />
-
-      <RejectUnpaidTimesheetsDialog
-        open={rejectUnpaidDialogOpen}
-        onOpenChange={setRejectUnpaidDialogOpen}
-        initialProjectId={
+        bulkApproveOpen={bulkApproveOpen}
+        setBulkApproveOpen={setBulkApproveOpen}
+        bulkRejectOpen={bulkRejectOpen}
+        setBulkRejectOpen={setBulkRejectOpen}
+        bulkRejectReason={bulkRejectReason}
+        setBulkRejectReason={setBulkRejectReason}
+        pendingCount={pendingTimesheets.length}
+        onBulkApprove={() => void handleBulkApprove()}
+        onBulkReject={() => void handleBulkReject()}
+        isLoading={timesheetManagement.isLoading}
+        chuyenLoOpen={chuyenLoOpen}
+        setChuyenLoOpen={setChuyenLoOpen}
+        nhapKQOpen={nhapKQOpen}
+        setNhapKQOpen={setNhapKQOpen}
+        globalApproveOpen={globalApproveOpen}
+        setGlobalApproveOpen={setGlobalApproveOpen}
+        resetAllDialogOpen={resetAllDialogOpen}
+        setResetAllDialogOpen={setResetAllDialogOpen}
+        rejectUnpaidDialogOpen={rejectUnpaidDialogOpen}
+        setRejectUnpaidDialogOpen={setRejectUnpaidDialogOpen}
+        globalSummary={globalSummary ?? undefined}
+        onConfirmGlobalApprove={() => void handleConfirmGlobalApprove()}
+        onConfirmResetAll={() => void handleConfirmResetAll()}
+        approveAllPending={approveAllMutation.isPending}
+        resetAllPending={resetAllMutation.isPending}
+        selectedProjectNumber={
           timesheetManagement.selectedProject !== 'all'
             ? Number(timesheetManagement.selectedProject)
             : undefined

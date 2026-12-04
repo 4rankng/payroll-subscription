@@ -56,9 +56,6 @@ vi.mock("@/hooks/useModalNavigation", () => ({
 vi.mock("@/contexts", () => ({
   useAuth: () => ({ user: mocks.auth }),
 }));
-vi.mock("@/hooks/useBreakpoint", () => ({
-  useIsMobile: () => false,
-}));
 vi.mock("@/components/timesheet/TimesheetContext", () => ({
   TimesheetProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
@@ -67,7 +64,6 @@ vi.mock("@/components/timesheet/TimesheetMonthSelector", () => ({
   TimesheetMonthSelector: () => null,
 }));
 vi.mock("@/components/timesheet/TimesheetListTable", () => ({ TimesheetListTable: () => null }));
-vi.mock("@/components/timesheet/TimesheetMobileList", () => ({ TimesheetMobileList: () => null }));
 vi.mock("@/components/timesheet/TimesheetEmptyState", () => ({ TimesheetEmptyState: () => null }));
 vi.mock("@/components/timesheet/ChuyenLoDialog", () => ({ ChuyenLoDialog: () => null }));
 vi.mock("@/components/timesheet/NhapKQDialog", () => ({ NhapKQDialog: () => null }));
