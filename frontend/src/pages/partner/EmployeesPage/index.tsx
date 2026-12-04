@@ -21,7 +21,7 @@ import {
 import { useMediaQuery } from "@/hooks/useBreakpoint";
 import { canClaimEmployee, canPartnerManageProject } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
-import { buildPartnerEmployeeColumns } from "./columns";
+import { createEmployeeColumns } from "@/config/employee-table-desktop";
 import {
   EmployeesPageHeader,
   EmployeesFilterBar,
@@ -152,12 +152,13 @@ const EmployeesPage = () => {
   );
 
   const columns = useMemo(
-    () => buildPartnerEmployeeColumns({
+    () => createEmployeeColumns({
+      role: "partner",
       poolView,
       canClaim,
       claimPending: requestAccess.isPending,
       onClaim: handleClaim,
-      onEmployeeClick: handleEmployeeClick,
+      onRowClick: handleEmployeeClick,
       onOpenTimesheet: handleOpenTimesheet,
       onRemove: setRemoveTarget,
     }),

@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useEmployeeData } from "@/hooks/employees/useEmployeeData";
 import { Skeleton } from "@/components/ui/skeleton";
-import { createEmployeeMobileConfig } from "@/config/employee-table-mobile";
 import { createEmployeeColumns } from "@/config/employee-table-desktop";
 import {
   AdminPageCanvas,
@@ -132,6 +131,7 @@ const EmployeesPage = () => {
   const columns: ColumnDef<Employee>[] = useMemo(
     () =>
       createEmployeeColumns({
+        role: "admin",
         onRowClick: handleOpenEmployeeSheet,
       }),
     [handleOpenEmployeeSheet],
@@ -146,15 +146,6 @@ const EmployeesPage = () => {
         (column) => !(isBelowLg && (column.id === "address" || column.id === "created_at")),
       ),
     [columns, isBelowLg],
-  );
-
-  const mobileConfig = useMemo(
-    () =>
-      createEmployeeMobileConfig({
-        formatCurrency,
-        onRowClick: handleOpenEmployeeSheet,
-      }),
-    [handleOpenEmployeeSheet],
   );
 
   if (loading) {
@@ -237,9 +228,13 @@ const EmployeesPage = () => {
             filteredEmployees={employees}
             dataToDisplay={employees}
             columns={desktopColumns}
-            mobileFields={mobileConfig.mobileFields}
-            rowTitle={mobileConfig.rowTitle}
-            rowSubtitle={mobileConfig.rowSubtitle}
+            // Mobile card view unreachable: App.tsx ResponsivePage routes
+            // <768px to pages/mobile/admin/EmployeesPage; the table md
+            // breakpoint flips to desktop at exactly 768px.
+            mobileFields={[]}
+            // Unreachable mobile card view (ResponsivePage routes <768px away).
+            rowTitle={() => null}
+            rowSubtitle={() => null}
             rowActions={[]}
             searchTerm={searchTerm}
             isMobile={false}
