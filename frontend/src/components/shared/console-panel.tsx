@@ -161,7 +161,7 @@ export function ConsoleStat({
         {value}
       </span>
       {hint && (
-        <span className="truncate text-[10px] leading-3 text-muted-foreground">{hint}</span>
+        <span className="truncate text-[11px] leading-3 text-muted-foreground">{hint}</span>
       )}
     </div>
   );
@@ -313,7 +313,7 @@ export function ConsoleKpi({
               />
             )}
             {hint && (
-              <span className="truncate text-[10px] leading-3 text-muted-foreground">{hint}</span>
+              <span className="truncate text-[11px] leading-3 text-muted-foreground">{hint}</span>
             )}
           </div>
         )}

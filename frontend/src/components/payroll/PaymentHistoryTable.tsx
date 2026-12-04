@@ -114,7 +114,7 @@ export function PaymentHistoryTable({
         <div className="min-w-0">
           <p className={`whitespace-nowrap ${STT_CELL}`}>{row.original.ky_window || '—'}</p>
           {row.original.ky ? (
-            <span className="mt-0.5 inline-block rounded-full border border-utility-gray-300 bg-utility-gray-50 px-1.5 py-0 text-[10px] font-bold text-foreground/80">
+            <span className="mt-0.5 inline-block rounded-full border border-utility-gray-300 bg-utility-gray-50 px-1.5 py-0 text-[11px] font-bold text-foreground/80">
               Kỳ {row.original.ky}
             </span>
           ) : null}

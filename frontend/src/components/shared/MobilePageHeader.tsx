@@ -86,7 +86,7 @@ export const MobilePageHeader = ({
                 />
               )}
               {kicker && (
-                <span className="shrink-0 text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                <span className="shrink-0 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                   {kicker}
                 </span>
               )}
