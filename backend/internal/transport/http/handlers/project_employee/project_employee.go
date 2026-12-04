@@ -19,17 +19,17 @@ type Handler struct {
 	projectEmployeeService    *project.ProjectEmployeeService
 	employeeService           *employee.EmployeeService
 	projectService            *project.ProjectService
-	projectPermissionService  *project.ProjectPermissionService
+	employeeVisibility        *project.EmployeeVisibilityService
 	employeePermissionService *employee.EmployeePermissionService
 	logger                    *slog.Logger
 }
 
-func NewHandler(projectEmployeeService *project.ProjectEmployeeService, employeeService *employee.EmployeeService, projectService *project.ProjectService, projectPermissionService *project.ProjectPermissionService, employeePermissionService *employee.EmployeePermissionService, logger *slog.Logger) *Handler {
+func NewHandler(projectEmployeeService *project.ProjectEmployeeService, employeeService *employee.EmployeeService, projectService *project.ProjectService, employeeVisibility *project.EmployeeVisibilityService, employeePermissionService *employee.EmployeePermissionService, logger *slog.Logger) *Handler {
 	return &Handler{
 		projectEmployeeService:    projectEmployeeService,
 		employeeService:           employeeService,
 		projectService:            projectService,
-		projectPermissionService:  projectPermissionService,
+		employeeVisibility:        employeeVisibility,
 		employeePermissionService: employeePermissionService,
 		logger:                    logger,
 	}
@@ -65,59 +65,28 @@ func (h *Handler) ListProjectEmployees(c *gin.Context) {
 	// Add free-text search across denormalized employee fields
 	filters.Search = c.Query("search")
 
-	// For partner users, check if they have limited employee-based access
+	// Roster visibility: quanly without full project access only sees the
+	// employees granted to them; every other role sees the full roster. The
+	// rule lives in the app layer so workers and schedulers can reuse it.
 	userRole := c.GetString(constants.CtxUserRole)
-	var accessibleEmployeeIDs map[uint]bool // Use map for O(1) lookup
-	var hasLimitedAccess bool
-
-	if userRole == string(domain.RoleQuanly) {
-		userID, exists := c.Get(constants.CtxUserID)
-		if !exists {
-			response.Forbidden(c, constants.MsgUserIDNotFoundInContextVN)
-			return
-		}
-
-		uid, ok := userID.(uint)
-		if !ok {
-			response.Forbidden(c, constants.MsgInvalidUserIDVN)
-			return
-		}
-
-		// Check if partner has full project access (creator or explicit project_users access)
-		// If they do, they can see all employees. If not, they only have employee-based access.
-		canModify, err := h.projectPermissionService.CanUserModifyProject(c.Request.Context(), projectIDUint, uid)
-		if err != nil {
-			h.logger.ErrorContext(c.Request.Context(), "Failed to check project modify permission",
-				"project_id", projectIDUint,
-				"user_id", uid,
-				"error", err,
-			)
-			response.InternalServerError(c, constants.MsgFailedToListEmployeesVN)
-			return
-		}
-
-		// If user doesn't have full project access, they only have employee-based access
-		if !canModify {
-			hasLimitedAccess = true
-			// Build a set of accessible employee IDs
-			accessibleEmployeeIDs = make(map[uint]bool)
-
-			// Get employees this partner user has been granted access to
-			grantedEmployeeIDs, err := h.employeePermissionService.GetAccessibleEmployeeIDs(c.Request.Context(), uid)
-			if err != nil {
-				h.logger.ErrorContext(c.Request.Context(), "Failed to get accessible employee IDs",
-					"user_id", uid,
-					"error", err,
-				)
-				response.InternalServerError(c, constants.MsgFailedToListEmployeesVN)
-				return
-			}
-
-			for _, empID := range grantedEmployeeIDs {
-				accessibleEmployeeIDs[empID] = true
-			}
-		}
+	userID, exists := c.Get(constants.CtxUserID)
+	if !exists {
+		response.Forbidden(c, constants.MsgUserIDNotFoundInContextVN)
+		return
 	}
+	uid, ok := userID.(uint)
+	if !ok {
+		response.Forbidden(c, constants.MsgInvalidUserIDVN)
+		return
+	}
+
+	visibility, err := h.employeeVisibility.ResolveForProject(c.Request.Context(), projectIDUint, uid, userRole)
+	if err != nil {
+		response.InternalServerError(c, constants.MsgFailedToListEmployeesVN)
+		return
+	}
+	accessibleEmployeeIDs := visibility.AccessibleEmployeeIDs // Use map for O(1) lookup
+	hasLimitedAccess := visibility.Limited
 
 	// If user has limited access, we need to get all assignments and filter them
 	// Otherwise, we can use pagination at the DB level

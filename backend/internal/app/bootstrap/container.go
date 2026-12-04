@@ -210,7 +210,7 @@ func initHandlers(services *bootstrapServices.Services, repos *bootstrapRepos.Re
 		Employee:        handlers.NewEmployeeHandlerWithServices(services.Employee, services.Timesheet, services.ProjectEmployee, services.EmployeePermission, services.Audit, clk),
 		EmployeeUsers:   employeeHandlers.NewEmployeeUsersHandler(services.EmployeePermission),
 		EmployeeProfile: handlers.NewEmployeeProfileHandler(services.EmployeeProfile, services.EmployeeUser),
-		ProjectEmployee: handlers.NewProjectEmployeeHandler(services.ProjectEmployee, services.Employee, services.Project, services.ProjectPermission, services.EmployeePermission, logger),
+		ProjectEmployee: handlers.NewProjectEmployeeHandler(services.ProjectEmployee, services.Employee, services.Project, services.EmployeeVisibility, services.EmployeePermission, logger),
 		Timesheet:       handlers.NewTimesheetHandler(services.Timesheet, services.SettingsConfig, services.Project, services.ProjectEmployee, services.Payrate, services.ProjectPermission, services.EmployeePermission, services.Audit, clk),
 		Payrate:         handlers.NewPayrateHandler(services.Payrate, services.Project, services.ProjectPermission, clk),
 		Health:          handlers.NewHealthHandler(healthCheckers, version),

@@ -46,6 +46,7 @@ type Services struct {
 	Dashboard               *dashboard.Service
 	Project                 *project.ProjectService
 	ProjectPermission       *project.ProjectPermissionService
+	EmployeeVisibility      *project.EmployeeVisibilityService
 	Employee                *employee.EmployeeService
 	EmployeePermission      *employee.EmployeePermissionService
 	EmployeeUser            *employee.EmployeeUserService
@@ -143,6 +144,7 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 	// Create remaining services
 	projectPermissionService := project.NewProjectPermissionService(repos.Project, repos.ProjectUser, repos.ProjectEmployee, repos.EmployeeUser, repos.User, eventBus)
 	employeePermissionService := employee.NewEmployeePermissionService(repos.Employee, repos.EmployeeUser, repos.ProjectEmployee, repos.User, repos.EmployeeViewHidden, eventBus, cacheService)
+	employeeVisibilityService := project.NewEmployeeVisibilityService(projectPermissionService, employeePermissionService, logger)
 	authorizationService, err := auth.NewAuthorizationService(
 		auth.GetDefaultModelPath(),
 		auth.GetDefaultPolicyPath(),
@@ -262,6 +264,7 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 		Dashboard:               dashboardService,
 		Project:                 project.NewProjectService(repos.Project, repos.Employee, repos.ProjectEmployee, repos.Timesheet, eventBus, cacheService, logger),
 		ProjectPermission:       projectPermissionService,
+		EmployeeVisibility:      employeeVisibilityService,
 		Employee:                employeeService,
 		EmployeePermission:      employeePermissionService,
 		EmployeeUser:            employeeUserService,

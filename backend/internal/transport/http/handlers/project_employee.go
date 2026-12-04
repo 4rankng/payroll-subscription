@@ -13,8 +13,8 @@ type ProjectEmployeeHandler struct {
 	*projectEmployeeHandler.Handler
 }
 
-func NewProjectEmployeeHandler(projectEmployeeService *project.ProjectEmployeeService, employeeService *employee.EmployeeService, projectService *project.ProjectService, projectPermissionService *project.ProjectPermissionService, employeePermissionService *employee.EmployeePermissionService, logger *slog.Logger) *ProjectEmployeeHandler {
+func NewProjectEmployeeHandler(projectEmployeeService *project.ProjectEmployeeService, employeeService *employee.EmployeeService, projectService *project.ProjectService, employeeVisibility *project.EmployeeVisibilityService, employeePermissionService *employee.EmployeePermissionService, logger *slog.Logger) *ProjectEmployeeHandler {
 	return &ProjectEmployeeHandler{
-		Handler: projectEmployeeHandler.NewHandler(projectEmployeeService, employeeService, projectService, projectPermissionService, employeePermissionService, logger),
+		Handler: projectEmployeeHandler.NewHandler(projectEmployeeService, employeeService, projectService, employeeVisibility, employeePermissionService, logger),
 	}
 }
