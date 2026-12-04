@@ -10,7 +10,6 @@ import (
 	"api-server/internal/domain"
 	"api-server/internal/infra/observability"
 	auditctx "api-server/internal/pkg/context"
-	"gorm.io/gorm"
 )
 
 // EmployeeSyncServiceInterface defines the interface for employee sync service
@@ -63,7 +62,7 @@ func (s *EmployeeSyncService) SyncEmployeeIdentityToAssignments(ctx context.Cont
 	var syncError error
 
 	// Execute sync within a transaction
-	err = s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err = s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// Get all assignments for this employee
 		assignments, err := s.projectEmployeeRepo.GetByEmployee(ctx, employeeID)
 		if err != nil {

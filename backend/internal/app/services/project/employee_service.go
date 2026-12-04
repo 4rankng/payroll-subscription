@@ -11,8 +11,6 @@ import (
 	domainServices "api-server/internal/domain/services"
 	"api-server/internal/infra/observability"
 	auditctx "api-server/internal/pkg/context"
-
-	"gorm.io/gorm"
 )
 
 // CacheDeleter is a minimal interface for cache invalidation
@@ -93,7 +91,7 @@ func (s *ProjectEmployeeService) AssignEmployee(ctx context.Context, assignment 
 	}
 
 	// Orchestrate the operation within a transaction
-	err = s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err = s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Validate assignment using domain service
 		if err := s.assignmentService.ValidateAssignment(ctx, assignment); err != nil {
 			return err
@@ -148,7 +146,7 @@ func (s *ProjectEmployeeService) AssignEmployee(ctx context.Context, assignment 
 func (s *ProjectEmployeeService) UpdateAssignment(ctx context.Context, assignment *domain.ProjectEmployee, updatedBy uint) error {
 	var existing *domain.ProjectEmployee
 
-	err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Get existing assignment for audit
 		var err error
 		existing, err = s.projectEmployeeRepo.GetByID(ctx, assignment.ID)
@@ -402,7 +400,7 @@ func (s *ProjectEmployeeService) GetAssignmentByID(ctx context.Context, id uint)
 func (s *ProjectEmployeeService) AssignEmployeesBatch(ctx context.Context, assignments []*domain.ProjectEmployee, assignedBy uint) ([]*domain.ProjectEmployee, error) {
 	var results []*domain.ProjectEmployee
 
-	err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		for _, assignment := range assignments {
 			// Delegate to single assignment method
 			result, err := s.AssignEmployee(ctx, assignment, assignedBy)
@@ -422,7 +420,7 @@ func (s *ProjectEmployeeService) AssignEmployeesBatch(ctx context.Context, assig
 // RemoveEmployeesBatch orchestrates batch employee removal. Assignments with
 // recorded timesheets are kept; clean assignments are deleted outright.
 func (s *ProjectEmployeeService) RemoveEmployeesBatch(ctx context.Context, projectID uint, requests []RemoveEmployeeRequest, removedBy uint) error {
-	if err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	if err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		for _, request := range requests {
 			// Find the active assignment by project and employee
 			assignment, err := s.projectEmployeeRepo.GetActiveAssignmentByProjectAndEmployee(ctx, projectID, request.EmployeeID)

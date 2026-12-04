@@ -14,7 +14,6 @@ import (
 	infraports "api-server/internal/domain/ports/infrastructure"
 	domainServices "api-server/internal/domain/services"
 	"api-server/internal/infra/observability"
-	"gorm.io/gorm"
 )
 
 // TimesheetService demonstrates the new orchestration-only pattern
@@ -85,7 +84,7 @@ func NewTimesheetService(
 
 // ApproveTimesheet orchestrates timesheet approval
 func (s *TimesheetService) ApproveTimesheet(ctx context.Context, timesheetID uint, approvedBy uint) error {
-	err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// Approve timesheet using domain service (includes validation)
 		return s.timesheetDomainService.ApproveTimesheet(ctx, timesheetID, approvedBy)
 	})
@@ -115,7 +114,7 @@ func (s *TimesheetService) ApproveTimesheet(ctx context.Context, timesheetID uin
 
 // RejectTimesheet orchestrates timesheet rejection
 func (s *TimesheetService) RejectTimesheet(ctx context.Context, timesheetID uint, rejectionReason string, rejectedBy uint) error {
-	err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// Reject timesheet using domain service (includes validation)
 		return s.timesheetDomainService.RejectTimesheet(ctx, timesheetID, rejectedBy, rejectionReason)
 	})
@@ -304,7 +303,7 @@ func (s *TimesheetService) CountTimesheets(ctx context.Context, filters domain.T
 }
 
 func (s *TimesheetService) UpdateTimesheet(ctx context.Context, timesheetID uint, updates *domain.Timesheet, updatedBy uint) error {
-	err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Check if timesheet is paid (must be first validation)
 		if err := s.validationService.ValidateTimesheetNotPaid(ctx, timesheetID); err != nil {
 			return err
@@ -354,7 +353,7 @@ func (s *TimesheetService) CreateTimesheet(ctx context.Context, timesheet *domai
 	var result *domain.Timesheet
 
 	// Orchestrate the operation within a transaction
-	err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Construct paytype using domain service
 		payType, err := s.paytypeConstructionService.ConstructPaytype(ctx, timesheet.ProjectID, timesheet.EmployeeID, timesheet.Date, hourType, dayType)
 		if err != nil {
@@ -405,7 +404,7 @@ func (s *TimesheetService) BulkApprove(ctx context.Context, timesheetIDs []uint,
 
 // BulkReject orchestrates bulk rejection of timesheets
 func (s *TimesheetService) BulkReject(ctx context.Context, timesheetIDs []uint, rejectionReason string, rejectedBy uint) error {
-	err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		for _, timesheetID := range timesheetIDs {
 			// 1. Validate each timesheet using domain service
 			if err := s.validationService.CanRejectTimesheet(ctx, timesheetID); err != nil {
@@ -437,7 +436,7 @@ func (s *TimesheetService) BulkReject(ctx context.Context, timesheetIDs []uint, 
 
 // BulkReset orchestrates bulk reset of timesheets back to pending approval
 func (s *TimesheetService) BulkReset(ctx context.Context, timesheetIDs []uint, resetBy uint) error {
-	err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		for _, timesheetID := range timesheetIDs {
 			// Reset timesheet using domain service (includes validation)
 			if err := s.timesheetDomainService.ResetTimesheet(ctx, timesheetID); err != nil {
@@ -501,7 +500,7 @@ func (s *TimesheetService) DeleteTimesheet(ctx context.Context, timesheetID uint
 		return err
 	}
 
-	err = s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err = s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Check if timesheet is paid (must be first validation)
 		if err := s.validationService.ValidateTimesheetNotPaid(ctx, timesheetID); err != nil {
 			return err
@@ -681,7 +680,7 @@ func (s *TimesheetService) BulkCreateTimesheets(ctx context.Context, requests []
 	var result *domainServices.BulkCreateTimesheetResult
 
 	// Orchestrate the operation within a transaction
-	err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// Process requests through domain service (handles all business logic including status setting)
 		domainResult, err := s.timesheetDomainService.BulkCreateTimesheets(ctx, requests, createdBy, userRole)
 		if err != nil {
@@ -752,7 +751,7 @@ func (s *TimesheetService) PreviewTimesheets(ctx context.Context, requests []dom
 // assignments have no end date, so the window is open-ended — and only
 // editable rows (pending approval or rejected, payment still pending).
 func (s *TimesheetService) RecalculateTimesheetsForAssignment(ctx context.Context, assignment *domain.ProjectEmployee, updatedBy uint) error {
-	return s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	return s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		filters := domain.TimesheetFilters{
 			ProjectIDs:      []uint{assignment.ProjectID},
 			EmployeeID:      &assignment.EmployeeID,
