@@ -1,9 +1,9 @@
 package services
 
 import (
+	"api-server/internal/pkg/timeutil"
 	"context"
 	"fmt"
-	"time"
 
 	"api-server/internal/domain"
 )
@@ -50,7 +50,7 @@ func (s *TimesheetDomainService) PreviewTimesheets(ctx context.Context, requests
 	existingByPaytypeMap := make(map[string]*domain.Timesheet)
 
 	for _, req := range requests {
-		date, err := time.ParseInLocation("2006-01-02", req.Date, time.Local)
+		date, err := timeutil.ParseBusinessDate(req.Date)
 		if err == nil {
 			combos = append(combos, domain.EmployeeDateCombo{
 				EmployeeID: req.EmployeeID,
@@ -94,7 +94,7 @@ func (s *TimesheetDomainService) PreviewTimesheets(ctx context.Context, requests
 		if req.DayType != nil && *req.DayType != "" {
 			dayType = *req.DayType
 		}
-		date, err := time.ParseInLocation("2006-01-02", req.Date, time.Local)
+		date, err := timeutil.ParseBusinessDate(req.Date)
 		if err == nil {
 			if payType, err := s.paytypeConstructionService.ConstructPaytype(ctx, req.ProjectID, req.EmployeeID, date, req.HourType, dayType); err == nil {
 				paytypeKey := fmt.Sprintf("%d-%d-%s-%s", req.ProjectID, req.EmployeeID, req.Date, payType)
@@ -129,7 +129,7 @@ func (s *TimesheetDomainService) PreviewTimesheets(ctx context.Context, requests
 
 	// Validate each entry for upsert-specific logic
 	for _, req := range requests {
-		date, err := time.ParseInLocation("2006-01-02", req.Date, time.Local)
+		date, err := timeutil.ParseBusinessDate(req.Date)
 		if err != nil {
 			errors = append(errors, PreviewError{
 				EmployeeID: req.EmployeeID,

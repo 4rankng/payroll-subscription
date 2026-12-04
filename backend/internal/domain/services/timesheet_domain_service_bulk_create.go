@@ -1,11 +1,11 @@
 package services
 
 import (
+	"api-server/internal/pkg/timeutil"
 	"context"
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"api-server/internal/domain"
 	"api-server/internal/infra/observability"
@@ -106,7 +106,7 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 	for _, req := range requests {
 		employeeIDSet[req.EmployeeID] = true
 
-		date, err := time.ParseInLocation("2006-01-02", req.Date, time.Local)
+		date, err := timeutil.ParseBusinessDate(req.Date)
 		if err == nil {
 			combos = append(combos, domain.EmployeeDateCombo{
 				EmployeeID: req.EmployeeID,
@@ -222,7 +222,7 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 					dayType = *req.DayType
 				}
 
-				date, err := time.ParseInLocation("2006-01-02", req.Date, time.Local)
+				date, err := timeutil.ParseBusinessDate(req.Date)
 				if err == nil {
 					assignKey := fmt.Sprintf("%d-%d", req.ProjectID, req.EmployeeID)
 					var payType string
@@ -284,7 +284,7 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 		}
 
 		// Parse date string to time.Time
-		date, err := time.ParseInLocation("2006-01-02", req.Date, time.Local)
+		date, err := timeutil.ParseBusinessDate(req.Date)
 		if err != nil {
 			failedEntries = append(failedEntries, BulkCreateFailure{
 				Index:   i,

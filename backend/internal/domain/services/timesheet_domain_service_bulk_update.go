@@ -1,11 +1,11 @@
 package services
 
 import (
+	"api-server/internal/pkg/timeutil"
 	"context"
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"api-server/internal/domain"
 )
@@ -167,7 +167,7 @@ func (s *TimesheetDomainService) BulkUpdateTimesheets(ctx context.Context, reque
 			projectID, _ := strconv.Atoi(parts[0])
 			employeeID, _ := strconv.Atoi(parts[1])
 			dateStr := strings.Join(parts[2:], "-")
-			date, _ := time.ParseInLocation("2006-01-02", dateStr, time.Local)
+			date, _ := timeutil.ParseBusinessDate(dateStr)
 
 			// Get all existing entries for this date
 			existingEntries, err := s.timesheetRepo.GetByProjectEmployeeDate(ctx, uint(projectID), uint(employeeID), date)

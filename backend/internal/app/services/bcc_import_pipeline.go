@@ -1,6 +1,7 @@
 package services
 
 import (
+	"api-server/internal/pkg/timeutil"
 	"context"
 	"log/slog"
 	"strings"
@@ -217,7 +218,7 @@ func earliestEntryDateByEmployee(entries []domainservices.BulkCreateTimesheetEnt
 		if entry.HoursWorked <= 0 {
 			continue
 		}
-		d, err := time.ParseInLocation("2006-01-02", entry.Date, time.Local)
+		d, err := timeutil.ParseBusinessDate(entry.Date)
 		if err != nil {
 			continue
 		}

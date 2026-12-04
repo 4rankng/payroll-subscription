@@ -1,10 +1,10 @@
 package services
 
 import (
+	"api-server/internal/pkg/timeutil"
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
 	"api-server/internal/domain"
 )
@@ -112,7 +112,7 @@ func (s *TimesheetValidationService) ValidateBulkDaytypeConsistency(ctx context.
 	// Build combos for bulk DB query (only for keys with active entries)
 	var combos []domain.EmployeeDateCombo
 	for key := range activeDaytypes {
-		date, err := time.ParseInLocation("2006-01-02", key.Date, time.Local)
+		date, err := timeutil.ParseBusinessDate(key.Date)
 		if err != nil {
 			errors = append(errors, PreviewError{
 				EmployeeID: key.EmployeeID,

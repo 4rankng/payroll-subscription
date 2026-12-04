@@ -1,6 +1,7 @@
 package services
 
 import (
+	"api-server/internal/pkg/timeutil"
 	"context"
 	"fmt"
 	"strconv"
@@ -116,7 +117,7 @@ func (s *TimesheetValidationService) ValidateBulkDailyHoursOptimized(ctx context
 		projectID, _ := strconv.Atoi(parts[0])
 		employeeID, _ := strconv.Atoi(parts[1])
 		dateStr := strings.Join(parts[2:], "-")
-		date, err := time.ParseInLocation("2006-01-02", dateStr, time.Local)
+		date, err := timeutil.ParseBusinessDate(dateStr)
 		if err != nil {
 			errors = append(errors, PreviewError{
 				EmployeeID: uint(employeeID),
@@ -159,7 +160,7 @@ func (s *TimesheetValidationService) ValidateBulkDailyHoursOptimized(ctx context
 		_, _ = strconv.Atoi(parts[0]) // projectID (not used in validation)
 		employeeID, _ := strconv.Atoi(parts[1])
 		dateStr := strings.Join(parts[2:], "-")
-		_, _ = time.ParseInLocation("2006-01-02", dateStr, time.Local) // date (not used in validation)
+		_, _ = timeutil.ParseBusinessDate(dateStr) // date (not used in validation)
 
 		// Calculate post-batch daily total, treating upserts as replacements
 		// (not additions) of their existing rows. See postBatchDailyTotal.
