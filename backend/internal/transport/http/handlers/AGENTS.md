@@ -56,7 +56,7 @@ Contains all HTTP request handlers organized by domain area. Each handler struct
 - Parse request bodies with `c.ShouldBindJSON(&req)` or `helpers.ParseRequest(c, &req)`
 - For file uploads: use `c.FormFile("file")` and stream processing
 - Always use `c.Request.Context()` for context propagation
-- For paginated results, use `helpers.ParsePagination(c)` and return total count header
+- For paginated results, use `helpers.ParsePagination(c, defaultPageSize)` and return total count header; endpoints with a bulk-fetch contract declare their own cap via `helpers.ParsePaginationCapped(c, defaultPageSize, maxPageSize)`; struct-bound handlers normalize with `helpers.ClampPagination`
 
 ### Testing Requirements
 - Tested through integration tests in `tests/integration/` via HTTP

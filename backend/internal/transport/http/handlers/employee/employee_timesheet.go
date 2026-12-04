@@ -10,6 +10,7 @@ import (
 	"api-server/internal/constants"
 	"api-server/internal/domain"
 	"api-server/internal/pkg/utils"
+	"api-server/internal/transport/http/helpers"
 	"api-server/internal/transport/http/response"
 
 	"github.com/gin-gonic/gin"
@@ -61,20 +62,8 @@ func (h *Handler) GetEmployeeTimesheet(c *gin.Context) {
 	// Parse query parameters
 
 	// Handle pagination - prefer page/pageSize but fall back to offset
-	page := 1
-	pageSize := 100
-
-	if pageParam := c.Query("page"); pageParam != "" {
-		if p, err := strconv.Atoi(pageParam); err == nil && p > 0 {
-			page = p
-		}
-	}
-
-	if pageSizeParam := c.Query("pageSize"); pageSizeParam != "" {
-		if ps, err := strconv.Atoi(pageSizeParam); err == nil && ps > 0 && ps <= 100 {
-			pageSize = ps
-		}
-	}
+	p := helpers.ParsePagination(c, 100)
+	page, pageSize := p.Page, p.PageSize
 
 	// Handle offset parameter (overrides page if provided)
 	if offset := c.Query("offset"); offset != "" {

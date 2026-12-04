@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"api-server/internal/app/dto"
@@ -168,30 +167,10 @@ func (h *EmailHandler) GetEmailHistory(c *gin.Context) {
 		return
 	}
 
-	page := 1
-	if query := c.Query("page"); query != "" {
-		value, err := strconv.Atoi(query)
-		if err != nil || value <= 0 {
-			response.BadRequest(c, constants.MsgInvalidQueryParametersVN)
-			return
-		}
-		page = value
-	}
+	p := helpers.ParsePagination(c, 20)
+	page, pageSize := p.Page, p.PageSize
 
-	pageSize := 20
-	if query := c.Query("pageSize"); query != "" {
-		value, err := strconv.Atoi(query)
-		if err != nil || value <= 0 || value > 100 {
-			response.BadRequest(c, constants.MsgInvalidQueryParametersVN)
-			return
-		}
-		pageSize = value
-	}
-
-	limit := pageSize
-	offset := (page - 1) * pageSize
-
-	history, total, err := h.emailService.GetEmailHistory(c.Request.Context(), limit, offset)
+	history, total, err := h.emailService.GetEmailHistory(c.Request.Context(), pageSize, (page-1)*pageSize)
 	if err != nil {
 		response.HandleDomainError(c, err)
 		return

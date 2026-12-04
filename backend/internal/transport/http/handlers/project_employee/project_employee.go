@@ -9,6 +9,7 @@ import (
 	"api-server/internal/app/services/project"
 	"api-server/internal/constants"
 	"api-server/internal/domain"
+	"api-server/internal/transport/http/helpers"
 	"api-server/internal/transport/http/response"
 
 	"github.com/gin-gonic/gin"
@@ -50,20 +51,11 @@ func (h *Handler) ListProjectEmployees(c *gin.Context) {
 		SortOrder: "desc",
 	}
 
-	// Handle page/pageSize pagination (new model)
-	page := 1
-	if p := c.Query("page"); p != "" {
-		if pageNum, err := strconv.Atoi(p); err == nil && pageNum > 0 {
-			page = pageNum
-		}
-	}
-
-	pageSize := 50
-	if ps := c.Query("pageSize"); ps != "" {
-		if size, err := strconv.Atoi(ps); err == nil && size > 0 && size <= 10000 {
-			pageSize = size
-		}
-	}
+	// Handle page/pageSize pagination (new model). Bulk-fetch contract: this
+	// endpoint legitimately serves large rosters in one call, so its cap is
+	// declared explicitly instead of the default 100.
+	p := helpers.ParsePaginationCapped(c, 50, 10000)
+	page, pageSize := p.Page, p.PageSize
 
 	// Add status filter
 	if status := c.Query("status"); status != "" {

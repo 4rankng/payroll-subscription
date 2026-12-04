@@ -228,17 +228,17 @@ func (h *EmployeeProfileHandler) GetMyTimesheets(c *gin.Context) {
 	respEntries := make([]dto.EmployeeTimesheetEntryResponse, len(entries))
 	for i, entry := range entries {
 		respEntry := dto.EmployeeTimesheetEntryResponse{
-			ID:            entry.ID,
-			Date:          entry.Date,
-			HoursWorked:   entry.HoursWorked,
-			Amount:        entry.Amount,
-			Status:        string(entry.Status),
+			ID:              entry.ID,
+			Date:            entry.Date,
+			HoursWorked:     entry.HoursWorked,
+			Amount:          entry.Amount,
+			Status:          string(entry.Status),
 			RejectionReason: entry.RejectionReason,
-			PaymentStatus: string(entry.PaymentStatus),
-			PaidAmount:    entry.PaidAmount,
-			PaymentDate:   entry.PaymentDate,
-			ApprovedAt:    entry.ApprovedAt,
-			CreatedAt:     entry.CreatedAt,
+			PaymentStatus:   string(entry.PaymentStatus),
+			PaidAmount:      entry.PaidAmount,
+			PaymentDate:     entry.PaymentDate,
+			ApprovedAt:      entry.ApprovedAt,
+			CreatedAt:       entry.CreatedAt,
 		}
 
 		if entry.Project != nil {

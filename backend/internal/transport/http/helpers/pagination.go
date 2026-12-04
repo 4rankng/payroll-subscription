@@ -28,8 +28,18 @@ type PaginationParams struct {
 // If page or pageSize are not provided or invalid, it uses default values.
 // pageSize is capped at MaxPageSize (100).
 func ParsePagination(c *gin.Context, defaultPageSize int) PaginationParams {
+	return ParsePaginationCapped(c, defaultPageSize, MaxPageSize)
+}
+
+// ParsePaginationCapped is ParsePagination with an explicit per-endpoint cap.
+// Endpoints whose contract legitimately allows bulk-sized pages (e.g. roster
+// fetches) declare their own cap here instead of hand-rolling the parse.
+func ParsePaginationCapped(c *gin.Context, defaultPageSize, maxPageSize int) PaginationParams {
 	if defaultPageSize <= 0 {
 		defaultPageSize = DefaultPageSize
+	}
+	if maxPageSize <= 0 {
+		maxPageSize = MaxPageSize
 	}
 
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -40,12 +50,12 @@ func ParsePagination(c *gin.Context, defaultPageSize int) PaginationParams {
 		page = 1
 	}
 
-	// Validate pageSize (between 1 and MaxPageSize)
+	// Validate pageSize (between 1 and maxPageSize)
 	if pageSize < 1 {
 		pageSize = defaultPageSize
 	}
-	if pageSize > MaxPageSize {
-		pageSize = MaxPageSize
+	if pageSize > maxPageSize {
+		pageSize = maxPageSize
 	}
 
 	// Calculate offset and limit
@@ -58,6 +68,29 @@ func ParsePagination(c *gin.Context, defaultPageSize int) PaginationParams {
 		Limit:    limit,
 		Offset:   offset,
 	}
+}
+
+// ClampPagination normalizes already-parsed page/pageSize values: values below
+// 1 fall back to the default and the size is capped at maxPageSize. For
+// handlers that bind query params into a struct instead of reading the query
+// directly.
+func ClampPagination(page, pageSize, defaultPageSize, maxPageSize int) (int, int) {
+	if defaultPageSize <= 0 {
+		defaultPageSize = DefaultPageSize
+	}
+	if maxPageSize <= 0 {
+		maxPageSize = MaxPageSize
+	}
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 {
+		pageSize = defaultPageSize
+	}
+	if pageSize > maxPageSize {
+		pageSize = maxPageSize
+	}
+	return page, pageSize
 }
 
 // CalculatePagination calculates pagination metadata from total count and page size.

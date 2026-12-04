@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
@@ -11,6 +10,7 @@ import (
 	"api-server/internal/app/services/infrastructure"
 	"api-server/internal/constants"
 	"api-server/internal/domain"
+	"api-server/internal/transport/http/helpers"
 	"api-server/internal/transport/http/response"
 
 	"github.com/gin-gonic/gin"
@@ -198,14 +198,8 @@ func (h *ExportsHandler) listInto(c *gin.Context, exportType string) {
 		wires = append(wires, wire)
 	}
 
-	page := 1
-	if p, err := strconv.Atoi(c.Query("page")); err == nil && p > 0 {
-		page = p
-	}
-	pageSize := 20
-	if ps, err := strconv.Atoi(c.Query("pageSize")); err == nil && ps > 0 && ps <= 100 {
-		pageSize = ps
-	}
+	p := helpers.ParsePagination(c, 20)
+	page, pageSize := p.Page, p.PageSize
 	total := len(wires)
 	totalPages := (total + pageSize - 1) / pageSize
 	start := (page - 1) * pageSize

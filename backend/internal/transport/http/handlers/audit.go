@@ -6,6 +6,7 @@ import (
 
 	"api-server/internal/domain"
 	"api-server/internal/pkg/timeutil"
+	"api-server/internal/transport/http/helpers"
 	"api-server/internal/transport/http/response"
 
 	"github.com/gin-gonic/gin"
@@ -101,18 +102,8 @@ func (h *AuditHandler) ListAuditLogs(c *gin.Context) {
 		return
 	}
 
-	// Pagination defaults
-	page := req.Page
-	if page < 1 {
-		page = 1
-	}
-	pageSize := req.PageSize
-	if pageSize < 1 {
-		pageSize = 20
-	}
-	if pageSize > 100 {
-		pageSize = 100
-	}
+	// Pagination defaults (query: page, pageSize; capped at 100)
+	page, pageSize := helpers.ClampPagination(req.Page, req.PageSize, 20, helpers.MaxPageSize)
 
 	filters := domain.AuditFilters{
 		Limit:     pageSize,

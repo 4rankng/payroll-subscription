@@ -8,6 +8,7 @@ import (
 	"api-server/internal/constants"
 	"api-server/internal/domain"
 	"api-server/internal/pkg/utils"
+	"api-server/internal/transport/http/helpers"
 	"api-server/internal/transport/http/response"
 
 	"github.com/gin-gonic/gin"
@@ -66,19 +67,8 @@ func (h *Handler) GetEmployeePayroll(c *gin.Context) {
 	}
 
 	// 5. Handle pagination
-	page := 1
-	if p := c.Query("page"); p != "" {
-		if pageNum, err := strconv.Atoi(p); err == nil && pageNum > 0 {
-			page = pageNum
-		}
-	}
-
-	pageSize := 10
-	if ps := c.Query("pageSize"); ps != "" {
-		if size, err := strconv.Atoi(ps); err == nil && size > 0 && size <= 100 {
-			pageSize = size
-		}
-	}
+	p := helpers.ParsePagination(c, 10)
+	page, pageSize := p.Page, p.PageSize
 
 	filters.Limit = pageSize
 	filters.Offset = (page - 1) * pageSize
