@@ -19,9 +19,7 @@ Components for employee CRUD, import, display, and status management. Includes t
 | `EmployeeMobileCard.tsx` | Mobile employee card layout |
 | `EmployeeProjectsList.tsx` | List of projects assigned to an employee |
 | `EmployeePortalHeader.tsx` | Header for employee portal (employee role) |
-| `EmployeeAttendanceHistoryCard.tsx` | Attendance history card for employee detail |
 | `EmployeeBankInfoCard.tsx` | Bank information display card |
-| `EmployeeCheckInCard.tsx` | Check-in status card for flexible employees |
 | `EmployeeEmptyStates.tsx` | Empty state variants for employee views |
 | `MissingBankDetailsSection.tsx` | Warning section for employees without bank details |
 
