@@ -3,12 +3,13 @@ import { authService } from '@/services/api/auth.service';
 import { ChangePasswordRequest, CompleteUserProfile, PasswordStrengthResponse } from '@/types/api/auth.types';
 import { showSuccessNotification } from '@/utils/error-handler';
 import { useLogout } from '@/hooks/api/useAuth';
+import { QueryKeys } from '@/lib/queryKeys';
 
 export const useProfile = () => {
   const logoutMutation = useLogout();
 
   const getCompleteUserQuery = useQuery({
-    queryKey: ['profile', 'complete-user'],
+    queryKey: QueryKeys.profile.completeUser(),
     queryFn: () => authService.getCompleteUserProfile(),
   });
 

@@ -3,6 +3,7 @@ import { EmployeeSelector } from '@/components/ui/employee-selector';
 import { useQuery } from '@tanstack/react-query';
 import { employeeService } from '@/services/api/employee.service';
 import type { Employee } from '@/types/api/employee.types';
+import { QueryKeys } from '@/lib/queryKeys';
 
 interface EmployeeDropdownAdapterProps {
   value: string; // employee ID as string
@@ -34,11 +35,7 @@ export function EmployeeDropdownAdapter({
 }: EmployeeDropdownAdapterProps) {
   // Fetch all employees data for finding selected employee
   const { data: employeesData } = useQuery({
-    queryKey: ['employees', 'list', {
-      page: 1,
-      pageSize: 1000, // Large enough to find selected employee
-      status: 'working'
-    }],
+    queryKey: QueryKeys.employees.list({ page: 1, pageSize: 1000, status: 'working' }),
     queryFn: () => employeeService.getEmployees({
       page: 1,
       pageSize: 1000,

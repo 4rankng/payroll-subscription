@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { emailService } from '@/services/api/email.service';
 import type { EmailHistoryFilters, EmailHistoryResult, SendEmailData } from '@/types/api/email.types';
 import { showSuccessNotification, showErrorNotification } from '@/utils/error-handler';
+import { QueryKeys } from '@/lib/queryKeys';
 
 export const emailQueryKeys = {
   all: ['email'] as const,
@@ -65,9 +66,9 @@ export const useSettleFromEmailHistory = () => {
     onSuccess: () => {
       showSuccessNotification('Đã xác nhận nhận tiền và xử lý đối soát thành công');
       queryClient.invalidateQueries({ queryKey: emailQueryKeys.historyLists() });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['timesheets'] });
-      queryClient.invalidateQueries({ queryKey: ['ledger-summary'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.billing.transactions });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.all });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.billing.ledgerSummary });
     },
     onError: (error) => {
       showErrorNotification(error, 'Xác nhận đối soát thất bại');
@@ -90,9 +91,9 @@ export const useUploadSettlement = () => {
         showSuccessNotification(`Đã xử lý file đối soát thành công`);
       }
       queryClient.invalidateQueries({ queryKey: emailQueryKeys.historyLists() });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['timesheets'] });
-      queryClient.invalidateQueries({ queryKey: ['ledger-summary'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.billing.transactions });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.all });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.billing.ledgerSummary });
     },
     onError: (error) => {
       showErrorNotification(error, 'Tải file đối soát thất bại');
@@ -108,9 +109,9 @@ export const useStandaloneSettlementUpload = () => {
     onSuccess: () => {
       showSuccessNotification('Đã xử lý file đối soát thành công');
       queryClient.invalidateQueries({ queryKey: emailQueryKeys.historyLists() });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['timesheets'] });
-      queryClient.invalidateQueries({ queryKey: ['ledger-summary'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.billing.transactions });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.all });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.billing.ledgerSummary });
     },
     onError: (error) => {
       showErrorNotification(error, 'Xử lý file đối soát thất bại');

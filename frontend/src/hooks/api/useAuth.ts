@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts';
 import { generateAvatarUrl } from '@/utils/avatarHelpers';
 import type { LoginCredentials, ChangePasswordData } from '@/types/api/auth.types';
 import type { ApiResponse } from '@/services/api/client';
+import { QueryKeys } from '@/lib/queryKeys';
 
 export const useLogin = () => {
   const queryClient = useQueryClient();
@@ -129,7 +130,7 @@ export const useLogout = (options?: { skipApiCall?: boolean }) => {
 
 export const useCurrentUser = () => {
   return useQuery({
-    queryKey: ['currentUser'],
+    queryKey: QueryKeys.auth.currentUser,
     queryFn: () => authService.getCurrentUser(),
     enabled: authService.isAuthenticated(),
     gcTime: 10 * 60 * 1000, // 10 minutes

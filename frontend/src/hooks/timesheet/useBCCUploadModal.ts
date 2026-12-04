@@ -115,7 +115,7 @@ function invalidateTerminalImportQueries(
     return;
   }
 
-  queryClient.invalidateQueries({ queryKey: ['partner-imports'] });
+  queryClient.invalidateQueries({ queryKey: QueryKeys.partnerImports.all });
   queryClient.invalidateQueries({
     queryKey: QueryKeys.employees.missingMobile(),
   });
@@ -185,7 +185,7 @@ export function useBCCUploadModal({
   const isImportActive =
     result?.status === 'pending' || result?.status === 'processing';
   const { data: polledResult } = useQuery({
-    queryKey: ['partner-import', result?.id],
+    queryKey: QueryKeys.partnerImports.detail(result?.id),
     queryFn: () => timesheetService.getPartnerImport(result!.id),
     enabled: !!result?.id && isImportActive,
     refetchInterval: (query) => {

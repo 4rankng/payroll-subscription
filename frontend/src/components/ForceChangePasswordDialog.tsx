@@ -23,6 +23,7 @@ import { useLogout } from '@/hooks/api/useAuth';
 import { authService } from '@/services/api/auth.service';
 import type { ChangePasswordRequest, User } from '@/types/api/auth.types';
 import { showSuccessNotification } from '@/utils/error-handler';
+import { QueryKeys } from '@/lib/queryKeys';
 
 /**
  * ForceChangePasswordDialog
@@ -93,11 +94,11 @@ export const ForceChangePasswordDialog = () => {
   // tens of ms CPU), so refetching on every window focus would tax the auth
   // path forever. A per-app-load check is all the "catch sessions that
   // predate this gate" goal needs.
-  const cachedUser = queryClient.getQueryData<User>(['currentUser']);
+  const cachedUser = queryClient.getQueryData<User>(QueryKeys.auth.currentUser);
   const cleared = cachedUser ? !cachedUser.must_change_password : false;
 
   const currentUserQuery = useQuery({
-    queryKey: ['currentUser'],
+    queryKey: QueryKeys.auth.currentUser,
     queryFn: () => authService.getCurrentUser(),
     enabled: isEmployee && !cleared,
     staleTime: 0,

@@ -17,6 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { VIETNAMESE_ASSIGNMENT_LABELS } from "@/types/api/project-employee.types";
 import { cn } from "@/lib/utils";
 import type { ModalConfig } from "@/types/modal-config.types";
+import { QueryKeys } from '@/lib/queryKeys';
 
 interface ProjectAssignmentSheetProps {
   employee: Employee | null;
@@ -107,7 +108,7 @@ function ProjectAssignmentSheet({
     if (selectedProject?.id && isOpen) {
       // Invalidate and refetch the current project payrate data to ensure fresh data
       queryClient.invalidateQueries({
-        queryKey: ['projects', selectedProject.id, 'payrate'],
+        queryKey: QueryKeys.projects.payrate(selectedProject.id),
         refetchType: 'active'
       });
     }

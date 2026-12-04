@@ -415,16 +415,16 @@ export const useAssignEmployee = () => {
       queryClient.invalidateQueries({ queryKey: QueryKeys.projects.employees(projectId) });
 
       // Also invalidate employee data to ensure fresh data
-      queryClient.invalidateQueries({ queryKey: ['employees', 'detail', employeeId] });
-      queryClient.invalidateQueries({ queryKey: ['employees', employeeId, 'projects'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.employees.detail(employeeId) });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.employees.projects(employeeId) });
       // Invalidate all employee list queries (with any filters) to update employee table
       // This will automatically invalidate ['employees', 'list', filters] due to fuzzy matching
       queryClient.invalidateQueries({
-        queryKey: ['employees', 'list']
+        queryKey: QueryKeys.employees.lists()
       });
       // Also invalidate search queries that might include this employee
       queryClient.invalidateQueries({
-        queryKey: ['employees', 'search']
+        queryKey: QueryKeys.employees.searches()
       });
 
       if (response.message) {
@@ -452,7 +452,7 @@ export const useRemoveEmployee = () => {
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: QueryKeys.projects.employees(variables.projectId) });
       // Invalidate employee data to refresh current project status
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.employees.all });
 
       if (response.message) {
         showSuccessNotification(response.message);

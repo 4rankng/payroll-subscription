@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { payRateService } from '@/services/api/payrate.service';
 import { showErrorNotification, showSuccessNotification } from '@/utils/error-handler';
+import { QueryKeys } from '@/lib/queryKeys';
 import type {
   PayRate,
   PayRateListParams,
@@ -52,7 +53,7 @@ export function payrateQueryRetry(failureCount: number, error: unknown): boolean
  */
 export function useCurrentPayRate(projectId: number, enabled = true) {
   return useQuery<PayRate>({
-    queryKey: ['projects', projectId, 'payrate'],
+    queryKey: QueryKeys.projects.payrate(projectId),
     queryFn: async () => {
       const response = await payRateService.getCurrentProjectPayRate(projectId);
       return response.data;
@@ -72,7 +73,7 @@ export function useProjectPayRates(
   enabled = true
 ) {
   return useQuery({
-    queryKey: ['projects', projectId, 'payrates', params],
+    queryKey: [...QueryKeys.projects.payrates(projectId), params],
     queryFn: () => payRateService.getProjectPayRates(projectId, params),
     enabled,
     gcTime: 15 * 60 * 1000, // 15 minutes
@@ -86,7 +87,7 @@ export function useProjectPayRates(
  */
 export function usePayRate(payRateId: number, enabled = true) {
   return useQuery({
-    queryKey: ['payrates', payRateId],
+    queryKey: QueryKeys.payrates.detail(payRateId),
     queryFn: () => payRateService.getPayRate(payRateId),
     enabled,
     gcTime: 30 * 60 * 1000, // 30 minutes
@@ -98,7 +99,7 @@ export function usePayRate(payRateId: number, enabled = true) {
  */
 export function usePayRates(params: PayRateListParams = {}, enabled = true) {
   return useQuery({
-    queryKey: ['payrates', 'list', params],
+    queryKey: QueryKeys.payrates.list(params),
     queryFn: () => payRateService.listPayRates(params),
     enabled,
     placeholderData: (previousData) => previousData,
@@ -124,15 +125,15 @@ export function useCreatePayRate() {
       // Invalidate and refetch all payrate queries to get fresh data from server
       // This ensures current/upcoming payrates are correctly determined
       queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'payrates'],
+        queryKey: QueryKeys.projects.payrates(projectId),
         refetchType: 'active'
       });
       queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'payrate'],
+        queryKey: QueryKeys.projects.payrate(projectId),
         refetchType: 'active'
       });
       queryClient.invalidateQueries({
-        queryKey: ['payrates', 'list'],
+        queryKey: QueryKeys.payrates.lists(),
         refetchType: 'active'
       });
 
@@ -158,15 +159,15 @@ export function useCreateProjectPayRate() {
       // Invalidate and refetch all payrate queries to get fresh data from server
       // This ensures current/upcoming payrates are correctly determined
       queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'payrates'],
+        queryKey: QueryKeys.projects.payrates(projectId),
         refetchType: 'active'
       });
       queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'payrate'],
+        queryKey: QueryKeys.projects.payrate(projectId),
         refetchType: 'active'
       });
       queryClient.invalidateQueries({
-        queryKey: ['payrates', 'list'],
+        queryKey: QueryKeys.payrates.lists(),
         refetchType: 'active'
       });
 
@@ -193,19 +194,19 @@ export function useUpdatePayRate() {
       // Invalidate and refetch all payrate queries to get fresh data from server
       // This ensures current/upcoming payrates are correctly determined after update
       queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'payrates'],
+        queryKey: QueryKeys.projects.payrates(projectId),
         refetchType: 'active'
       });
       queryClient.invalidateQueries({
-        queryKey: ['projects', projectId, 'payrate'],
+        queryKey: QueryKeys.projects.payrate(projectId),
         refetchType: 'active'
       });
       queryClient.invalidateQueries({
-        queryKey: ['payrates', payRateId],
+        queryKey: QueryKeys.payrates.detail(payRateId),
         refetchType: 'active'
       });
       queryClient.invalidateQueries({
-        queryKey: ['payrates', 'list'],
+        queryKey: QueryKeys.payrates.lists(),
         refetchType: 'active'
       });
 
@@ -227,15 +228,15 @@ export function useDeletePayRate() {
     onSuccess: (_, variables) => {
       const { payRateId, projectId } = variables ?? { payRateId: undefined, projectId: undefined };
       // Get pay rate data from cache to invalidate related queries
-      const payRateData = payRateId ? queryClient.getQueryData(['payrates', payRateId]) : undefined;
+      const payRateData = payRateId ? queryClient.getQueryData(QueryKeys.payrates.detail(payRateId)) : undefined;
 
-      queryClient.removeQueries({ queryKey: ['payrates', payRateId] });
+      queryClient.removeQueries({ queryKey: QueryKeys.payrates.detail(payRateId) });
       queryClient.invalidateQueries({ queryKey: ['payrates', 'list'] });
 
       const targetProjectId = projectId ?? (payRateData ? (payRateData as { project_id: number }).project_id : undefined);
       if (targetProjectId) {
-        queryClient.invalidateQueries({ queryKey: ['projects', targetProjectId, 'payrates'] });
-        queryClient.invalidateQueries({ queryKey: ['projects', targetProjectId, 'payrate'] });
+        queryClient.invalidateQueries({ queryKey: QueryKeys.projects.payrates(targetProjectId) });
+        queryClient.invalidateQueries({ queryKey: QueryKeys.projects.payrate(targetProjectId) });
       }
     },
   });

@@ -16,6 +16,7 @@ import type {
 import type {
   TimesheetFilters,
   CreateTimesheetData,
+  PartnerImportListParams,
 } from '@/types/api/timesheet.types';
 import type {
   ProjectEmployeeListParams,
@@ -91,6 +92,10 @@ export const QueryKeys = {
     },
 
     users: (id: number) => [...QueryKeys.projects.all, id, 'users'] as const,
+    selector: (filters?: { activeOnly?: boolean; flexibleOnly?: boolean; search?: string }) =>
+      [...QueryKeys.projects.all, 'selector', filters] as const,
+    // Singular "current payrate" shape (distinct from the plural list above).
+    payrate: (id: number) => [...QueryKeys.projects.all, id, 'payrate'] as const,
   },
 
   // ========== EMPLOYEES ==========
@@ -108,7 +113,9 @@ export const QueryKeys = {
 
     // Employee relationships
     projects: (id: number, params?: EmployeeProjectListParams) =>
-      [...QueryKeys.employees.all, id, 'projects', params] as const,
+      params === undefined
+        ? [...QueryKeys.employees.all, id, 'projects'] as const
+        : [...QueryKeys.employees.all, id, 'projects', params] as const,
     timesheets: (id: number, filters?: TimesheetFilters) =>
       [...QueryKeys.employees.all, id, 'timesheets', filters] as const,
     assignments: (id: number) => [...QueryKeys.employees.all, id, 'assignments'] as const,
@@ -130,6 +137,15 @@ export const QueryKeys = {
       [...QueryKeys.employees.all, 'by-cccd', cccd] as const,
     users: (employeeId: number) =>
       [...QueryKeys.employees.all, employeeId, 'users'] as const,
+    // Selector dropdown key (employee-selector infinite search).
+    selector: (filters?: { search?: string }) =>
+      [...QueryKeys.employees.all, 'selector', filters] as const,
+    // Invalidation prefix covering every ['employees', 'search', ...] key.
+    searches: () => [...QueryKeys.employees.all, 'search'] as const,
+    // Legacy short detail key ['employees', id] still invalidated in places.
+    byId: (id: number) => [...QueryKeys.employees.all, id] as const,
+    // Legacy singular-root key ['employee', id] (shape contract preserved).
+    employeeRoot: (id: number) => ['employee', id] as const,
   },
 
   // ========== TIMESHEETS ==========
@@ -157,6 +173,9 @@ export const QueryKeys = {
     // Timesheet analytics
     analytics: () => [...QueryKeys.timesheets.all, 'analytics'] as const,
     reports: (params?: ReportParams) => [...QueryKeys.timesheets.all, 'reports', params] as const,
+    grouped: (filters?: TimesheetFilters) => [...QueryKeys.timesheets.all, 'grouped', filters] as const,
+    // Legacy singular-root key ['timesheet'] invalidated after transfer uploads.
+    legacyAll: ['timesheet'] as const,
   },
 
   // ========== PROJECT EMPLOYEES / ASSIGNMENTS ==========
@@ -272,6 +291,7 @@ export const QueryKeys = {
     details: () => [...QueryKeys.settings.all, 'detail'] as const,
     detail: (id: number) => [...QueryKeys.settings.details(), id] as const,
     byKey: (key: string) => [...QueryKeys.settings.all, 'key', key] as const,
+    firstTimePasswordResetJob: ['first-time-password-reset-job'] as const,
   },
 
   // ========== LENDERS ==========
@@ -343,11 +363,38 @@ export const QueryKeys = {
     detail: (txnId: string) => ['admin', 'manual-disbursement', 'detail', txnId] as const,
   },
 
+  // ========== BILLING / EMAIL SETTLEMENT ==========
+  billing: {
+    all: ['billing'] as const,
+    transactions: ['transactions'] as const,
+    ledgerSummary: ['ledger-summary'] as const,
+  },
+
+  // ========== BANK TRANSFER HISTORY ==========
+  bankTransfers: {
+    history: (filters?: { month?: string; ky?: number; search?: string }) =>
+      ['bank-transfer-histories', filters] as const,
+  },
+
+  // ========== PROFILE ==========
+  profile: {
+    completeUser: () => ['profile', 'complete-user'] as const,
+  },
+
+  // ========== PARTNER IMPORTS ==========
+  partnerImports: {
+    all: ['partner-imports'] as const,
+    list: (params?: PartnerImportListParams) => ['partner-imports', params] as const,
+    detail: (id?: number) => ['partner-import', id] as const,
+  },
+
   // ========== AUTH ==========
   auth: {
     all: ['auth'] as const,
     user: () => [...QueryKeys.auth.all, 'user'] as const,
     permissions: () => [...QueryKeys.auth.all, 'permissions'] as const,
+    // Legacy root-level current-user key (['currentUser']) — shape contract.
+    currentUser: ['currentUser'] as const,
   },
 
   // ========== WALLET ==========

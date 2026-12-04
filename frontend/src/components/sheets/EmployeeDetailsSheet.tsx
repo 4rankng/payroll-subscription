@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import type { Employee } from "@/types/api/employee.types";
 import type { Bank } from "@/types/api/bank.types";
 import type { ModalConfig } from "@/types/modal-config.types";
+import { QueryKeys } from '@/lib/queryKeys';
 
 export const modalConfig: ModalConfig = {
   id: 'employee_details_sheet',
@@ -64,13 +65,13 @@ export function EmployeeDetailsSheet({
   const employee = propEmployee || fetchedEmployee;
 
   const handleClose = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['employees'] });
+    queryClient.invalidateQueries({ queryKey: QueryKeys.employees.all });
     onClose();
   }, [queryClient, onClose]);
 
   const handleRefetch = useCallback(() => {
     if (employeeId && !propEmployee) {
-      queryClient.invalidateQueries({ queryKey: ['employee', parseInt(employeeId)] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.employees.employeeRoot(parseInt(employeeId)) });
     }
   }, [employeeId, propEmployee, queryClient]);
 

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { timesheetService } from '@/services/api/timesheet.service';
 import { showErrorNotification } from '@/utils/error-handler';
 import type { PartnerImportFile } from '@/types/api/timesheet.types';
+import { QueryKeys } from '@/lib/queryKeys';
 
 interface UploadBCCVariables {
   file: File;
@@ -19,7 +20,7 @@ export function useUploadBCCTimesheet() {
     mutationFn: ({ file, projectId, forMonth, includeFlexibleEmployees, addOnTop, idempotencyKey }) =>
       timesheetService.uploadBCCFile(file, projectId, forMonth, includeFlexibleEmployees, addOnTop, idempotencyKey),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['partner-imports'] });
+      queryClient.invalidateQueries({ queryKey: QueryKeys.partnerImports.all });
     },
     onError: (error: unknown) => {
       const e = error as { response?: { data?: { message?: string } }; message?: string };

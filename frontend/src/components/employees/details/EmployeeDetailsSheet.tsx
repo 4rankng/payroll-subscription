@@ -40,6 +40,7 @@ import { EmployeeBankInfo } from "./components/EmployeeBankInfo";
 import { EmployeeStatistics } from "./components/EmployeeStatistics";
 import { EmployeeActions } from "./components/EmployeeActions";
 import { EmployeeUserAccessTab } from "./EmployeeUserAccessTab";
+import { QueryKeys } from '@/lib/queryKeys';
 
 interface EmployeeDetailsSheetProps {
   employee?: Employee | null;
@@ -154,7 +155,7 @@ export function EmployeeDetailsSheet({
   // Wrapped close handler with cache invalidation
   const handleClose = useCallback(() => {
     // Invalidate cache to ensure fresh data on next open
-    queryClient.invalidateQueries({ queryKey: ['employees'] });
+    queryClient.invalidateQueries({ queryKey: QueryKeys.employees.all });
     onClose();
   }, [queryClient, onClose]);
 

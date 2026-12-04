@@ -10,6 +10,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { TransferUploadPanel } from '@/components/billing/TransferUploadPanel';
 import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
+import { QueryKeys } from '@/lib/queryKeys';
 
 interface NhapKQDialogProps {
   open: boolean;
@@ -32,8 +33,8 @@ export function NhapKQDialog({ open, onOpenChange }: NhapKQDialogProps) {
   const queryClient = useQueryClient();
 
   const handleUploaded = () => {
-    void queryClient.invalidateQueries({ queryKey: ['billing'] });
-    void queryClient.invalidateQueries({ queryKey: ['timesheet'] });
+    void queryClient.invalidateQueries({ queryKey: QueryKeys.billing.all });
+    void queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.legacyAll });
   };
 
   return (

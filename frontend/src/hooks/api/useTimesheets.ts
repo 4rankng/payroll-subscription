@@ -79,7 +79,7 @@ export const useTimesheets = (filters?: TimesheetFilters) => {
 // Uses server-side grouping to ensure consistent pagination by employee count
 export const useGroupedTimesheets = (filters?: TimesheetFilters) => {
   return useQuery({
-    queryKey: ['timesheets', 'grouped', normalizeFilters(filters)],
+    queryKey: QueryKeys.timesheets.grouped(normalizeFilters(filters)),
     queryFn: () => timesheetService.getGroupedTimesheets(filters),
     staleTime: 0,
     placeholderData: (prev) => prev, // keep previous data visible while new query loads
@@ -592,7 +592,7 @@ export const useEmployeeTimesheets = (
   enabled = true
 ) => {
   return useQuery({
-    queryKey: ['employees', employeeId, 'timesheets', filters],
+    queryKey: QueryKeys.employees.timesheets(employeeId, filters),
     queryFn: () => timesheetService.getEmployeeTimesheets(employeeId, filters),
     enabled: enabled && !!employeeId,
   });

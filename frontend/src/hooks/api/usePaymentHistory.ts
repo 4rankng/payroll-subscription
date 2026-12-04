@@ -3,6 +3,7 @@ import { billingService } from '@/services/api/billing.service';
 import { getCurrentMonthValue } from '@/utils/bankTransferHistoryHelpers';
 import { showErrorNotification, showSuccessNotification } from '@/utils/error-handler';
 import type { PaymentHistory, PaymentHistoryFilters } from '@/types/api/payroll.types';
+import { QueryKeys } from '@/lib/queryKeys';
 
 export interface PaymentHistoryResult {
   rows: PaymentHistory[];
@@ -72,7 +73,7 @@ async function fetchLedgerPage(
 export function useBankTransferHistories(filters: PaymentHistoryFilters) {
   const month = filters.month ?? getCurrentMonthValue();
   return useQuery<PaymentHistoryResult>({
-    queryKey: ['bank-transfer-histories', { month, ky: filters.ky, search: filters.search }],
+    queryKey: QueryKeys.bankTransfers.history({ month, ky: filters.ky, search: filters.search }),
     // Surface failures without a silent backoff — the transport layer already
     // retries transient reads, and the UI offers an explicit "Thử lại" button.
     // Stacked query retries kept the skeleton up well past a reasonable wait.

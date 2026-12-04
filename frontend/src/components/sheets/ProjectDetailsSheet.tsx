@@ -23,6 +23,7 @@ import { GeofenceSection } from "@/components/projects/details/GeofenceSection";
 import { ShiftNamesSection } from "@/components/projects/details/ShiftNamesSection";
 import { Edit3, Trash2, Plus, LayoutGrid, Users, DollarSign, ShieldCheck } from "lucide-react";
 import type { ModalConfig } from "@/types/modal-config.types";
+import { QueryKeys } from '@/lib/queryKeys';
 
 // Internal tab ids. External callers (URL ?tab=, useProjectModals) use a legacy
 // vocabulary ('info' | 'employees' | 'payrates' | 'timesheet' | 'settings') which
@@ -169,8 +170,8 @@ function ProjectDetailsSheet({
   // Wrapped close handler with cache invalidation
   const handleClose = useCallback(() => {
     // Invalidate cache to ensure fresh data on next open
-    queryClient.invalidateQueries({ queryKey: ['projects'] });
-    queryClient.invalidateQueries({ queryKey: ['employees'] });
+    queryClient.invalidateQueries({ queryKey: QueryKeys.projects.all });
+    queryClient.invalidateQueries({ queryKey: QueryKeys.employees.all });
 
     // Use modal navigation system if opened via URL, otherwise use prop callback
     if (searchParams.has('modal')) {

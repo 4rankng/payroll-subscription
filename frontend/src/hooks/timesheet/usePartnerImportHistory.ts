@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { timesheetService } from '@/services/api/timesheet.service';
 import type { PartnerImportListParams } from '@/types/api/timesheet.types';
+import { QueryKeys } from '@/lib/queryKeys';
 
 interface UsePartnerImportHistoryOptions {
   params?: PartnerImportListParams;
@@ -9,7 +10,7 @@ interface UsePartnerImportHistoryOptions {
 
 export function usePartnerImportHistory({ params, enabled = true }: UsePartnerImportHistoryOptions = {}) {
   return useQuery({
-    queryKey: ['partner-imports', params],
+    queryKey: QueryKeys.partnerImports.list(params),
     queryFn: () => timesheetService.listPartnerImports(params),
     staleTime: 30_000,
     enabled: enabled && !!params,

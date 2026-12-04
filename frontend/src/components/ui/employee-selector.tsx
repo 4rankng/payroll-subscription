@@ -6,6 +6,7 @@ import { employeeService } from '@/services/api/employee.service';
 import { cn } from '@/lib/utils';
 import { Users } from 'lucide-react';
 import type { Employee, EmployeeFilters } from '@/types/api/employee.types';
+import { QueryKeys } from '@/lib/queryKeys';
 
 interface EmployeeSelectorProps {
   value?: Employee | null;
@@ -43,7 +44,7 @@ export function EmployeeSelector({
     hasNextPage,
     isFetchingNextPage
   } = useInfiniteQuery({
-    queryKey: ['employees', 'selector', { search: debouncedSearchValue }],
+    queryKey: QueryKeys.employees.selector({ search: debouncedSearchValue }),
     queryFn: async ({ pageParam = 1 }) => {
       if (includeAvailableOnly) {
         return { data: availableEmployees, pagination: null };

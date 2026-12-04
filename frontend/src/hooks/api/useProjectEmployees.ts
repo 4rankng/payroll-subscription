@@ -14,6 +14,7 @@ import {
   checkInConfigurationInfiniteKey,
   checkInConfigurableProjectsKey,
 } from '@/lib/queryKeys';
+import { QueryKeys } from '@/lib/queryKeys';
 import type {
   ProjectEmployeeListParams,
   EmployeeProjectListParams,
@@ -214,11 +215,11 @@ export function useAssignEmployeeToProject() {
 
       // Also invalidate employee list queries to update employee tables
       queryClient.invalidateQueries({
-        queryKey: ['employees', 'list']
+        queryKey: QueryKeys.employees.lists()
       });
       // Invalidate search queries that might include assigned employees
       queryClient.invalidateQueries({
-        queryKey: ['employees', 'search']
+        queryKey: QueryKeys.employees.searches()
       });
     },
   });
@@ -264,16 +265,16 @@ export function useUpdateEmployeeProjectAssignment() {
 
       // Invalidate individual employee data to refresh current_projects
       queryClient.invalidateQueries({
-        queryKey: ['employees', employeeId]
+        queryKey: QueryKeys.employees.byId(employeeId)
       });
 
       // Also invalidate employee list queries to update employee tables
       queryClient.invalidateQueries({
-        queryKey: ['employees', 'list']
+        queryKey: QueryKeys.employees.lists()
       });
       // Invalidate search queries that might include this employee
       queryClient.invalidateQueries({
-        queryKey: ['employees', 'search']
+        queryKey: QueryKeys.employees.searches()
       });
     },
   });
@@ -322,21 +323,21 @@ export function useRemoveEmployeesFromProject() {
       // Invalidate individual employee detail caches to update current_projects
       removedEmployeeIds.forEach(employeeId => {
         queryClient.invalidateQueries({
-          queryKey: ['employees', 'detail', employeeId]
+          queryKey: QueryKeys.employees.detail(employeeId)
         });
         // Also invalidate the older pattern for backward compatibility
         queryClient.invalidateQueries({
-          queryKey: ['employees', employeeId]
+          queryKey: QueryKeys.employees.byId(employeeId)
         });
       });
 
       // Also invalidate employee list queries to update employee tables
       queryClient.invalidateQueries({
-        queryKey: ['employees', 'list']
+        queryKey: QueryKeys.employees.lists()
       });
       // Invalidate search queries that might include removed employees
       queryClient.invalidateQueries({
-        queryKey: ['employees', 'search']
+        queryKey: QueryKeys.employees.searches()
       });
     },
   });

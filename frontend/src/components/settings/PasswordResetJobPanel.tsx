@@ -4,6 +4,7 @@ import { userService } from '@/services/api/user.service';
 import type { PasswordResetJobResult, PasswordResetJobStatus } from '@/services/api/user.service';
 import { showErrorNotification, showSuccessNotification } from '@/utils/error-handler';
 import { Button } from '@/components/ui/button';
+import { QueryKeys } from '@/lib/queryKeys';
 
 /**
  * Admin console card for the first-time-login password reset job
@@ -13,7 +14,7 @@ import { Button } from '@/components/ui/button';
  */
 export function PasswordResetJobPanel() {
   const statusQuery = useQuery({
-    queryKey: ['first-time-password-reset-job'],
+    queryKey: QueryKeys.settings.firstTimePasswordResetJob,
     queryFn: () => userService.getFirstTimePasswordResetStatus(),
     // Poll while a run is in flight; a completed/no-run state stays static.
     refetchInterval: (query) =>

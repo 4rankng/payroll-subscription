@@ -5,6 +5,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { projectService } from '@/services/api/project.service';
 import { cn } from '@/lib/utils';
 import type { Project } from '@/types/api/project.types';
+import { QueryKeys } from '@/lib/queryKeys';
 
 interface ProjectSelectorProps {
   value?: Project | null;
@@ -39,7 +40,7 @@ export function ProjectSelector({
     hasNextPage,
     isFetchingNextPage
   } = useInfiniteQuery({
-    queryKey: ['projects', 'selector', { activeOnly, flexibleOnly, search: debouncedSearchValue }],
+    queryKey: QueryKeys.projects.selector({ activeOnly, flexibleOnly, search: debouncedSearchValue }),
     queryFn: async ({ pageParam = 1 }) => {
       const filters = {
         page: pageParam,
