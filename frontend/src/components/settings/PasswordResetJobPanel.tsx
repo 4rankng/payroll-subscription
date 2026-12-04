@@ -21,12 +21,13 @@ export function PasswordResetJobPanel() {
   const startJob = useStartFirstTimePasswordReset();
   useEffect(() => {
     if (!startJob.isSuccess) return;
+    showSuccessNotification('Đã bắt đầu đặt lại mật khẩu mặc định');
+    void statusQuery.refetch();
+  }, [startJob.isSuccess, statusQuery]);
 
-      showSuccessNotification('Đã bắt đầu đặt lại mật khẩu mặc định');
-      void statusQuery.refetch();
-    },
-    onError: (error: Error) => showErrorNotification(error),
-  });
+  useEffect(() => {
+    if (startJob.error) showErrorNotification(startJob.error as Error);
+  }, [startJob.error]);
 
   const progress = isProcessingJob(statusQuery.data) ? statusQuery.data : null;
   const processing = progress !== null;
