@@ -137,6 +137,25 @@ export const useCurrentUser = () => {
   });
 };
 
+/**
+ * /auth/me for the forced password-change gate. Always fresh (staleTime 0,
+ * refetch on mount) so a just-flagged employee sees the gate immediately.
+ * Callers idle the query by passing enabled=false once /auth/me has answered
+ * "no change needed" this session: every employee /auth/me runs an argon2id
+ * compare (~64MB alloc, tens of ms CPU), so refetching on every window focus
+ * would tax the auth path forever.
+ */
+export const useCurrentUserForPasswordGate = (enabled: boolean) => {
+  return useQuery({
+    queryKey: QueryKeys.auth.currentUser,
+    queryFn: () => authService.getCurrentUser(),
+    enabled,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+  });
+};
+
 export const useChangePassword = () => {
 
   return useMutation({

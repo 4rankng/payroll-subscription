@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -19,7 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { CheckCircle2, Circle, Eye, EyeOff, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/contexts';
-import { useLogout } from '@/hooks/api/useAuth';
+import { useLogout, useCurrentUserForPasswordGate } from '@/hooks/api/useAuth';
 import { authService } from '@/services/api/auth.service';
 import type { ChangePasswordRequest, User } from '@/types/api/auth.types';
 import { showSuccessNotification } from '@/utils/error-handler';
@@ -97,14 +97,7 @@ export const ForceChangePasswordDialog = () => {
   const cachedUser = queryClient.getQueryData<User>(QueryKeys.auth.currentUser);
   const cleared = cachedUser ? !cachedUser.must_change_password : false;
 
-  const currentUserQuery = useQuery({
-    queryKey: QueryKeys.auth.currentUser,
-    queryFn: () => authService.getCurrentUser(),
-    enabled: isEmployee && !cleared,
-    staleTime: 0,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: false,
-  });
+  const currentUserQuery = useCurrentUserForPasswordGate(isEmployee && !cleared);
 
   // Dedicated mutation instead of useProfile()'s shared one — mounting
   // useProfile here would light up its complete-user-profile query for every

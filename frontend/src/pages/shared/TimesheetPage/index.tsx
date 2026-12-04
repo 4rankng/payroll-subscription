@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, FileUp, FileSpreadsheet, Plus, X } from "lucide-react";
 import { Clock, DotsVertical, Download01, BankNote01 } from "@untitledui/icons";
 import { ChuyenLoDialog } from "@/components/timesheet/ChuyenLoDialog";
@@ -27,8 +27,7 @@ import { BCCUploadModal } from "@/components/timesheet/BCCUploadModal";
 import { UploadHistorySheet } from "@/components/timesheet/UploadHistorySheet";
 import { RejectUnpaidTimesheetsDialog } from "@/components/timesheet/RejectUnpaidTimesheetsDialog";
 import { TransferUploadPanel } from "@/components/billing/TransferUploadPanel";
-import { billingKeys } from "@/hooks/api/useBilling";
-import { billingService } from "@/services/api/billing.service";
+import { billingKeys, useBankTransferExport } from "@/hooks/api/useBilling";
 import { useAuth } from "@/contexts";
 import { cn } from "@/lib/utils";
 import { hasCapability } from "@/lib/rbac";
@@ -274,14 +273,7 @@ export default function TimesheetPage() {
   // the selected month and upload the bank's result workbook for reconciliation.
   const queryClient = useQueryClient();
 
-  const bankTransferExport = useMutation({
-    mutationFn: async () => {
-      // The service routes through apiClient.download: the file is fetched as
-      // a blob and saved under the backend's Content-Disposition filename —
-      // apiClient.get's envelope unwrap never yields a Blob.
-      await billingService.exportBankTransferHistories({ month: displayMonth });
-    },
-  });
+  const bankTransferExport = useBankTransferExport(displayMonth);
 
   const handleTransferUploaded = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: billingKeys.all });

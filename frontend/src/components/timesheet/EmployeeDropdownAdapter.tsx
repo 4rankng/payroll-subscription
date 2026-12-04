@@ -1,9 +1,7 @@
 import { useMemo, useCallback } from 'react';
 import { EmployeeSelector } from '@/components/ui/employee-selector';
-import { useQuery } from '@tanstack/react-query';
-import { employeeService } from '@/services/api/employee.service';
 import type { Employee } from '@/types/api/employee.types';
-import { QueryKeys } from '@/lib/queryKeys';
+import { useWorkingEmployeesForSelection } from '@/hooks/api/useEmployees';
 
 interface EmployeeDropdownAdapterProps {
   value: string; // employee ID as string
@@ -34,17 +32,9 @@ export function EmployeeDropdownAdapter({
   pillStyle = false,
 }: EmployeeDropdownAdapterProps) {
   // Fetch all employees data for finding selected employee
-  const { data: employeesData } = useQuery({
-    queryKey: QueryKeys.employees.list({ page: 1, pageSize: 1000, status: 'working' }),
-    queryFn: () => employeeService.getEmployees({
-      page: 1,
-      pageSize: 1000,
-      status: 'working',
-      sortBy: 'fullname',
-      sortOrder: 'asc'
-    }),
-    enabled: !!value && value !== 'all' && !includeAvailableOnly
-  });
+  const { data: employeesData } = useWorkingEmployeesForSelection(
+    !!value && value !== 'all' && !includeAvailableOnly
+  );
 
   // Convert string ID to Employee object for EmployeeSelector
   const selectedEmployee = useMemo(() => {

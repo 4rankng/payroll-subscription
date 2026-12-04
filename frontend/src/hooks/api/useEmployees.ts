@@ -572,3 +572,23 @@ export const useRevokeEmployeeAccess = () => {
     // Error handling is now done globally in React Query
   });
 };
+
+/**
+ * Wide (pageSize 1000) working-employees lookup used by the timesheet
+ * employee dropdown to resolve a selected employee id to its record.
+ * NOTE: keeps the endpoint's pageSize-1000 request verbatim even though the
+ * server caps pages at 100 — centralizing must not change behavior.
+ */
+export function useWorkingEmployeesForSelection(enabled: boolean) {
+  return useQuery({
+    queryKey: QueryKeys.employees.list({ page: 1, pageSize: 1000, status: 'working' }),
+    queryFn: () => employeeService.getEmployees({
+      page: 1,
+      pageSize: 1000,
+      status: 'working',
+      sortBy: 'fullname',
+      sortOrder: 'asc',
+    }),
+    enabled,
+  });
+}

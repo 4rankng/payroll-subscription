@@ -1,10 +1,13 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
-import { userService } from '@/services/api/user.service';
-import type { PasswordResetJobResult, PasswordResetJobStatus } from '@/services/api/user.service';
 import { showErrorNotification, showSuccessNotification } from '@/utils/error-handler';
 import { Button } from '@/components/ui/button';
-import { QueryKeys } from '@/lib/queryKeys';
+import {
+  isJobResult,
+  isProcessingJob,
+  useFirstTimePasswordResetJobStatus,
+  useStartFirstTimePasswordReset,
+} from '@/hooks/api/usePasswordResetJob';
 
 /**
  * Admin console card for the first-time-login password reset job
@@ -13,27 +16,21 @@ import { QueryKeys } from '@/lib/queryKeys';
  * ResetFirstTimeLoginPasswords + GetPasswordResetJobStatus.
  */
 export function PasswordResetJobPanel() {
-  const statusQuery = useQuery({
-    queryKey: QueryKeys.settings.firstTimePasswordResetJob,
-    queryFn: () => userService.getFirstTimePasswordResetStatus(),
-    // Poll while a run is in flight; a completed/no-run state stays static.
-    refetchInterval: (query) =>
-      isProcessing(query.state.data) ? 3000 : false,
-    refetchIntervalInBackground: false,
-  });
+  const statusQuery = useFirstTimePasswordResetJobStatus();
 
-  const startJob = useMutation({
-    mutationFn: () => userService.startFirstTimePasswordReset(),
-    onSuccess: () => {
+  const startJob = useStartFirstTimePasswordReset();
+  useEffect(() => {
+    if (!startJob.isSuccess) return;
+
       showSuccessNotification('Đã bắt đầu đặt lại mật khẩu mặc định');
       void statusQuery.refetch();
     },
     onError: (error: Error) => showErrorNotification(error),
   });
 
-  const progress = isProcessing(statusQuery.data) ? statusQuery.data : null;
+  const progress = isProcessingJob(statusQuery.data) ? statusQuery.data : null;
   const processing = progress !== null;
-  const result = isResult(statusQuery.data) ? statusQuery.data : null;
+  const result = isJobResult(statusQuery.data) ? statusQuery.data : null;
 
   return (
     <div className="console-panel space-y-3 p-3" data-testid="password-reset-job-panel">
@@ -107,14 +104,3 @@ export function PasswordResetJobPanel() {
   );
 }
 
-function isProcessing(
-  data: PasswordResetJobStatus | PasswordResetJobResult | null | undefined,
-): data is PasswordResetJobStatus {
-  return !!data && 'status' in data && data.status === 'processing';
-}
-
-function isResult(
-  data: PasswordResetJobStatus | PasswordResetJobResult | null | undefined,
-): data is PasswordResetJobResult {
-  return !!data && !('status' in data);
-}

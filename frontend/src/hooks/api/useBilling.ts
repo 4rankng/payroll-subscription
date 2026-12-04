@@ -81,3 +81,16 @@ export const useBillingReport = (workMonth: string) =>
     queryFn: () => billingService.getReport(workMonth),
     enabled: workMonth.length === 7,
   });
+
+/**
+ * Ketoan-only bank-transfer workflow (TimesheetPage): export the
+ * bulk-transfer file for one month as a downloadable blob. The service
+ * routes through apiClient.download: the file is fetched as a blob and saved
+ * under the backend's Content-Disposition filename — apiClient.get's
+ * envelope unwrap never yields a Blob.
+ */
+export function useBankTransferExport(month: string) {
+  return useMutation({
+    mutationFn: () => billingService.exportBankTransferHistories({ month }),
+  });
+}
