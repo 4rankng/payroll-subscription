@@ -22,7 +22,7 @@ import type {
 } from '@/types/api/timesheet.types';
 import type { CashReadinessParams } from '@/types/api/cash-readiness.types';
 import { addItemToList, updateItemInList, removeItemFromList, updateSummaryCount, batchUpdateItemsInList } from '@/utils/cacheUpdates';
-import { invalidateCache } from '@/lib/cache/invalidationService';
+import { invalidateTimesheetRelations, invalidateTimesheetLists, invalidateGlobalStats } from '@/hooks/api/invalidationHelpers';
 import { QueryKeys } from '@/lib/queryKeys';
 import { toast } from '@/components/ui/sonner';
 
@@ -115,14 +115,11 @@ export const useCreateTimesheet = () => {
       // Set the new timesheet in cache for detail views first
       queryClient.setQueryData(QueryKeys.timesheets.detail(newTimesheet.id), newTimesheet);
 
-      // Use centralized invalidation service with proper context
-      // Extract employee_id and project_id from the timesheet response
-      invalidateCache('timesheet:create', {
+      invalidateTimesheetRelations(queryClient, {
         timesheetId: newTimesheet.id,
-        data: {
-          employee_id: newTimesheet.employee_id,
-          project_id: newTimesheet.project_id,
-        },
+        employeeId: newTimesheet.employee_id,
+        projectId: newTimesheet.project_id,
+        withCurrentProjects: true,
       });
 
       // Only show success notification if response.message exists from API
@@ -223,13 +220,12 @@ export const useUpdateTimesheet = () => {
       updateItemInList(queryClient, QueryKeys.timesheets.lists(), updatedTimesheet as unknown as Record<string, unknown>);
       queryClient.setQueryData(QueryKeys.timesheets.detail(id), updatedTimesheet);
 
-      // Use centralized invalidation service
-      invalidateCache('timesheet:update', {
+      invalidateTimesheetRelations(queryClient, {
         timesheetId: id,
-        data: {
-          employee_id: updatedTimesheet.employee_id,
-          project_id: updatedTimesheet.project_id,
-        },
+        employeeId: updatedTimesheet.employee_id,
+        projectId: updatedTimesheet.project_id,
+        withDetail: true,
+        withEmployeeSummary: true,
       });
 
       // Only show success notification if response has a message
@@ -255,14 +251,10 @@ export const useDeleteTimesheet = () => {
       removeItemFromList(queryClient, QueryKeys.timesheets.lists(), deletedId);
       queryClient.removeQueries({ queryKey: QueryKeys.timesheets.detail(deletedId) });
 
-      // Use centralized invalidation service
-      // If we have the timesheet context, use it for targeted invalidation
-      invalidateCache('timesheet:delete', {
-        timesheetId: deletedId,
-        data: context?.timesheet ? {
-          employee_id: context.timesheet.employee_id,
-          project_id: context.timesheet.project_id,
-        } : {},
+      invalidateTimesheetRelations(queryClient, {
+        employeeId: context?.timesheet.employee_id,
+        projectId: context?.timesheet.project_id,
+        withEmployeeSummary: true,
       });
 
       // Only show success notification if response has a message
@@ -283,13 +275,12 @@ export const useApproveTimesheet = () => {
       updateItemInList(queryClient, QueryKeys.timesheets.lists(), approvedTimesheet as unknown as Record<string, unknown>);
       queryClient.setQueryData(QueryKeys.timesheets.detail(approvedTimesheet.id), approvedTimesheet);
 
-      // Use centralized invalidation service
-      invalidateCache('timesheet:approve', {
+      invalidateTimesheetRelations(queryClient, {
         timesheetId: approvedTimesheet.id,
-        data: {
-          employee_id: approvedTimesheet.employee_id,
-          project_id: approvedTimesheet.project_id,
-        },
+        employeeId: approvedTimesheet.employee_id,
+        projectId: approvedTimesheet.project_id,
+        withDetail: true,
+        withEmployeeSummary: true,
       });
 
       // Only show success notification if response has a message
@@ -330,13 +321,12 @@ export const useRejectTimesheet = () => {
       updateItemInList(queryClient, QueryKeys.timesheets.lists(), rejectedTimesheet as unknown as Record<string, unknown>);
       queryClient.setQueryData(QueryKeys.timesheets.detail(rejectedTimesheet.id), rejectedTimesheet);
 
-      // Use centralized invalidation service
-      invalidateCache('timesheet:reject', {
+      invalidateTimesheetRelations(queryClient, {
         timesheetId: rejectedTimesheet.id,
-        data: {
-          employee_id: rejectedTimesheet.employee_id,
-          project_id: rejectedTimesheet.project_id,
-        },
+        employeeId: rejectedTimesheet.employee_id,
+        projectId: rejectedTimesheet.project_id,
+        withDetail: true,
+        withEmployeeSummary: true,
       });
 
       // Only show success notification if response has a message
@@ -412,11 +402,14 @@ export const useBulkRejectTimesheets = () => {
 
 // Reject all non-paid timesheets in one project and inclusive date range.
 export const useRejectUnpaidTimesheets = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (data: RejectUnpaidTimesheetsData) =>
       timesheetService.rejectUnpaid(data),
     onSuccess: (result) => {
-      void invalidateCache('timesheet:bulkReject');
+      void queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.all });
+      invalidateGlobalStats(queryClient);
       const successMessage = result.rejected_count > 0
         ? `Đã loại ${result.rejected_count} bảng công chưa thanh toán`
         : 'Không có bảng công chưa thanh toán phù hợp';
@@ -449,13 +442,12 @@ export const useResetTimesheet = () => {
         timesheet_ids: [timesheet.id]
       }),
     onSuccess: (result, variables) => {
-      // Use centralized invalidation service with proper context for single timesheet
-      invalidateCache('timesheet:reset', {
+      invalidateTimesheetRelations(queryClient, {
         timesheetId: variables.id,
-        data: {
-          employee_id: variables.employee_id,
-          project_id: variables.project_id,
-        }
+        employeeId: variables.employee_id,
+        projectId: variables.project_id,
+        withDetail: true,
+        withEmployeeSummary: true,
       });
 
       showSuccessNotification('Timesheet đã được đặt lại thành công');
@@ -471,8 +463,8 @@ export const useBulkResetTimesheets = () => {
   return useMutation({
     mutationFn: (data: BulkResetData) => timesheetService.bulkReset(data),
     onSuccess: (result, variables) => {
-      // Use centralized invalidation service for better cache management
-      invalidateCache('timesheet:bulkReset');
+      invalidateTimesheetLists(queryClient);
+      invalidateGlobalStats(queryClient);
 
       showBulkOperationNotification(result, 'reset');
     },

@@ -1,24 +1,28 @@
 import { renderHook } from '@testing-library/react';
 import { useMutation } from '@tanstack/react-query';
 import { beforeEach, vi } from 'vitest';
-import { invalidateCache } from '@/lib/cache/invalidationService';
 import { timesheetService } from '@/services/api/timesheet.service';
 import { showSuccessNotification } from '@/utils/error-handler';
 import { toast } from '@/components/ui/sonner';
+import { QueryKeys } from '@/lib/queryKeys';
+import { invalidateGlobalStats } from './invalidationHelpers';
 import { useRejectUnpaidTimesheets } from './useTimesheets';
 
 vi.mock('@tanstack/react-query', () => ({
   useMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useQuery: vi.fn(),
-  useQueryClient: vi.fn(),
+  useQueryClient: vi.fn(() => queryClient),
 }));
+
+const queryClient = { invalidateQueries: vi.fn() };
 
 vi.mock('@/services/api/timesheet.service', () => ({
   timesheetService: { rejectUnpaid: vi.fn() },
 }));
 
-vi.mock('@/lib/cache/invalidationService', () => ({
-  invalidateCache: vi.fn().mockResolvedValue(undefined),
+vi.mock('@/hooks/api/invalidationHelpers', () => ({
+  invalidateTimesheetLists: vi.fn(),
+  invalidateGlobalStats: vi.fn(),
 }));
 
 vi.mock('@/utils/error-handler', () => ({
@@ -62,7 +66,8 @@ describe('useRejectUnpaidTimesheets', () => {
     options.onSuccess({ rejected_count: 4, post_commit_complete: true, warnings: [] });
 
     expect(timesheetService.rejectUnpaid).toHaveBeenCalledWith(payload);
-    expect(invalidateCache).toHaveBeenCalledWith('timesheet:bulkReject');
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: QueryKeys.timesheets.all });
+    expect(invalidateGlobalStats).toHaveBeenCalled();
     expect(showSuccessNotification).toHaveBeenCalledWith(
       'Đã loại 4 bảng công chưa thanh toán',
     );
@@ -91,6 +96,7 @@ describe('useRejectUnpaidTimesheets', () => {
       duration: 8000,
     });
     expect(showSuccessNotification).not.toHaveBeenCalled();
-    expect(invalidateCache).toHaveBeenCalledWith('timesheet:bulkReject');
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: QueryKeys.timesheets.all });
+    expect(invalidateGlobalStats).toHaveBeenCalled();
   });
 });

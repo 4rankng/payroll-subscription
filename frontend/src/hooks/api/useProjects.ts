@@ -4,7 +4,7 @@ import { isForbiddenError, isNotFoundError } from '@/hooks/api/usePayRates';
 import { useDebounce } from '@/hooks/useDebounce';
 import { QueryKeys } from '@/lib/queryKeys';
 import { showErrorNotification, showSuccessNotification } from '@/utils/error-handler';
-import { invalidateCache } from '@/lib/cache/invalidationService';
+import { invalidateProjectContext, invalidateProjectLists, invalidateEmployeeLists, invalidateTimesheetLists, invalidateAssignmentLists, invalidateGlobalStats } from '@/hooks/api/invalidationHelpers';
 import { REFERENCE_DATA_STALE_TIME_MS } from '@/lib/cache/queryCacheTimes';
 import { authManager } from '@/lib/auth';
 import { canViewProjects } from '@/lib/permissions';
@@ -275,11 +275,9 @@ export const useUpdateProject = () => {
         updatedProject
       );
 
-      // Use new invalidation service for related cache updates
-      await invalidateCache('project:update', {
-        projectId: updatedProject.id,
-        data: updatedProject as unknown as { employee_id?: number; project_id?: number; [key: string]: unknown },
-      });
+      invalidateProjectContext(queryClient, updatedProject.id);
+      invalidateProjectLists(queryClient);
+      invalidateGlobalStats(queryClient);
 
       if (response.message) {
         showSuccessNotification(response.message);
@@ -299,10 +297,12 @@ export const useDeleteProject = () => {
       // Remove the project detail query immediately
       queryClient.removeQueries({ queryKey: QueryKeys.projects.detail(deletedId) });
 
-      // Use new invalidation service for comprehensive cleanup
-      await invalidateCache('project:delete', {
-        projectId: deletedId,
-      });
+      invalidateProjectContext(queryClient, deletedId);
+      invalidateProjectLists(queryClient);
+      invalidateEmployeeLists(queryClient);
+      invalidateTimesheetLists(queryClient);
+      invalidateAssignmentLists(queryClient);
+      invalidateGlobalStats(queryClient);
 
       if (response.message) {
         showSuccessNotification(response.message);

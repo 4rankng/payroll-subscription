@@ -33,7 +33,7 @@ import {
   showErrorNotification,
   showSuccessNotification,
 } from "@/utils/error-handler";
-import { invalidateCache } from "@/lib/cache/invalidationService";
+import { invalidateEmployeeLists, invalidateGlobalStats } from "@/hooks/api/invalidationHelpers";
 import { authManager } from "@/lib/auth";
 import { canViewEmployees } from "@/lib/permissions";
 
@@ -240,10 +240,8 @@ export const useCreateEmployee = () => {
           );
         }
 
-        // Use centralized cache invalidation system
-        await invalidateCache("employee:create", {
-          employeeId: newEmployee.id,
-        });
+        invalidateEmployeeLists(queryClient);
+        invalidateGlobalStats(queryClient);
 
         if (response.message) {
           showSuccessNotification(response.message);
@@ -253,7 +251,8 @@ export const useCreateEmployee = () => {
         console.error("Error in onSuccess handler:", error);
 
         // Still invalidate queries to get fresh data even if cache update fails
-        await invalidateCache("employee:create", {});
+        invalidateEmployeeLists(queryClient);
+        invalidateGlobalStats(queryClient);
 
         // No fallback message - only show notification if response.message exists
       }

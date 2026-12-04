@@ -64,7 +64,6 @@ import { SecureModalProvider } from "@/components/modals/SecureModalProvider";
 import ModalRouter from "@/components/modals/ModalRouter";
 import { ForceChangePasswordDialog } from "@/components/ForceChangePasswordDialog";
 import { showErrorNotification, isNetworkError, handleNetworkError } from "@/utils/error-handler";
-import { initInvalidationService } from "@/lib/cache/invalidationService";
 import { setupQueryPersistence } from "@/lib/cache/queryPersister";
 import { isIncognitoMode } from "@/utils/dom-safety";
 import { EnvironmentBanner } from "@/components/EnvironmentBanner";
@@ -184,18 +183,6 @@ const queryClient = new QueryClient({
     },
   }),
   mutationCache: new MutationCache({
-    onSuccess: (_data, _variables, _context, mutation) => {
-      // Only invalidate related queries based on mutation metadata
-      // This prevents unnecessary refetching of unrelated data
-      if (mutation.meta?.invalidates) {
-        const queryKeys = Array.isArray(mutation.meta.invalidates)
-          ? mutation.meta.invalidates
-          : [mutation.meta.invalidates];
-        queryKeys.forEach((queryKey: unknown[]) => {
-          queryClient.invalidateQueries({ queryKey });
-        });
-      }
-    },
     onError: (error, _variables, _context, mutation) => {
       // Skip error notification if the mutation has its own onError handler
       // This prevents double notifications
@@ -227,9 +214,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-// Initialize the global invalidation service
-initInvalidationService(queryClient);
 
 // Persist query cache to sessionStorage (survives page refresh)
 setupQueryPersistence(queryClient);
