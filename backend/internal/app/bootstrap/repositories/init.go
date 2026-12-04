@@ -41,7 +41,7 @@ func Initialize(db *persistence.Database, eventBus domain.EventBus) *Repositorie
 		Payrate:            persistence.NewPayrateRepository(db),
 		Notification:       persistence.NewNotificationRepository(db),
 		Settings:           persistence.NewSettingsRepository(db),
-		Asset:              persistence.NewAssetRepository(db, eventBus),
+		Asset:              persistence.NewAssetRepository(db),
 		PushSubscription:   persistence.NewPushSubscriptionRepository(db.DB),
 		TransferUpload:     persistence.NewTransferUploadRepository(db),
 		EmployeePayCycle:   persistence.NewEmployeePayCycleRepository(db),

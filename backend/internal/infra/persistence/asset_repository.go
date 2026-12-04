@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"api-server/internal/domain"
-	"api-server/internal/infra/observability"
 	"api-server/internal/infra/persistence/common"
 	"api-server/internal/pkg/timeutil"
 
@@ -16,13 +15,11 @@ import (
 
 type AssetRepository struct {
 	*BaseRepository
-	eventBus domain.EventBus
 }
 
-func NewAssetRepository(db *Database, eventBus domain.EventBus) domain.AssetRepository {
+func NewAssetRepository(db *Database) domain.AssetRepository {
 	return &AssetRepository{
 		BaseRepository: NewBaseRepository(db),
-		eventBus:       eventBus,
 	}
 }
 
@@ -31,17 +28,9 @@ func (r *AssetRepository) Create(ctx context.Context, asset *domain.Asset) (*dom
 		return nil, domain.NewInternalError("failed to create asset", err)
 	}
 
-	// Emit audit event for asset creation (only for user-initiated actions)
-	// System-created assets (uploaded_by = 0) are not audited
-	if r.eventBus != nil && asset.UploadedBy > 0 {
-		event := domain.NewAssetCreatedEvent(ctx, asset)
-		// Publish in a non-blocking way
-		go func() {
-			if err := r.eventBus.Publish(context.Background(), event); err != nil {
-				observability.GetLogger().Error("failed to publish AssetCreatedEvent", "error", err)
-			}
-		}()
-	}
+	// Domain events for asset creation are published by the asset app service
+	// (asset.Service.UploadAsset*) after the insert returns, so the audit
+	// event carries the request's trace/audit context exactly once.
 
 	return asset, nil
 }
