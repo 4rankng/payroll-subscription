@@ -1,56 +1,40 @@
 <!-- Parent: ../AGENTS.md -->
-<!-- Generated: 2026-06-07 | Updated: 2026-06-07 -->
+<!-- Generated: 2026-06-07 | Updated: 2026-12-04 -->
 
 # timesheet — Timesheet Feature Components
 
 ## Purpose
 
-Components for the timesheet management feature: entry tables, calendar view, bulk import/export, approval status badges, grouped tables by employee, BCC upload, mobile entry forms, email history, and edit request handling. This is one of the largest component domains in the application.
+Live components for the timesheet management feature: grouped tables by employee, list views, filters, status badges, BCC (Bảng Chấm Công) upload, upload history, edit-result dialog, bulk reject dialogs, and mobile list/header pieces. (Legacy entry-table, calendar, email-history and old mobile-entry components were removed as dead code in PAYSUB-159; the live entry flow lives under `../sheets/timesheet-entry/`.)
 
 ## Key Files
 
 | File | Description |
 |------|-------------|
-| `TimesheetEntryTable.tsx` | Main desktop timesheet entry table with inline editing |
-| `TimesheetGroupedTable.tsx` | Timesheet entries grouped by employee with collapsible sections |
-| `TimesheetListTable.tsx` | Simplified timesheet list view |
-| `TimesheetCalendarView.tsx` | Calendar-based timesheet visualization |
+| `BCCUploadModal.tsx` | BCC (Bang Cham Cong) timesheet upload modal |
+| `ChuyenLoDialog.tsx` | Chuyen Lo (transfer type) dialog |
+| `EmployeeDropdownAdapter.tsx` | Employee dropdown adapter for timesheet filters |
+| `NhapKQDialog.tsx` | Import result dialog |
+| `RejectUnpaidTimesheetsDialog.tsx` | Bulk reject of unpaid timesheets |
+| `useRejectUnpaidTimesheetsDialog.ts` | Hook powering the reject dialog |
 | `TimesheetContext.tsx` | React context providing shared timesheet state and actions |
-| `TimesheetFilters.tsx` | Filter bar (date range, status, employee, project) |
-| `TimesheetProjectFilter.tsx` | Project-specific filter dropdown |
-| `TimesheetStatusBadge.tsx` | Status badge with color coding (pending/approved/paid/rejected) |
-| `TimesheetSummaryCards.tsx` | Summary statistic cards (total hours, entries, amounts) |
-| `TimesheetDateNavigation.tsx` | Date range navigation (prev/next period) |
-| `TimesheetDateHeader.tsx` | Date column header with day-of-week |
 | `TimesheetDisplaySection.tsx` | Conditional display section wrapper |
 | `TimesheetEmptyState.tsx` | Empty state when no timesheets found |
-| `TimesheetPageHeader.tsx` | Page header with title and action buttons |
-| `TimesheetMonthSelector.tsx` | Monthly period selector |
+| `TimesheetFilters.tsx` | Filter bar (date range, status, employee, project) |
+| `TimesheetGroupedTable.tsx` | Timesheet entries grouped by employee (see `components/` for the live implementation) |
+| `TimesheetListTable.tsx` | Simplified timesheet list view |
 | `TimesheetMobileList.tsx` | Mobile-optimized timesheet list |
-| `TimesheetEntryMobile.tsx` | Mobile timesheet entry form |
-| `MobileHourEntry.tsx` | Mobile hour input component |
-| `MobileTimesheetSummary.tsx` | Mobile summary card |
-| `TimesheetsExportDialog.tsx` | Export dialog (Excel, CSV, PDF) |
-| `TimesheetTemplateExportDialog.tsx` | Template download for bulk import |
-| `BCCUploadModal.tsx` | BCC (Bang Cham Cong) timesheet upload modal |
-| `BulkTransferExportDialog.tsx` | Bulk transfer export dialog |
-| `BulkTransferResultUploadDialog.tsx` | Bulk transfer result upload dialog |
-| `MarkExternallyPaidDialog.tsx` | Mark timesheets as externally paid |
-| `EditRequestBadge.tsx` | Edit request status badge |
-| `EditRequestTable.tsx` | Edit request review table |
-| `EmailHistorySheet.tsx` | Email history slide-over panel |
+| `TimesheetMonthSelector.tsx` | Monthly period selector |
+| `TimesheetStatusBadge.tsx` | Status badge with color coding (pending/approved/paid/rejected) |
 | `UploadHistorySheet.tsx` | Upload history slide-over panel |
-| `EmployeeDropdownAdapter.tsx` | Employee dropdown adapter for timesheet filters |
 
 ## Subdirectories
 
 | Directory | Purpose |
 |-----------|---------|
-| `ChuyenLoDialog/` | Chuyen Lo (transfer type) dialog components |
-| `bulk-transfer-export/` | Bulk transfer export utilities |
-| `components/` | Shared timesheet sub-components |
-| `mobile/` | Mobile-specific timesheet components |
-| `utils/` | Timesheet-specific utility functions |
+| `components/` | Shared timesheet sub-components (`TimesheetGroupedTable.tsx` live impl, `TimesheetEntryCard`, `TimesheetEntryModal`, `useTimesheetEntryForm`, monthly summary, pagination, status info) |
+| `mobile/` | Mobile pieces (`EmployeeSelector`, `TimesheetPageHeaderMobile`) |
+| `utils/` | `timesheetGrouping`, `timesheetHelpers`, `timesheetStatusColors`, `timesheetStatusHelpers` |
 
 ## For AI Agents
 
@@ -60,7 +44,7 @@ Components for the timesheet management feature: entry tables, calendar view, bu
 - Timesheet status flow: `pending` -> `approved` -> `paid` (or `rejected` at any stage).
 - BCC uploads parse Vietnamese-format Excel files with specific column layouts.
 - Mobile components use card-based layouts instead of tables.
-- All date handling uses `dateHelpers.ts` for timezone consistency (Asia/Ho_Chi_Minh).
+- Two `TimesheetGroupedTable.tsx` existed once; only `components/TimesheetGroupedTable.tsx` is live.
 
 ### Testing Requirements
 
@@ -78,7 +62,6 @@ Components for the timesheet management feature: entry tables, calendar view, bu
 ### Internal
 - `../../hooks/api/useTimesheets.ts` for data fetching
 - `../../utils/timesheetHelpers.ts` for formatting and display
-- `../../utils/timesheetTransformers.ts` for data transformation
 - `../../lib/queryKeys.ts` for cache keys
 - `../ui/` for base components (Table, Dialog, Badge, etc.)
 
