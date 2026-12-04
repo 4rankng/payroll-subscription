@@ -1,10 +1,9 @@
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 // UU PRO restyle (W13c): lucide → verified @untitledui/icons; error/warning
 // accents on the UU utility ladders. Validation flow and copy byte-preserved.
+// State machine + FieldFeedback live in the shared core (components/payrates).
 import {
   CalendarDate,
-  CornerDownRight,
   Lock01,
   Save01,
   Zap,
@@ -18,337 +17,47 @@ import { MobileSubPageHeader } from '@/components/shared/MobileSubPageHeader';
 import { PayratePeriodStrip } from '@/components/payrates/components/PayratePeriodStrip';
 import { PayrateMatrixEditor } from '@/components/payrates/components/PayrateMatrixEditor';
 import { FlexiblePayrateEditor } from '@/components/payrates/components/FlexiblePayrateEditor';
-import {
-  type PayrateConfig,
-  type PayrateStructure,
-  type EditorMode,
-  validatePayrateStructure,
-  validateFlexiblePayrateStructure,
-  createDefaultPayrateStructure,
-  createFlexiblePayrateStructure,
-  backfillCarriedForwardMatrix,
-} from '@/components/payrates/types';
-import { dateToString } from '@/utils/dateHelpers';
-import { defaultCreateEffectiveFrom, earliestAllowedEffectiveFrom } from '@/components/payrates/utils/effectiveDate';
-import { useProject } from '@/hooks/api/useProjects';
-
-import {
-  useProjectPayRates,
-  useCreateProjectPayRate,
-  useUpdatePayRate,
-} from '@/hooks/api/usePayRates';
-import { payRateService, type DryRunValidateResponse, type FieldResult } from '@/services/api/payrate.service';
-import type { PayRate } from '@/types/api/payrate.types';
+import { PayrateFieldFeedback, payrateFieldBorderClass as fieldBorderClass } from '@/components/payrates/PayrateFieldFeedback';
+import { usePayrateEdit } from '@/components/payrates/usePayrateEdit';
 import { cn } from '@/lib/utils';
-
-type SaveStep = 'idle' | 'validating' | 'confirm' | 'saving';
-
-/** Per-field feedback rendered as a stacked card with optional apply-suggestion. */
-function FieldFeedback({ field, onApplySuggestion }: {
-  field: FieldResult | undefined;
-  onApplySuggestion?: (value: string) => void;
-}) {
-  if (!field || field.status === 'ok' || !field.message) return null;
-  const isError = field.status === 'error';
-  return (
-    <div className={cn(
-      'mt-1.5 rounded-xl px-3 py-2 text-xs',
-      isError
-        ? 'border border-utility-error-200 bg-utility-error-50 text-fg-error-primary'
-        : 'border border-utility-warning-200 bg-utility-warning-50 text-fg-warning-primary',
-    )}>
-      <p className="font-medium">{field.message}</p>
-      {field.hint && <p className="mt-0.5 opacity-80">{field.hint}</p>}
-      {field.suggested_value && onApplySuggestion && (
-          <button
-            type="button"
-            onClick={() => onApplySuggestion(field.suggested_value!)}
-            className={cn(
-              'mt-1.5 flex min-h-11 items-center gap-1 text-xs font-semibold underline underline-offset-2',
-              isError ? 'hover:text-utility-error-700' : 'hover:text-utility-warning-700',
-            )}
-        >
-          <CornerDownRight className="h-3 w-3" />
-          Dùng giá trị: {field.suggested_value}
-        </button>
-      )}
-    </div>
-  );
-}
-
-function fieldBorderClass(field: FieldResult | undefined, highlighted = false): string {
-  if (!field || field.status === 'ok') {
-    return highlighted ? 'border-utility-warning-400 ring-2 ring-utility-warning-200 bg-utility-warning-50/40' : '';
-  }
-  if (field.status === 'error') return 'border-utility-error-400 ring-1 ring-utility-error-200 bg-utility-error-50/30';
-  if (field.status === 'warning') return 'border-utility-warning-400 ring-1 ring-utility-warning-200 bg-utility-warning-50/30';
-  return '';
-}
 
 export default function PayrateEditPageMobile() {
   const { projectId, payrateId } = useParams<{ projectId: string; payrateId: string }>();
-  const navigate = useNavigate();
 
-  const numProjectId = Number(projectId);
-  const isNew = payrateId === 'new';
-  const numPayrateId = isNew ? null : Number(payrateId);
-
-  const { data: projectData, isLoading: isLoadingProject } = useProject(numProjectId);
-  const { data: allPayRatesData, isLoading: isLoadingRates } = useProjectPayRates(numProjectId);
-  const createMutation = useCreateProjectPayRate();
-  const updateMutation = useUpdatePayRate();
-
-  const project = projectData;
-
-  const targetPayrate = useMemo<PayRate | null>(() => {
-    if (isNew || !numPayrateId) return null;
-    return allPayRatesData?.data?.find(p => p.id === numPayrateId) ?? null;
-  }, [allPayRatesData, isNew, numPayrateId]);
-
-  // Latest config = the project's current_payrate pointer when present, else
-  // max (fromDate, id) — data[0] has no same-date tiebreak and could point at
-  // a same-date older config, locking the live one as "superseded"
-  // (PAYSUB-107).
-  const latestPayrate = useMemo<PayRate | null>(() => {
-    const rows = allPayRatesData?.data ?? [];
-    if (rows.length === 0) return null;
-    const currentId = projectData?.current_payrate?.id;
-    if (currentId != null) {
-      const current = rows.find(p => p.id === currentId);
-      if (current) return current;
-    }
-    return rows.reduce((a, b) =>
-      b.fromDate > a.fromDate || (b.fromDate === a.fromDate && b.id > a.id) ? b : a,
-    );
-  }, [allPayRatesData, projectData]);
-
-  const editorMode: EditorMode = isNew ? 'create' : 'edit';
-
-  const [config, setConfig] = useState<Partial<PayrateConfig>>({
-    project_id: numProjectId,
-    rates: createDefaultPayrateStructure(),
-    fromDate: dateToString(new Date()),
-  });
-
-  const [saveStep, setSaveStep] = useState<SaveStep>('idle');
-  const [serverResult, setServerResult] = useState<DryRunValidateResponse | null>(null);
-  const [validateError, setValidateError] = useState<string | null>(null);
-  const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
-  // False while any rate cell holds rejected typed input — saving stays
-  // blocked and the old values survive (PAYSUB-51).
-  const [ratesInputValid, setRatesInputValid] = useState(true);
-  const handleRatesValidityChange = useCallback((hasInvalidCells: boolean) => {
-    setRatesInputValid(!hasInvalidCells);
-  }, []);
-  // Whether the pending (validated) save changes rates — decides create vs
-  // in-place update when the user confirms.
-  const [pendingRatesChanged, setPendingRatesChanged] = useState(false);
-
-  const fromDateRef = useRef<HTMLInputElement>(null);
-
-  const isFlexible = !!project?.is_flexible;
-
-  // Carry-forward: a new payrate starts as a copy of the latest config, so
-  // untouched positions keep their rates. First-ever config keeps the generic
-  // template. The ref prevents re-running on subsequent renders.
-  const carryForwardDone = useRef(false);
-  useEffect(() => {
-    if (!isNew || carryForwardDone.current || isLoadingProject || isLoadingRates) return;
-    carryForwardDone.current = true;
-    if (latestPayrate) {
-      const cloned = JSON.parse(JSON.stringify(latestPayrate.rates)) as PayrateStructure;
-      setConfig(prev => ({
-        ...prev,
-        // Non-flexible carry-forward backfills the full grid (zeros explicit)
-        // so the strict client validator accepts the seeded matrix.
-        rates: isFlexible ? cloned : backfillCarriedForwardMatrix(cloned),
-        // Default to today floored at the earliest backend-allowed date —
-        // never the past: a past 'Từ ngày' reads as re-pricing history.
-        fromDate: defaultCreateEffectiveFrom(latestPayrate),
-      }));
-    } else if (isFlexible) {
-      setConfig(prev => ({ ...prev, rates: createFlexiblePayrateStructure() }));
-    }
-  }, [isNew, isLoadingProject, isLoadingRates, isFlexible, latestPayrate]);
-
-  // Create mode appends after the latest config: the date input floors at the
-  // earliest backend-allowed date (strictly after the latest config AND on or
-  // after the paid floor — the backend rejects anything earlier).
-  const minFromDate = useMemo(() => {
-    if (editorMode === 'edit') {
-      return serverResult?.fields.effective_from.min_value || targetPayrate?.earliest_effective_from;
-    }
-    return earliestAllowedEffectiveFrom(latestPayrate);
-  }, [editorMode, serverResult, targetPayrate, latestPayrate]);
-
-  useEffect(() => {
-    if (targetPayrate) {
-      // Default the start date to the paid floor (day after the latest paid
-      // timesheet work date) whenever the stored start sits before it — the backend
-      // rejects anything earlier, so pre-clamp instead of surfacing an error.
-      // Superseded configs are exempt: their stored start legitimately predates
-      // the floor, and pre-clamping would point at the current config's date.
-      const isSupersededTarget = latestPayrate != null && targetPayrate.id !== latestPayrate.id;
-      const floor = targetPayrate.earliest_effective_from;
-      const fromDate =
-        floor && !isSupersededTarget && targetPayrate.fromDate < floor ? floor : targetPayrate.fromDate;
-      setConfig({
-        project_id: numProjectId,
-        rates: targetPayrate.rates || {},
-        fromDate,
-      });
-    }
-  }, [targetPayrate, numProjectId, latestPayrate]);
-
-  const clearServerField = useCallback((field: 'effective_from' | 'rates') => {
-    setValidateError(null);
-    if (!serverResult) return;
-    setServerResult(prev => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        fields: {
-          ...prev.fields,
-          [field]: { ...prev.fields[field], status: 'ok', message: undefined, hint: undefined },
-        },
-      };
-    });
-  }, [serverResult]);
-
-  const clientValidation = useMemo(() => {
-    if (!config.rates || Object.keys(config.rates).length === 0) {
-      return { valid: false, errors: ['Cần có ít nhất một cấu hình mức lương'] };
-    }
-    return isFlexible
-      ? validateFlexiblePayrateStructure(config.rates)
-      : validatePayrateStructure(config.rates);
-  }, [config.rates, isFlexible]);
-
-  // Diff summary for the confirmation step: what changes relative to the
-  // baseline this save versioned from (target for edits, latest for creates).
-  const diffSummary = useMemo(() => {
-    const base = (editorMode === 'edit' ? targetPayrate?.rates : latestPayrate?.rates) ?? {};
-    const next = config.rates ?? {};
-    let changedCells = 0;
-    const addedPositions: string[] = [];
-    const removedPositions: string[] = [];
-
-    const dayKeys = (m: unknown): string[] => (m && typeof m === 'object' ? Object.keys(m) : []);
-    const rateAt = (m: unknown, day: string, shift: string): number | undefined => {
-      const dayMap = (m as Record<string, Record<string, number>>)[day];
-      return dayMap?.[shift];
-    };
-
-    for (const pos of Object.keys(base)) {
-      if (!(pos in next)) {
-        removedPositions.push(pos);
-        continue;
-      }
-      for (const day of dayKeys(base[pos])) {
-        for (const shift of dayKeys((base[pos] as Record<string, unknown>)[day])) {
-          if (rateAt(base[pos], day, shift) !== rateAt(next[pos], day, shift)) changedCells += 1;
-        }
-      }
-    }
-    for (const pos of Object.keys(next)) {
-      if (!(pos in base)) addedPositions.push(pos);
-    }
-    return { changedCells, addedPositions, removedPositions };
-  }, [editorMode, targetPayrate, latestPayrate, config.rates]);
-
-  // Superseded configs (a newer config took over) are history: rows under them
-  // are priced, and the backend rejects any update. Render everything
-  // read-only instead of offering an edit that can only fail.
-  const isEnded = editorMode === 'edit' && !!targetPayrate && !!latestPayrate && targetPayrate.id !== latestPayrate.id;
-  const ratesLocked = isEnded || (serverResult?.fields.rates.locked ?? false);
-  const fromDateLocked = isEnded || (serverResult?.fields.effective_from.locked ?? false);
-
-  const handleRatesChange = useCallback((rates: PayrateStructure) => {
-    if (ratesLocked) return;
-    setConfig(prev => ({ ...prev, rates }));
-    clearServerField('rates');
-  }, [ratesLocked, clearServerField]);
-
-  const basePath = '/projects';
-  const goBack = useCallback(() => {
-    navigate(`${basePath}?modal=project_details&id=${numProjectId}`);
-  }, [navigate, basePath, numProjectId]);
-
-  // From-date-only model: rate changes always create a NEW config version;
-  // only a start-date correction without rate changes updates in place.
-  const performSave = useCallback(async (ratesChanged: boolean) => {
-    setSaveStep('saving');
-    try {
-      if (editorMode === 'edit' && targetPayrate?.id && !ratesChanged) {
-        await updateMutation.mutateAsync({
-          payRateId: targetPayrate.id,
-          data: { rates: config.rates!, effective_from: config.fromDate! },
-        });
-      } else {
-        await createMutation.mutateAsync({
-          projectId: numProjectId,
-          data: { rates: config.rates!, effective_from: config.fromDate! },
-        });
-      }
-      goBack();
-    } catch (err: unknown) {
-      // Never swallow failed saves: a silent reset invites retries that
-      // duplicate rows.
-      const apiErr = err as { response?: { data?: { message?: string } }; message?: string };
-      setValidateError(apiErr?.response?.data?.message || apiErr?.message || 'Lưu thất bại. Vui lòng thử lại.');
-      setServerResult(null);
-      setSaveStep('idle');
-    }
-  }, [config, numProjectId, editorMode, targetPayrate, createMutation, updateMutation, goBack]);
-
-  const handleValidate = useCallback(async () => {
-    setHasAttemptedSave(true);
-    if (!clientValidation.valid || !config.fromDate || !ratesInputValid) return;
-    setSaveStep('validating');
-    setServerResult(null);
-    setValidateError(null);
-    try {
-      const ratesChanged =
-        editorMode === 'edit' && targetPayrate &&
-        JSON.stringify(targetPayrate.rates ?? {}) !== JSON.stringify(config.rates ?? {});
-      const result = await payRateService.dryRunValidate(
-        numProjectId,
-        { rates: config.rates, effective_from: config.fromDate },
-        ratesChanged ? undefined : numPayrateId ?? undefined,
-      );
-      setServerResult(result);
-      setPendingRatesChanged(ratesChanged);
-
-      if (result.valid) {
-        if (editorMode === 'edit' && targetPayrate?.id && !ratesChanged) {
-          await performSave(ratesChanged);
-        } else {
-          setSaveStep('confirm');
-        }
-      } else {
-        setSaveStep('idle');
-        setTimeout(() => {
-          if (result.fields.effective_from.status === 'error') fromDateRef.current?.focus();
-        }, 50);
-      }
-    } catch (err: unknown) {
-      const apiErr = err as { message?: string };
-      setValidateError(apiErr?.message || 'Không thể kiểm tra. Vui lòng thử lại.');
-      setServerResult(null);
-      setSaveStep('idle');
-    }
-  }, [clientValidation.valid, config, numProjectId, numPayrateId, editorMode, targetPayrate, performSave, ratesInputValid]);
-
-  const handleConfirmSave = useCallback(async () => {
-    await performSave(pendingRatesChanged);
-  }, [performSave, pendingRatesChanged]);
-
-  const isLoading = isLoadingProject || isLoadingRates;
-  const isValidating = saveStep === 'validating';
-  const isSaving = saveStep === 'saving';
-  const canProceed = clientValidation.valid && !!config.fromDate && !isLoading;
-
-  const sf = serverResult?.fields;
+  const core = usePayrateEdit(projectId, payrateId);
+  const {
+    project,
+    allPayRatesData,
+    editorMode,
+    isNew,
+    isFlexible,
+    config,
+    setConfig,
+    saveStep,
+    setSaveStep,
+    sf,
+    validateError,
+    hasAttemptedSave,
+    ratesInputValid,
+    handleRatesValidityChange,
+    fromDateRef,
+    minFromDate,
+    clientValidation,
+    diffSummary,
+    isEnded,
+    ratesLocked,
+    fromDateLocked,
+    handleRatesChange,
+    clearServerField,
+    goBack,
+    handleValidate,
+    handleConfirmSave,
+    isLoading,
+    isLoadingProject,
+    isValidating,
+    isSaving,
+    canProceed,
+  } = core;
 
   return (
     <MobilePageShell>
@@ -432,7 +141,7 @@ export default function PayrateEditPageMobile() {
                   </div>
                   <div className="mt-2 space-y-2">
                     <PayratePeriodStrip payrates={allPayRatesData?.data ?? []} selectedDate={config.fromDate} />
-                    {isNew && latestPayrate && (
+                    {isNew && core.latestPayrate && (
                       <p className="mb-1 text-xs text-muted-foreground">
                         Cấu hình áp dụng từ ngày này trở đi. Bảng chấm công chưa thanh toán/chưa duyệt từ ngày đó sẽ được tính lại theo mức mới. Muốn sửa mức lương đang chạy, hãy chỉnh sửa cấu hình hiện tại.
                       </p>
@@ -442,7 +151,8 @@ export default function PayrateEditPageMobile() {
                         Cấu hình đã bị thay thế bởi cấu hình mới hơn — chỉ xem lịch sử. Hãy chỉnh sửa cấu hình lương hiện hành.
                       </p>
                     )}
-                    <FieldFeedback
+                    <PayrateFieldFeedback
+                      variant="mobile"
                       field={sf?.effective_from}
                       onApplySuggestion={v => {
                         setConfig(prev => ({ ...prev, fromDate: v }));
@@ -479,13 +189,13 @@ export default function PayrateEditPageMobile() {
                       Bỏ vị trí (sẽ không tạo được bảng công mới cho vị trí này): {diffSummary.removedPositions.join(', ')}.
                     </li>
                   )}
-                  {!!serverResult?.fields.rates.key_drift_warnings?.length && (
+                  {!!core.serverResult?.fields.rates.key_drift_warnings?.length && (
                     <li className="text-fg-warning-primary">
-                      Viết khác hiện tại: {serverResult.fields.rates.key_drift_warnings.join('; ')}.
+                      Viết khác hiện tại: {core.serverResult.fields.rates.key_drift_warnings.join('; ')}.
                     </li>
                   )}
-                  {!!serverResult?.mutable_timesheets_affected && serverResult.mutable_timesheets_affected > 0 && (
-                    <li>Sẽ tính lại {serverResult.mutable_timesheets_affected} bảng công chưa thanh toán và chưa duyệt.</li>
+                  {!!core.serverResult?.mutable_timesheets_affected && core.serverResult.mutable_timesheets_affected > 0 && (
+                    <li>Sẽ tính lại {core.serverResult.mutable_timesheets_affected} bảng công chưa thanh toán và ch ưa duyệt.</li>
                   )}
                 </ul>
                 <div className="grid grid-cols-2 gap-2 pt-1">
@@ -513,7 +223,7 @@ export default function PayrateEditPageMobile() {
               )}
 
               <div className={cn('console-panel-body min-w-0', ratesLocked && 'pointer-events-none select-none opacity-60')}>
-                <div className="min-w-0">
+               <div className="min-w-0">
                   {isFlexible ? (
                     <FlexiblePayrateEditor
                       rates={config.rates || {}}
@@ -524,7 +234,7 @@ export default function PayrateEditPageMobile() {
                   ) : (
                     <PayrateMatrixEditor
                       rates={config.rates || {}}
-                      originalRates={editorMode === 'edit' ? (targetPayrate?.rates ?? undefined) : undefined}
+                      originalRates={editorMode === 'edit' ? (core.targetPayrate?.rates ?? undefined) : undefined}
                       onChange={handleRatesChange}
                       validation={hasAttemptedSave ? clientValidation : undefined}
                       readOnly={ratesLocked}
