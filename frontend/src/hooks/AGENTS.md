@@ -18,9 +18,7 @@ Custom React hooks organized into API hooks (TanStack Query), feature-specific h
 | `useBreakpoint.ts` | Responsive breakpoint detection |
 | `useDebounce.ts` | Generic debounce hook |
 | `useDebouncedInput.ts` | Debounced input value with controlled/uncontrolled modes |
-| `useModalManager.ts` | Modal lifecycle management |
 | `useModalNavigation.ts` | URL-based modal navigation and deep-linking |
-| `useModalSystemInit.ts` | Modal system initialization hook |
 | `useSecureModal.ts` | Security-checked modal access hook |
 | `useDashboardNavigation.ts` | Dashboard navigation state and actions |
 | `usePushNotifications.ts` | Web Push notification subscription management (VAPID) |

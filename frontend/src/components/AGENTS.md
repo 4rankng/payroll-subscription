@@ -39,7 +39,7 @@ Reusable React components organized by feature domain. Contains shadcn/ui base p
 | `transaction/` | Transaction history, settlement, export dialogs |
 | `notifications/` | Notification provider, badge, sheet, push toggle |
 | `header/` | Desktop and mobile headers, command palette, quick actions |
-| `modals/` | Centralized modal components (ModalRouter, ModalRenderer, etc.) |
+| `modals/` | Centralized modal components (ModalRouter, SecureModalProvider, etc.) |
 | `dialogs/` | Reusable dialog components (confirmation, password reset, etc.) |
 | `shared/` | Shared utility components (PageHeader, FilterBar, StatsCards, etc.) |
 | `dashboard/` | Admin dashboard widgets and charts |

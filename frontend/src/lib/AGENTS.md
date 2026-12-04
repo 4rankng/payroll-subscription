@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Core infrastructure modules that power the application's data layer, navigation, and security. Contains the TanStack Query key registry (`queryKeys.ts`), cache invalidation service (`cache/`), IndexedDB persistence (`storage/`), authentication utilities (`auth.ts`), the modal navigation system, permissions, typography tokens, and validation helpers.
+Core infrastructure modules that power the application's data layer, navigation, and security. Contains the TanStack Query key registry (`queryKeys.ts`), cache invalidation service (`cache/`), IndexedDB persistence (`storage/`), authentication utilities (`auth.ts`), modal navigation (`modal-navigation.ts`), permissions, typography tokens, and validation helpers.
 
 ## Key Files
 
@@ -15,12 +15,9 @@ Core infrastructure modules that power the application's data layer, navigation,
 | `auth.ts` | Auth token storage, retrieval, and refresh logic |
 | `permissions.ts` | Role-based permission constants and check functions |
 | `validation.ts` | Zod-based validation schemas and helpers |
-| `modal-registry-auto.ts` | Auto-generated modal registry mapping URL slugs to components |
 | `modal-navigation.ts` | URL-based modal navigation (open/close/deep-link) |
-| `modal-state-manager.ts` | Modal state persistence and restoration |
 | `modal-permissions.ts` | Modal access control by user role |
 | `modal-security.ts` | Modal security checks and audit logging |
-| `modal-deeplinks.ts` | Modal deep-link configuration and URL generation |
 | `realtime.ts` | Real-time event handling (SSE/WebSocket connection) |
 | `typography.ts` | Typography token definitions for the design system |
 | `responsive-utils.ts` | Responsive breakpoint and layout utility functions |
@@ -65,7 +62,7 @@ Core infrastructure modules that power the application's data layer, navigation,
 
 - **Query keys**: Always use keys from `queryKeys.ts` — never hard-code query key arrays in hooks.
 - **Cache invalidation**: Register new invalidation patterns in `cache/invalidationRegistry.ts` when adding new mutations.
-- **Modal system**: New modals must be registered in `modal-registry-auto.ts` for URL deep-linking to work.
+- **Modal system**: New modals must be registered in `constants/modalRegistry.ts` (rendered via `ModalRouter`); URL deep-linking is handled by `lib/modal-navigation.ts`.
 - **Permissions**: Check `permissions.ts` before adding role-specific UI logic.
 
 ### Testing Requirements

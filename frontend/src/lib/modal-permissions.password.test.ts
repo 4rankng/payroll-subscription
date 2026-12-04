@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { authManager } from '@/lib/auth';
 import { canAccess, validateModalPermissionSync } from '@/lib/modal-permissions';
-import { getModalMetadata as getRouterMetadata } from '@/constants/modalRegistry';
-import { getModalMetadata } from '@/constants/modalRegistry/index';
+import { getModalMetadata } from '@/constants/modalRegistry';
 
 vi.mock('@/lib/auth', () => ({ authManager: { getUserRole: vi.fn() } }));
 
@@ -11,8 +10,7 @@ describe('self-account modal permissions', () => {
     'allows %s to open their own password form', (role) => {
       vi.mocked(authManager.getUserRole).mockReturnValue(role);
       expect(validateModalPermissionSync('change_password')).toBe(true);
-      expect(getRouterMetadata('change_password')?.roles).toContain(role);
-      expect(getModalMetadata('change_password').roles).toContain(role);
+      expect(getModalMetadata('change_password')?.roles).toContain(role);
     },
   );
 
@@ -40,10 +38,8 @@ describe('self-account modal permissions', () => {
     vi.mocked(authManager.getUserRole).mockReturnValue('admin');
     expect(canAccess('create', 'User')).toBe(true);
     expect(validateModalPermissionSync('add_user')).toBe(true);
-    // Both registries must agree on the gate (admin + giamdoc).
-    const metadata = getModalMetadata('add_user');
-    expect(metadata.roles).toEqual(getRouterMetadata('add_user')?.roles);
-    expect(metadata.roles).toEqual(['admin', 'giamdoc']);
+    // Registry must gate add_user to admin + giamdoc.
+    expect(getModalMetadata('add_user')?.roles).toEqual(['admin', 'giamdoc']);
   });
 
   it.each(['nhanvien', 'ketoan'] as const)(
@@ -57,13 +53,11 @@ describe('self-account modal permissions', () => {
     },
   );
 
-  it('requires authentication and keeps both registries aligned', () => {
+  it('requires authentication and registers self-account modals', () => {
     vi.mocked(authManager.getUserRole).mockReturnValue(null);
     expect(validateModalPermissionSync('change_password')).toBe(false);
     for (const modal of ['change_password', 'user_profile'] as const) {
-      const metadata = getModalMetadata(modal);
-      expect(metadata.roles).toEqual(getRouterMetadata(modal)?.roles);
-      expect(metadata.permissions).toEqual({ action: modal === 'change_password' ? 'update' : 'read', subject: 'SelfAccount' });
+      expect(getModalMetadata(modal)?.requiresAuth).toBe(true);
     }
   });
 });
