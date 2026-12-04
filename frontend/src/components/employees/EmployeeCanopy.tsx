@@ -70,7 +70,7 @@ export function EmployeeCanopy({
         // Anchored on the TingTing brand emerald (--employee-accent #08783e).
         // A tight, low-chroma range reads as payroll rather than consumer app;
         // bright mint (#10b981) is deliberately out of the ramp.
-        background: "linear-gradient(168deg, #0a7a41 0%, #08783e 42%, #065c32 78%, #054d2a 100%)",
+        background: "var(--employee-canopy-gradient)",
         paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.5rem)",
         paddingBottom: wallet || periodSlot ? "0.75rem" : "1.25rem",
       }}

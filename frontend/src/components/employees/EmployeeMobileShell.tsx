@@ -83,7 +83,7 @@ export function EmployeeMobileShell({
           style={{
             // Same anchored ramp as EmployeeCanopy — bright mint (#10b981)
             // reads as a consumer app, not payroll (see the canopy note).
-            background: "linear-gradient(168deg, #0a7a41 0%, #08783e 42%, #065c32 78%, #054d2a 100%)",
+            background: "var(--employee-canopy-gradient)",
             paddingTop: "calc(env(safe-area-inset-top, 0px) + 1rem)",
           }}
           aria-label="Đang tải thông tin nhân viên"

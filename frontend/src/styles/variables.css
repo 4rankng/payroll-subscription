@@ -95,6 +95,10 @@
     --employee-border: #d0d5dd;
     --employee-border-strong: #d0d5dd;
     --employee-accent: #08783e;
+    /* Canopy brand ramp (EmployeeCanopy / EmployeeMobileShell): tight,
+       low-chroma emerald anchored on --employee-accent; bright mint (#10b981)
+       is deliberately out of the ramp. */
+    --employee-canopy-gradient: linear-gradient(168deg, #0a7a41 0%, #08783e 42%, #065c32 78%, #054d2a 100%);
     --employee-accent-strong: #075c33;
     --employee-accent-soft: #eaf8f0;
     --employee-accent-border: #b7e4ca;
