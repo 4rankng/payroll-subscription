@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Core infrastructure modules that power the application's data layer, navigation, and security. Contains the TanStack Query key registry (`queryKeys.ts`), cache invalidation service (`cache/`), IndexedDB persistence (`storage/`), authentication utilities (`auth.ts`), modal navigation (`modal-navigation.ts`), permissions, and validation helpers.
+Core infrastructure modules that power the application's data layer, navigation, and security. Contains the TanStack Query key registry (`queryKeys.ts`), query persistence (`cache/`), IndexedDB persistence (`storage/`), authentication utilities (`auth.ts`), modal navigation (`modal-navigation.ts`), permissions, and validation helpers.
 
 ## Key Files
 
@@ -27,7 +27,7 @@ Core infrastructure modules that power the application's data layer, navigation,
 
 | Directory | Purpose |
 |-----------|---------|
-| `cache/` | TanStack Query cache invalidation registry and service |
+| `cache/` | TanStack Query cache persistence (IndexedDB persister, cache times) |
 | `queryKeys/` | Query key factory modules organized by domain |
 | `storage/` | IndexedDB storage layer for offline persistence |
 
@@ -35,8 +35,6 @@ Core infrastructure modules that power the application's data layer, navigation,
 
 | File | Description |
 |------|-------------|
-| `invalidationRegistry.ts` | Registry mapping mutation events to query key invalidation patterns |
-| `invalidationService.ts` | Service that executes cache invalidation after mutations |
 | `queryPersister.ts` | TanStack Query persister for IndexedDB sync |
 
 ### queryKeys/
@@ -57,7 +55,6 @@ Core infrastructure modules that power the application's data layer, navigation,
 ### Working In This Directory
 
 - **Query keys**: Always use keys from `queryKeys.ts` — never hard-code query key arrays in hooks.
-- **Cache invalidation**: Register new invalidation patterns in `cache/invalidationRegistry.ts` when adding new mutations.
 - **Modal system**: New modals must be registered in `constants/modalRegistry.ts` (rendered via `ModalRouter`); URL deep-linking is handled by `lib/modal-navigation.ts`.
 - **Permissions**: Check `permissions.ts` before adding role-specific UI logic.
 
@@ -68,7 +65,7 @@ Core infrastructure modules that power the application's data layer, navigation,
 ### Common Patterns
 
 - **Query key factory**: `queryKeys.employees.list(filters)` produces `['employees', 'list', { ...filters }]`.
-- **Cache invalidation**: After a mutation, call the invalidation service which uses the registry to find affected queries.
+- **Cache invalidation**: After a mutation, call `queryClient.invalidateQueries` with keys from the query key registry (shared side-effect helpers live in `hooks/api/invalidationHelpers.ts`).
 - **Modal deep-link**: `modal-navigation.ts` converts modal state to URL search params.
 
 ## Dependencies
