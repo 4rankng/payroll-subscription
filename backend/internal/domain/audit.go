@@ -314,16 +314,10 @@ func (bt *BlacklistedToken) CanBeDeleted() bool {
 
 // Helper functions
 
-// Deprecated: Use BuildEventAuditMessage from audit_templates.go for new code.
-// This function remains for backward compatibility with financial event factories.
-// If entityName is provided, it will be included in the message (e.g., "đã tạo người dùng mới Tài Văn Lộc").
-
-// Append entity name if provided, except for self-referential actions
-// (LOGIN, LOGOUT, CHANGE_PASSWORD don't need entity names as they are performed by the user on themselves)
-
-// Deprecated: Use BuildEventAuditMessage from audit_templates.go for new code.
-// This function remains for backward compatibility with bulk timesheet events.
-// Example: "tạo 18 chấm công", "duyệt 25 chấm công"
+// BuildBulkAuditMessage renders the audit message for bulk timesheet events,
+// e.g. "tạo 18 chấm công", "duyệt 25 chấm công". Unlike BuildEventAuditMessage
+// in audit_templates.go it carries no actor name, matching the bulk event
+// payloads which only carry actor IDs.
 func BuildBulkAuditMessage(action AuditAction, entityType EntityType, count int) string {
 	var verb string
 	switch action {

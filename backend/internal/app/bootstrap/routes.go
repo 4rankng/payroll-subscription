@@ -18,7 +18,6 @@ func SetupRoutes(router *gin.Engine, container *Container) {
 			handler.ServeHTTP(c.Writer, c.Request)
 		})
 	}
-	setupLegacyCacheRoutes(router, container)
 	setupHealthRoutes(router, container)
 	setupAPIRoutes(router, container)
 }
@@ -58,7 +57,6 @@ func setupProtectedRoutes(v1 *gin.RouterGroup, container *Container) {
 	setupPushRoutes(v1, protected, container)
 	setupAssetRoutes(protected, container)
 	setupEmailRoutes(protected, container)
-	setupDBRoutes(protected, container)
 	setupAuditRoutes(protected, container)
 	setupSettingsRoutes(v1, container) // Admin-only routes, use v1 directly
 	setupBillingRoutes(v1, container)

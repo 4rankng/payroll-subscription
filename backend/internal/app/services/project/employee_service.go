@@ -422,7 +422,7 @@ func (s *ProjectEmployeeService) AssignEmployeesBatch(ctx context.Context, assig
 // RemoveEmployeesBatch orchestrates batch employee removal. Assignments with
 // recorded timesheets are kept; clean assignments are deleted outright.
 func (s *ProjectEmployeeService) RemoveEmployeesBatch(ctx context.Context, projectID uint, requests []RemoveEmployeeRequest, removedBy uint) error {
-	return s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
+	if err := s.transactionManager.ExecuteInTransaction(ctx, func(tx *gorm.DB) error {
 		for _, request := range requests {
 			// Find the active assignment by project and employee
 			assignment, err := s.projectEmployeeRepo.GetActiveAssignmentByProjectAndEmployee(ctx, projectID, request.EmployeeID)
@@ -441,7 +441,9 @@ func (s *ProjectEmployeeService) RemoveEmployeesBatch(ctx context.Context, proje
 			}
 		}
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
 
 	s.invalidateEmployeeListCache(ctx)
 

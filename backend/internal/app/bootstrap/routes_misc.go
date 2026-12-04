@@ -14,21 +14,6 @@ func setupHealthRoutes(router *gin.Engine, container *Container) {
 	}
 }
 
-func setupLegacyCacheRoutes(router *gin.Engine, container *Container) {
-	if container == nil {
-		return
-	}
-	if container.Handlers == nil || container.Handlers.Cache == nil {
-		return
-	}
-
-	cache := router.Group("/v1/cache")
-	if container.Middleware != nil && container.Middleware.Auth != nil {
-		cache.Use(container.Middleware.Auth.Authenticate())
-	}
-	cache.DELETE("", container.Handlers.Cache.DeleteAllCache)
-}
-
 func setupCacheRoutes(v1 *gin.RouterGroup, container *Container) {
 	cache := v1.Group("/cache")
 	cache.Use(container.Middleware.Auth.Authenticate())
@@ -80,10 +65,6 @@ func setupEmailRoutes(protected *gin.RouterGroup, container *Container) {
 		emails.GET("/history", container.Handlers.Email.GetEmailHistory)
 		emails.POST("/send", container.Handlers.Email.SendGenericEmail)
 	}
-}
-
-func setupDBRoutes(protected *gin.RouterGroup, container *Container) {
-	// Removed migration routes as they are no longer needed
 }
 
 func setupAuditRoutes(protected *gin.RouterGroup, container *Container) {
