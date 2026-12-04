@@ -17,26 +17,19 @@ type PreviewTimesheetResult struct {
 // PreviewTimesheets performs dry-run validation for bulk timesheet upsert (create or update)
 func (s *TimesheetDomainService) PreviewTimesheets(ctx context.Context, requests []BulkCreateTimesheetEntry, createdBy uint, userRole string) (*PreviewTimesheetResult, error) {
 	// Validate for duplicates within the request batch
-	seen := make(map[string][]BulkCreateTimesheetEntry)
-	for _, req := range requests {
-		dayType := ""
-		if req.DayType != nil {
-			dayType = *req.DayType
-		}
-		key := fmt.Sprintf("%d-%d-%s-%s-%s", req.ProjectID, req.EmployeeID, req.Date, req.HourType, dayType)
-		seen[key] = append(seen[key], req)
-	}
+	seen := bulkDuplicateIndices(requests)
 
 	var errors []PreviewError
 
 	// Check for duplicates within the batch
-	for _, batchEntries := range seen {
-		if len(batchEntries) > 1 {
+	for _, indices := range seen {
+		if len(indices) > 1 {
+			first := requests[indices[0]]
 			errors = append(errors, PreviewError{
-				EmployeeID: batchEntries[0].EmployeeID,
-				Date:       batchEntries[0].Date,
+				EmployeeID: first.EmployeeID,
+				Date:       first.Date,
 				Message: fmt.Sprintf("Trùng lặp mục nhập trong yêu cầu: Nhân viên ID %d, Dự án ID %d, Ngày %s, Loại giờ '%s'",
-					batchEntries[0].EmployeeID, batchEntries[0].ProjectID, batchEntries[0].Date, batchEntries[0].HourType),
+					first.EmployeeID, first.ProjectID, first.Date, first.HourType),
 			})
 		}
 	}
@@ -46,29 +39,7 @@ func (s *TimesheetDomainService) PreviewTimesheets(ctx context.Context, requests
 	// replaces that row's hours, not adds to them (e.g. updating ot200 10.5 → 12.5
 	// contributes the OLD 10.5 to the subtraction, so the total reads 2.0 + 12.5 =
 	// 14.5, not 2.0 + 10.5 + 12.5 = 25.0).
-	var combos []domain.EmployeeDateCombo
-	existingByPaytypeMap := make(map[string]*domain.Timesheet)
-
-	for _, req := range requests {
-		date, err := timeutil.ParseBusinessDate(req.Date)
-		if err == nil {
-			combos = append(combos, domain.EmployeeDateCombo{
-				EmployeeID: req.EmployeeID,
-				ProjectID:  req.ProjectID,
-				Date:       date,
-			})
-		}
-	}
-
-	if len(combos) > 0 {
-		existingTimesheets, err := s.timesheetRepo.GetByEmployeeDateCombos(ctx, combos)
-		if err == nil {
-			for _, ts := range existingTimesheets {
-				paytypeKey := fmt.Sprintf("%d-%d-%s-%s", ts.ProjectID, ts.EmployeeID, ts.Date.Format("2006-01-02"), ts.PayType)
-				existingByPaytypeMap[paytypeKey] = ts
-			}
-		}
-	}
+	_, existingByPaytypeMap := s.bulkPrefetchExisting(ctx, requests)
 
 	// Validate total daily hours — only count non-deletion entries (hoursWorked=0 are deletions).
 	// For upserts (request with hoursWorked>0 that matches an existing row by paytype), accumulate
@@ -90,10 +61,7 @@ func (s *TimesheetDomainService) PreviewTimesheets(ctx context.Context, requests
 		// constructed paytype matches the stored row. ConstructPaytype("") would instead
 		// derive dayType from the weekday ("ngày nghỉ" on weekends) and miss the match,
 		// leaving the upsert double-count un-subtracted.
-		dayType := "Ngày thường"
-		if req.DayType != nil && *req.DayType != "" {
-			dayType = *req.DayType
-		}
+		dayType := bulkDayTypeForValidation(req)
 		date, err := timeutil.ParseBusinessDate(req.Date)
 		if err == nil {
 			if payType, err := s.paytypeConstructionService.ConstructPaytype(ctx, req.ProjectID, req.EmployeeID, date, req.HourType, dayType); err == nil {
@@ -108,21 +76,8 @@ func (s *TimesheetDomainService) PreviewTimesheets(ctx context.Context, requests
 	errors = append(errors, bulkValidationErrors...)
 
 	// Validate daytype consistency
-	var daytypeEntries []BulkDaytypeEntry
-	for _, req := range requests {
-		dayType := "Ngày thường"
-		if req.DayType != nil && *req.DayType != "" {
-			dayType = *req.DayType
-		}
-		daytypeEntries = append(daytypeEntries, BulkDaytypeEntry{
-			ProjectID:   req.ProjectID,
-			EmployeeID:  req.EmployeeID,
-			Date:        req.Date,
-			DayType:     dayType,
-			HoursWorked: req.HoursWorked,
-		})
-	}
-	errors = append(errors, s.validationService.ValidateBulkDaytypeConsistency(ctx, daytypeEntries)...)
+	daytypeErrors := s.validationService.ValidateBulkDaytypeConsistency(ctx, bulkDaytypeEntries(requests))
+	errors = append(errors, daytypeErrors...)
 
 	// Collect non-deletion entries for bulk zero-rate validation
 	var zeroRateEntries []BulkZeroRateEntry
@@ -139,10 +94,7 @@ func (s *TimesheetDomainService) PreviewTimesheets(ctx context.Context, requests
 			continue
 		}
 
-		dayType := "Ngày thường"
-		if req.DayType != nil && *req.DayType != "" {
-			dayType = *req.DayType
-		}
+		dayType := bulkDayTypeForValidation(req)
 
 		payType, err := s.paytypeConstructionService.ConstructPaytype(ctx, req.ProjectID, req.EmployeeID, date, req.HourType, dayType)
 		if err != nil {
@@ -251,23 +203,16 @@ func (s *TimesheetDomainService) PreviewTimesheets(ctx context.Context, requests
 func (s *TimesheetDomainService) ValidateBulkTimesheetEntries(ctx context.Context, entries []BulkCreateTimesheetEntry) []PreviewError {
 	var errors []PreviewError
 
-	seen := make(map[string][]BulkCreateTimesheetEntry)
-	for _, req := range entries {
-		dayType := ""
-		if req.DayType != nil {
-			dayType = *req.DayType
-		}
-		key := fmt.Sprintf("%d-%d-%s-%s-%s", req.ProjectID, req.EmployeeID, req.Date, req.HourType, dayType)
-		seen[key] = append(seen[key], req)
-	}
+	seen := bulkDuplicateIndices(entries)
 
-	for _, batchEntries := range seen {
-		if len(batchEntries) > 1 {
+	for _, indices := range seen {
+		if len(indices) > 1 {
+			first := entries[indices[0]]
 			errors = append(errors, PreviewError{
-				EmployeeID: batchEntries[0].EmployeeID,
-				Date:       batchEntries[0].Date,
+				EmployeeID: first.EmployeeID,
+				Date:       first.Date,
 				Message: fmt.Sprintf("Trùng lặp mục nhập trong yêu cầu: Nhân viên ID %d, Dự án ID %d, Ngày %s, Loại giờ '%s'",
-					batchEntries[0].EmployeeID, batchEntries[0].ProjectID, batchEntries[0].Date, batchEntries[0].HourType),
+					first.EmployeeID, first.ProjectID, first.Date, first.HourType),
 			})
 		}
 	}
@@ -286,21 +231,7 @@ func (s *TimesheetDomainService) ValidateBulkTimesheetEntries(ctx context.Contex
 	bulkValidationErrors := s.validationService.ValidateBulkDailyHoursOptimized(ctx, dailyGroups, deletionGroups, nil)
 	errors = append(errors, bulkValidationErrors...)
 
-	var daytypeEntries []BulkDaytypeEntry
-	for _, req := range entries {
-		dayType := "Ngày thường"
-		if req.DayType != nil && *req.DayType != "" {
-			dayType = *req.DayType
-		}
-		daytypeEntries = append(daytypeEntries, BulkDaytypeEntry{
-			ProjectID:   req.ProjectID,
-			EmployeeID:  req.EmployeeID,
-			Date:        req.Date,
-			DayType:     dayType,
-			HoursWorked: req.HoursWorked,
-		})
-	}
-	daytypeErrors := s.validationService.ValidateBulkDaytypeConsistency(ctx, daytypeEntries)
+	daytypeErrors := s.validationService.ValidateBulkDaytypeConsistency(ctx, bulkDaytypeEntries(entries))
 	errors = append(errors, daytypeErrors...)
 
 	return errors

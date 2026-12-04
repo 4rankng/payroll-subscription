@@ -51,10 +51,6 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 
 	// Log request details for debugging
 	for i, req := range requests {
-		dayTypeStr := "nil"
-		if req.DayType != nil {
-			dayTypeStr = *req.DayType
-		}
 		logger.Info("TimesheetDomainService: Processing entry",
 			"index", i,
 			"project_id", req.ProjectID,
@@ -62,20 +58,10 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 			"date", req.Date,
 			"hours_worked", req.HoursWorked,
 			"hour_type", req.HourType,
-			"day_type", dayTypeStr)
+			"day_type", bulkDayTypeRaw(req))
 	}
 
-	// Validate for duplicates within the request batch
-	seen := make(map[string][]int) // key -> list of indices
-	for i, req := range requests {
-		// Create unique key for timesheet: projectId-employeeId-date-hourType-dayType
-		dayType := ""
-		if req.DayType != nil {
-			dayType = *req.DayType
-		}
-		key := fmt.Sprintf("%d-%d-%s-%s-%s", req.ProjectID, req.EmployeeID, req.Date, req.HourType, dayType)
-		seen[key] = append(seen[key], i)
-	}
+	seen := bulkDuplicateIndices(requests)
 
 	var succeededTimesheets []*domain.Timesheet
 	var deletedTimesheets []*domain.Timesheet
@@ -97,90 +83,10 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 	}
 
 	// Prefetch validation data for better performance
-	// 1. Collect unique employee IDs and employee/date combos
-	employeeIDSet := make(map[uint]bool)
-	var combos []domain.EmployeeDateCombo
-	dailyTotals := make(map[string]float64) // key: projectId-employeeId-date -> totalHours
-
-	for _, req := range requests {
-		employeeIDSet[req.EmployeeID] = true
-
-		date, err := timeutil.ParseBusinessDate(req.Date)
-		if err == nil {
-			combos = append(combos, domain.EmployeeDateCombo{
-				EmployeeID: req.EmployeeID,
-				ProjectID:  req.ProjectID,
-				Date:       date,
-			})
-		}
-
-		key := fmt.Sprintf("%d-%d-%s", req.ProjectID, req.EmployeeID, req.Date)
-		dailyTotals[key] += req.HoursWorked
-	}
-
-	// 2. Batch fetch all employees for error messages
-	var employeeIDList []int64
-	for id := range employeeIDSet {
-		employeeIDList = append(employeeIDList, int64(id))
-	}
-
-	employeeCache := make(map[uint]string)
-	if len(employeeIDList) > 0 {
-		employees, err := s.employeeRepo.GetByIDs(ctx, employeeIDList)
-		if err == nil {
-			for _, emp := range employees {
-				if emp != nil {
-					employeeCache[emp.ID] = emp.Fullname
-				}
-			}
-		}
-	}
-
-	// 3. Batch prefetch all unique (projectID, employeeID) assignments to avoid per-entry DB calls
-	assignmentCache := make(map[string]*domain.ProjectEmployee) // key: "projectID-employeeID"
-	{
-		projectIDSet := make(map[uint]bool)
-		for _, req := range requests {
-			projectIDSet[req.ProjectID] = true
-		}
-		var projectIDList []uint
-		for id := range projectIDSet {
-			projectIDList = append(projectIDList, id)
-		}
-		var employeeIDListUint []uint
-		for id := range employeeIDSet {
-			employeeIDListUint = append(employeeIDListUint, id)
-		}
-		if len(projectIDList) > 0 && len(employeeIDListUint) > 0 {
-			assignments, err := s.projectEmployeeRepo.GetActiveAssignmentsByProjectsAndEmployees(ctx, projectIDList, employeeIDListUint)
-			if err == nil {
-				for _, a := range assignments {
-					key := fmt.Sprintf("%d-%d", a.ProjectID, a.EmployeeID)
-					// Keep the most recently created assignment per pair (repo returns ordered by created_at DESC)
-					if _, exists := assignmentCache[key]; !exists {
-						assignmentCache[key] = a
-					}
-				}
-			}
-		}
-	}
-
-	// 4. Batch fetch all existing timesheets in a single query for upsert detection
-	existingTimesheetsMap := make(map[string][]*domain.Timesheet) // key: projectId-employeeId-date
-	existingByPaytypeMap := make(map[string]*domain.Timesheet)    // key: projectId-employeeId-date-paytype
-	if len(combos) > 0 {
-		existingTimesheets, err := s.timesheetRepo.GetByEmployeeDateCombos(ctx, combos)
-		if err == nil {
-			for _, ts := range existingTimesheets {
-				key := fmt.Sprintf("%d-%d-%s", ts.ProjectID, ts.EmployeeID, ts.Date.Format("2006-01-02"))
-				existingTimesheetsMap[key] = append(existingTimesheetsMap[key], ts)
-
-				// Build paytype map for exact matching
-				paytypeKey := fmt.Sprintf("%d-%d-%s-%s", ts.ProjectID, ts.EmployeeID, ts.Date.Format("2006-01-02"), ts.PayType)
-				existingByPaytypeMap[paytypeKey] = ts
-			}
-		}
-	}
+	employeeCache := s.bulkPrefetchEmployees(ctx, requests)
+	assignmentCache := s.bulkPrefetchAssignments(ctx, requests)
+	existingTimesheetsMap, existingByPaytypeMap := s.bulkPrefetchExisting(ctx, requests)
+	dailyTotals := bulkDailyTotals(requests)
 
 	// Validate each daily total doesn't exceed 24 hours when combined with existing entries
 	// For upsert, we need to subtract the old hours if we're updating
@@ -216,10 +122,7 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 				}
 
 				// Build paytype for this request to check for match
-				dayType := ""
-				if req.DayType != nil {
-					dayType = *req.DayType
-				}
+				dayType := bulkDayTypeRaw(req)
 
 				date, err := timeutil.ParseBusinessDate(req.Date)
 				if err == nil {
@@ -294,10 +197,7 @@ func (s *TimesheetDomainService) BulkCreateTimesheets(ctx context.Context, reque
 		}
 
 		// 1. Construct paytype using domain service
-		dayType := ""
-		if req.DayType != nil {
-			dayType = *req.DayType
-		}
+		dayType := bulkDayTypeRaw(req)
 
 		logger := domainLog
 		logger.Info("TimesheetDomainService: Constructing paytype",
