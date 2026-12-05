@@ -25,6 +25,12 @@ async function mockAccountant(page: Page) {
       await route.fulfill({ json: { status: 'success', data: { notifications: [], count: 0 } } });
       return;
     }
+    // The auth layer re-syncs the cached profile from /auth/me on load
+    // (PAYR-55); the fixture user carries the same accountant role.
+    if (path === '/api/v1/auth/me') {
+      await route.fulfill({ json: { status: 'success', data: { id: 41, username: 'qa.accountant', fullname: 'Kế toán kiểm thử', email: 'qa@example.test', role: 'accountant' } } });
+      return;
+    }
     if (path === '/api/v1/timesheets' && route.request().method() === 'GET') {
       await route.fulfill({ json: { status: 'success', data: [fixtureRow], pagination: { page: 1, pageSize: 500, totalPages: 1, totalRecords: 1 } } });
       return;
