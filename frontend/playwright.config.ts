@@ -41,6 +41,12 @@ export default defineConfig({
 
     /* Global timeout for navigation */
     navigationTimeout: 30000,
+
+    /* Block service workers: the PWA's push SW would otherwise carry fetches
+       past page.route mocks (e.g. mockLoginSuccess) straight to the real
+       backend, failing every authenticated spec in environments where the
+       mocked credentials do not exist. */
+    serviceWorkers: 'block',
   },
 
   /* Configure projects for major browsers */
