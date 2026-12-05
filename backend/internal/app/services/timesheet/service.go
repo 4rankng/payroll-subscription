@@ -86,7 +86,7 @@ func NewTimesheetService(
 func (s *TimesheetService) ApproveTimesheet(ctx context.Context, timesheetID uint, approvedBy uint) error {
 	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// Approve timesheet using domain service (includes validation)
-		return s.timesheetDomainService.ApproveTimesheet(ctx, timesheetID, approvedBy)
+		return s.timesheetDomainService.ApproveTimesheet(txCtx, timesheetID, approvedBy)
 	})
 
 	if err != nil {
@@ -116,7 +116,7 @@ func (s *TimesheetService) ApproveTimesheet(ctx context.Context, timesheetID uin
 func (s *TimesheetService) RejectTimesheet(ctx context.Context, timesheetID uint, rejectionReason string, rejectedBy uint) error {
 	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// Reject timesheet using domain service (includes validation)
-		return s.timesheetDomainService.RejectTimesheet(ctx, timesheetID, rejectedBy, rejectionReason)
+		return s.timesheetDomainService.RejectTimesheet(txCtx, timesheetID, rejectedBy, rejectionReason)
 	})
 
 	if err != nil {
@@ -305,18 +305,18 @@ func (s *TimesheetService) CountTimesheets(ctx context.Context, filters domain.T
 func (s *TimesheetService) UpdateTimesheet(ctx context.Context, timesheetID uint, updates *domain.Timesheet, updatedBy uint) error {
 	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Check if timesheet is paid (must be first validation)
-		if err := s.validationService.ValidateTimesheetNotPaid(ctx, timesheetID); err != nil {
+		if err := s.validationService.ValidateTimesheetNotPaid(txCtx, timesheetID); err != nil {
 			return err
 		}
 
 		// 2. Validate update using domain service
-		if err := s.validationService.ValidateTimesheet(ctx, updates); err != nil {
+		if err := s.validationService.ValidateTimesheet(txCtx, updates); err != nil {
 			return err
 		}
 
 		// 3. Calculate amount using domain service if hours changed
 		if updates.HoursWorked > 0 {
-			amount, err := s.calculationService.CalculateTimesheetAmount(ctx, updates)
+			amount, err := s.calculationService.CalculateTimesheetAmount(txCtx, updates)
 			if err != nil {
 				return err
 			}
@@ -328,7 +328,7 @@ func (s *TimesheetService) UpdateTimesheet(ctx context.Context, timesheetID uint
 
 		// 5. Update timesheet using repository
 		updates.ID = timesheetID
-		return s.timesheetRepo.Update(ctx, updates)
+		return s.timesheetRepo.Update(txCtx, updates)
 	})
 
 	if err != nil {
@@ -355,19 +355,19 @@ func (s *TimesheetService) CreateTimesheet(ctx context.Context, timesheet *domai
 	// Orchestrate the operation within a transaction
 	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Construct paytype using domain service
-		payType, err := s.paytypeConstructionService.ConstructPaytype(ctx, timesheet.ProjectID, timesheet.EmployeeID, timesheet.Date, hourType, dayType)
+		payType, err := s.paytypeConstructionService.ConstructPaytype(txCtx, timesheet.ProjectID, timesheet.EmployeeID, timesheet.Date, hourType, dayType)
 		if err != nil {
 			return err
 		}
 		timesheet.PayType = payType
 
 		// 2. Validate timesheet using domain service
-		if err := s.validationService.ValidateTimesheet(ctx, timesheet); err != nil {
+		if err := s.validationService.ValidateTimesheet(txCtx, timesheet); err != nil {
 			return err
 		}
 
 		// 3. Calculate amount using domain service
-		amount, err := s.calculationService.CalculateTimesheetAmount(ctx, timesheet)
+		amount, err := s.calculationService.CalculateTimesheetAmount(txCtx, timesheet)
 		if err != nil {
 			return err
 		}
@@ -375,17 +375,19 @@ func (s *TimesheetService) CreateTimesheet(ctx context.Context, timesheet *domai
 
 		// 4. Set audit fields and status using domain service
 		timesheet.CreatedBy = createdBy
-		if err := s.timesheetDomainService.SetInitialTimesheetStatus(ctx, timesheet, createdBy, userRole); err != nil {
+		if err := s.timesheetDomainService.SetInitialTimesheetStatus(txCtx, timesheet, createdBy, userRole); err != nil {
 			return err
 		}
 
 		// 5. Create timesheet using repository
-		return s.timesheetRepo.Create(ctx, timesheet)
+		return s.timesheetRepo.Create(txCtx, timesheet)
 	})
 
 	if err != nil {
 		return nil, err
 	}
+
+	result = timesheet
 
 	// Publish domain event
 	event := domain.NewTimesheetCreatedEvent(ctx, timesheet)
@@ -393,7 +395,6 @@ func (s *TimesheetService) CreateTimesheet(ctx context.Context, timesheet *domai
 		s.logger.Warn("Failed to publish TimesheetCreatedEvent", "timesheet_id", result.ID, "error", err)
 	}
 
-	result = timesheet
 	return result, nil
 }
 
@@ -407,12 +408,12 @@ func (s *TimesheetService) BulkReject(ctx context.Context, timesheetIDs []uint, 
 	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		for _, timesheetID := range timesheetIDs {
 			// 1. Validate each timesheet using domain service
-			if err := s.validationService.CanRejectTimesheet(ctx, timesheetID); err != nil {
+			if err := s.validationService.CanRejectTimesheet(txCtx, timesheetID); err != nil {
 				return err
 			}
 
 			// 2. Update timesheet status using repository
-			if err := s.timesheetRepo.Reject(ctx, timesheetID, rejectionReason); err != nil {
+			if err := s.timesheetRepo.Reject(txCtx, timesheetID, rejectionReason); err != nil {
 				return err
 			}
 		}
@@ -439,7 +440,7 @@ func (s *TimesheetService) BulkReset(ctx context.Context, timesheetIDs []uint, r
 	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		for _, timesheetID := range timesheetIDs {
 			// Reset timesheet using domain service (includes validation)
-			if err := s.timesheetDomainService.ResetTimesheet(ctx, timesheetID); err != nil {
+			if err := s.timesheetDomainService.ResetTimesheet(txCtx, timesheetID); err != nil {
 				return err
 			}
 		}
@@ -502,12 +503,12 @@ func (s *TimesheetService) DeleteTimesheet(ctx context.Context, timesheetID uint
 
 	err = s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Check if timesheet is paid (must be first validation)
-		if err := s.validationService.ValidateTimesheetNotPaid(ctx, timesheetID); err != nil {
+		if err := s.validationService.ValidateTimesheetNotPaid(txCtx, timesheetID); err != nil {
 			return err
 		}
 
 		// 2. Delete timesheet using repository
-		return s.timesheetRepo.Delete(ctx, timesheetID)
+		return s.timesheetRepo.Delete(txCtx, timesheetID)
 	})
 
 	if err != nil {
@@ -682,7 +683,7 @@ func (s *TimesheetService) BulkCreateTimesheets(ctx context.Context, requests []
 	// Orchestrate the operation within a transaction
 	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// Process requests through domain service (handles all business logic including status setting)
-		domainResult, err := s.timesheetDomainService.BulkCreateTimesheets(ctx, requests, createdBy, userRole)
+		domainResult, err := s.timesheetDomainService.BulkCreateTimesheets(txCtx, requests, createdBy, userRole)
 		if err != nil {
 			return err
 		}
@@ -760,7 +761,7 @@ func (s *TimesheetService) RecalculateTimesheetsForAssignment(ctx context.Contex
 			PaymentStatus:   []domain.PaymentStatus{domain.PaymentStatusPending},
 		}
 
-		timesheets, err := s.timesheetRepo.List(ctx, filters)
+		timesheets, err := s.timesheetRepo.List(txCtx, filters)
 		if err != nil {
 			return fmt.Errorf("failed to list editable timesheets: %w", err)
 		}
@@ -779,7 +780,7 @@ func (s *TimesheetService) RecalculateTimesheetsForAssignment(ctx context.Contex
 
 			// Reconstruct paytype with the updated assignment's position
 			newPayType, err := s.paytypeConstructionService.ConstructPaytype(
-				ctx, assignment.ProjectID, assignment.EmployeeID, timesheet.Date, hourType, dayType,
+				txCtx, assignment.ProjectID, assignment.EmployeeID, timesheet.Date, hourType, dayType,
 			)
 			if err != nil {
 				recalcErrors = append(recalcErrors, fmt.Errorf("timesheet %d: failed to reconstruct paytype: %w", timesheet.ID, err))
@@ -795,7 +796,7 @@ func (s *TimesheetService) RecalculateTimesheetsForAssignment(ctx context.Contex
 			timesheet.PayType = newPayType
 
 			// Recalculate amount using domain service
-			amount, err := s.calculationService.CalculateTimesheetAmount(ctx, timesheet)
+			amount, err := s.calculationService.CalculateTimesheetAmount(txCtx, timesheet)
 			if err != nil {
 				recalcErrors = append(recalcErrors, fmt.Errorf("timesheet %d: failed to calculate amount: %w", timesheet.ID, err))
 				continue
@@ -815,7 +816,7 @@ func (s *TimesheetService) RecalculateTimesheetsForAssignment(ctx context.Contex
 
 		// Batch update all timesheets that changed
 		if len(timesheetsToUpdate) > 0 {
-			if err := s.timesheetRepo.BulkUpdate(ctx, timesheetsToUpdate); err != nil {
+			if err := s.timesheetRepo.BulkUpdate(txCtx, timesheetsToUpdate); err != nil {
 				return fmt.Errorf("failed to bulk update timesheets: %w", err)
 			}
 

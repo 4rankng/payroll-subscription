@@ -199,8 +199,8 @@ func (r *TimesheetImportJobRepository) MarkTerminalAuditLogged(
 }
 
 func (r *TimesheetImportJobRepository) db(ctx context.Context) *gorm.DB {
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx)
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx)
 	}
 	return r.DB.WithContext(ctx)
 }

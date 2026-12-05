@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -17,29 +16,28 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useLedgerBatches } from '@/hooks/api/useSaoke';
+import { useLedgerPage } from '@/hooks/partner/useLedgerPage';
 import { TransferFileLink } from '@/components/billing/TransferFileLink';
 import { ledgerBatchStatus } from '@/components/billing/ledgerBatchStatus';
 import { getConsoleKicker } from '@/lib/console';
 import { formatDateTime, formatFullCurrency } from '@/utils/formatters';
 
-const currentWorkMonth = (): string => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-};
-
 /**
  * Sổ cái (admin/ketoan/giamdoc): company transfer-upload batches with the
- * money they settled, plus the sao kê export/email flows. The email dialog
- * owns the recipient config.
+ * money they settled, plus the sao kê export/email flows. Orchestration lives
+ * in useLedgerPage; this shell only lays it out.
  */
 const LedgerPage = () => {
   const location = useLocation();
-  const [workMonth, setWorkMonth] = useState(currentWorkMonth);
-  const [exportOpen, setExportOpen] = useState(false);
-  const [emailOpen, setEmailOpen] = useState(false);
-
-  const { batches, isLoading, isError } = useLedgerBatches(workMonth);
+  const {
+    workMonth,
+    setWorkMonth,
+    setExportOpen,
+    setEmailOpen,
+    batches,
+    isLoading,
+    isError,
+  } = useLedgerPage();
 
   return (
     <div className="mx-auto max-w-[1280px] space-y-3 p-3 sm:p-4">

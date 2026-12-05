@@ -1,5 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
-import { format, startOfMonth } from 'date-fns';
+import { useCallback } from 'react';
 import { RefreshCw05, UserX01 } from '@untitledui/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { UserAvatar } from '@/components/ui/user-avatar';
@@ -13,10 +12,9 @@ import {
 } from '@/components/ui/select';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ConsolePanel } from '@/components/shared/console-panel';
-import { useTopPaidEmployees } from '@/hooks/api/useDashboard';
 import { billingKeys } from '@/hooks/api/useBilling';
 import { QueryKeys } from '@/lib/queryKeys';
-import { useEmployeeModals } from '@/hooks/useModalNavigation';
+import { usePartnerDashboard } from '@/hooks/partner/usePartnerDashboard';
 import { useAuth } from '@/contexts';
 import { MissingMobileSection } from '@/components/employees/MissingMobileSection';
 import { PaidSeriesSection } from '@/components/admin-dashboard/PaidSeriesSection';
@@ -29,8 +27,11 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import type { TopPaidEmployeeItem } from '@/types/api/dashboard.types';
 import { monthOptions, formatVND } from './utils';
 
-const ALL_VALUE = 'all';
 const OTHER_MONTH_VALUE = 'other-month';
+const formatPeriodLabel = (selectedMonth: string, isAll: boolean) =>
+  isAll
+    ? 'tất cả thời gian'
+    : `tháng ${selectedMonth.split('-')[1]}/${selectedMonth.split('-')[0]}`;
 
 // ─── Month selector ────────────────────────────────────────────────────────
 function MonthSelector({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -216,10 +217,17 @@ function BannerHeader({
 
 // ─── Main page ─────────────────────────────────────────────────────────────
 const PartnerDashboardPage = () => {
-  const [selectedMonth, setSelectedMonth] = useState<string>(
-    format(startOfMonth(new Date()), 'yyyy-MM'),
-  );
-  const handleMonthChange = useCallback((value: string) => setSelectedMonth(value), []);
+  const {
+    selectedMonth,
+    handleMonthChange,
+    apiMonth,
+    topEmployees,
+    isTopLoading,
+    periodLabel,
+    maxPaid,
+    handleEmployeeIdClick,
+    handleEmployeeFixClick,
+  } = usePartnerDashboard({ formatPeriodLabel });
 
   const queryClient = useQueryClient();
   const handleRefresh = useCallback(() => {
@@ -229,34 +237,6 @@ const PartnerDashboardPage = () => {
     void queryClient.invalidateQueries({ queryKey: billingKeys.all });
     void queryClient.invalidateQueries({ queryKey: QueryKeys.employees.all });
   }, [queryClient]);
-
-  // Employee rows open the employee details sheet through the URL-driven
-  // modal system — same wiring as the partner EmployeesPage.
-  const { openEmployeeDetails } = useEmployeeModals();
-  const handleEmployeeClick = useCallback(
-    (employee: { id: number }) => openEmployeeDetails(employee.id.toString()),
-    [openEmployeeDetails],
-  );
-  // DASH-06: banner rows deep-link the phone field (?focus=mobile) — the
-  // banner context IS the fix context.
-  const handleEmployeeFixClick = useCallback(
-    (employee: { id: number }) => openEmployeeDetails(employee.id.toString(), undefined, 'mobile'),
-    [openEmployeeDetails],
-  );
-
-  const apiMonth = selectedMonth === ALL_VALUE ? undefined : selectedMonth;
-  const { data: topPaid, isLoading: isTopLoading } = useTopPaidEmployees(
-    apiMonth ? { month: apiMonth } : undefined,
-  );
-
-  const periodLabel = useMemo(() => {
-    if (selectedMonth === ALL_VALUE) return 'tất cả thời gian';
-    const [y, m] = selectedMonth.split('-');
-    return `tháng ${m}/${y}`;
-  }, [selectedMonth]);
-
-  const topEmployees = useMemo(() => topPaid?.employees ?? [], [topPaid?.employees]);
-  const maxPaidAmount = topEmployees[0]?.total_paid_vnd ?? 0;
 
   return (
     <div className="min-h-full p-3 sm:p-4">
@@ -324,8 +304,8 @@ const PartnerDashboardPage = () => {
                     key={item.employee_id}
                     item={item}
                     rank={idx + 1}
-                    maxAmount={maxPaidAmount}
-                    onOpen={openEmployeeDetails}
+                    maxAmount={maxPaid}
+                    onOpen={handleEmployeeIdClick}
                   />
                 ))}
               </div>

@@ -3,21 +3,15 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { usePartnerEmployeesData } from "@/hooks/partner-employees/usePartnerEmployeesData";
-import { useClaimProjectEmployees, useReleaseProjectEmployees, useRequestEmployeeAccess, useRevokeEmployeeAccess } from "@/hooks/api/useEmployees";
-import { useAuth } from "@/contexts";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
 import { MODAL_IDS } from "@/constants/modalRegistry";
 import { MissingMobileSection } from "@/components/employees/MissingMobileSection";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
-import { useProjectClaimPool } from "@/hooks/api/useProjectClaimPool";
 import { useTableSorting } from "@/utils/sorting";
 import { Skeleton } from "@/components/ui/skeleton";
 import { XClose } from "@untitledui/icons";
-import {
-  Employee,
-  getEmployeeProjects,
-} from "@/types/api/employee.types";
+import type { Employee } from "@/types/api/employee.types";
 import { useMediaQuery } from "@/hooks/useBreakpoint";
 import { canClaimEmployee, canPartnerManageProject } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -60,44 +54,26 @@ const EmployeesPage = () => {
     sortBy,
     sortOrder,
     handleSortChange,
+    claimPending,
+    releasePending,
+    removePending,
+    claimedProjects,
+    claimableProjects,
+    handleClaim,
+    handleClaimProject,
+    handleReleaseProject,
+    handleRemoveEmployee,
+    releaseProjectTarget,
+    setReleaseProjectTarget,
+    removeTarget,
+    setRemoveTarget,
   } = usePartnerEmployeesData(poolView === "global" ? "global" : undefined);
 
   const canClaim = canClaimEmployee();
-  const { user } = useAuth();
-  const revokeAccess = useRevokeEmployeeAccess();
-
-  // PAYSUB-90: compose "Nhân viên của tôi" per project — claim a whole
-  // project's team or release it, instantly, no approval step.
-  const claimProject = useClaimProjectEmployees();
-  const releaseProject = useReleaseProjectEmployees();
-  const [releaseProjectTarget, setReleaseProjectTarget] = useState<{ id: number; name: string } | null>(null);
-  // Chips = distinct projects among the claimed employees.
-  const claimedProjects = useMemo(() => {
-    const byId = new Map<number, string>();
-    for (const employee of employees ?? []) {
-      for (const project of getEmployeeProjects(employee)) {
-        if (!byId.has(project.project_id)) byId.set(project.project_id, project.name);
-      }
-    }
-    return Array.from(byId, ([id, name]) => ({ id, name }));
-  }, [employees]);
-  const [removeTarget, setRemoveTarget] = useState<Employee | null>(null);
   const canCreateEmployee = canPartnerManageProject();
 
   const { openEmployeeDetails, openAddEmployee } = useEmployeeModals();
   const { openModal } = useModalNavigation();
-  const requestAccess = useRequestEmployeeAccess();
-  const handleClaim = useCallback(
-    (employee: Employee) => {
-      requestAccess.mutate(employee.id, {
-        // A successful claim grants immediate detail access. Open the detail
-        // sheet only after the server has persisted that permission, rather
-        // than sending the partner to a predictable 403 first.
-        onSuccess: () => openEmployeeDetails(employee.id.toString()),
-      });
-    },
-    [openEmployeeDetails, requestAccess],
-  );
 
   const { sorting, onSortingChange } = useTableSorting(
     sortBy,
@@ -106,10 +82,6 @@ const EmployeesPage = () => {
   );
 
   const { data: projectsData } = useAssignableProjects();
-  // PAYSUB-134: the "+ Thêm dự án" picker draws from the claim pool (the
-  // whole project list the claim API accepts), not the scoped project list —
-  // a quanly adds any project team into their own view.
-  const { data: claimPoolData } = useProjectClaimPool();
   const { exportEmployees, isExporting } = useEmployeeExport();
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const handleEmployeeClick = useCallback(
@@ -139,30 +111,18 @@ const EmployeesPage = () => {
       })) ?? [],
     [projectsData],
   );
-  // PAYSUB-90: pool projects whose team is not (fully) in view yet. The pool
-  // is the claim-pool list (scope=global): the picker must offer the same
-  // projects the claim API accepts, and a project with rows already visible
-  // via shares is still addable — claiming composes its team into the view.
-  const claimableProjects = useMemo(
-    () =>
-      (claimPoolData?.data ?? [])
-        .filter((p) => !claimedProjects.some((c) => c.id === p.id))
-        .map((p) => ({ id: p.id, name: p.name, code: p.code })),
-    [claimPoolData, claimedProjects],
-  );
-
   const columns = useMemo(
     () => createEmployeeColumns({
       role: "partner",
       poolView,
       canClaim,
-      claimPending: requestAccess.isPending,
+      claimPending,
       onClaim: handleClaim,
       onRowClick: handleEmployeeClick,
       onOpenTimesheet: handleOpenTimesheet,
       onRemove: setRemoveTarget,
     }),
-    [poolView, canClaim, requestAccess.isPending, handleClaim, handleEmployeeClick, handleOpenTimesheet],
+    [poolView, canClaim, claimPending, handleClaim, handleEmployeeClick, handleOpenTimesheet],
   );
 
   // Console table contract: Ngày tạo is the lowest-value column — hide it at
@@ -254,9 +214,9 @@ const EmployeesPage = () => {
           <ClaimedProjectsBar
             claimedProjects={claimedProjects}
             claimableProjects={claimableProjects}
-            releasePending={releaseProject.isPending}
+            releasePending={releasePending}
             onRelease={setReleaseProjectTarget}
-            onClaimProject={(id) => claimProject.mutate(id)}
+            onClaimProject={handleClaimProject}
           />
         )}
 
@@ -355,24 +315,12 @@ const EmployeesPage = () => {
         isExporting={isExporting}
         releaseProjectTarget={releaseProjectTarget}
         setReleaseProjectTarget={setReleaseProjectTarget}
-        releasePending={releaseProject.isPending}
-        onConfirmRelease={(target) => {
-          const { promise, resolve } = Promise.withResolvers<void>();
-          releaseProject.mutate(target.id, { onSettled: () => resolve() });
-          return promise;
-        }}
+        releasePending={releasePending}
+        onConfirmRelease={(target) => handleReleaseProject(target.id)}
         removeTarget={removeTarget}
         setRemoveTarget={setRemoveTarget}
-        removePending={revokeAccess.isPending}
-        onConfirmRemove={(target) => {
-          if (!user?.id) return Promise.resolve();
-          const { promise, resolve } = Promise.withResolvers<void>();
-          revokeAccess.mutate(
-            { employeeId: target.id, userId: Number(user.id) },
-            { onSettled: () => resolve() },
-          );
-          return promise;
-        }}
+        removePending={removePending}
+        onConfirmRemove={handleRemoveEmployee}
       />
     </div>
   );

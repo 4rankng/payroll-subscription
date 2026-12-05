@@ -145,8 +145,8 @@ func (r *AssetRepository) UpdateMetadata(ctx context.Context, id uint, metadata 
 }
 
 func (r *AssetRepository) db(ctx context.Context) *gorm.DB {
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx)
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx)
 	}
 	return r.DB.WithContext(ctx)
 }

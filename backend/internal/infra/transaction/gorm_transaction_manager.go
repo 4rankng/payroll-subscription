@@ -23,7 +23,9 @@ func NewGormTransactionManager(db *gorm.DB) domain.TransactionManager {
 // WithTransaction executes the given function within a database transaction
 func (tm *GormTransactionManager) WithTransaction(ctx context.Context, fn func(ctx context.Context) error) error {
 	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return tm.withTransaction(ctx, txCtx.TX, fn)
+		if tx, isTx := txCtx.TX.(*gorm.DB); isTx && tx != nil {
+			return tm.withTransaction(ctx, tx, fn)
+		}
 	}
 	return tm.withTransaction(ctx, tm.db, fn)
 }
@@ -51,7 +53,9 @@ func (tm *GormTransactionManager) WithTransactionResult(ctx context.Context, fn 
 
 	db := tm.db
 	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		db = txCtx.TX
+		if tx, isTx := txCtx.TX.(*gorm.DB); isTx && tx != nil {
+			db = tx
+		}
 	}
 	err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Create transaction context

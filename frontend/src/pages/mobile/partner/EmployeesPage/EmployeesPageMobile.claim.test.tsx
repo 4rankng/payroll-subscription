@@ -7,42 +7,32 @@ import EmployeesPageMobile from "./index";
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   openEmployeeDetails: vi.fn(),
+  // Fixtures live in vi.hoisted so the vi.mock factories below can read them.
+  employees: [
+    { id: 101, fullname: "Nguyễn Pool", is_accessible: false },
+    { id: 102, fullname: "Trần Managed", is_accessible: true },
+  ],
 }));
 
-const poolEmployee = {
-  id: 101,
-  fullname: "Nguyễn Pool",
-  is_accessible: false,
-};
-const managedEmployee = {
-  id: 102,
-  fullname: "Trần Managed",
-  is_accessible: true,
-};
-
-vi.mock("@/hooks/partner-employees/usePartnerEmployeesData", () => ({
-  usePartnerEmployeesData: () => ({
-    employees: [poolEmployee, managedEmployee],
-    isLoading: false,
-    searchEmployees: vi.fn(),
-    clearSearch: vi.fn(),
-    searchTerm: "",
-    projectId: undefined,
-    filterByProject: vi.fn(),
-    statusFilter: undefined,
-    month: undefined,
-    updateStatusFilter: vi.fn(),
-    updateMonth: vi.fn(),
-    clearAllFilters: vi.fn(),
-    sortBy: undefined,
-    sortOrder: undefined,
-    handleSortChange: vi.fn(),
-    pagination: { page: 1, pageSize: 20, totalPages: 1, totalRecords: 2 },
-    handlePageChange: vi.fn(),
-  }),
-}));
+// No mock for usePartnerEmployeesData: the claim orchestration under test
+// lives in that hook now, so the real hook runs against the API mocks below.
 vi.mock("@/hooks/api/useEmployees", () => ({
   useEmployeesSummary: () => ({ data: undefined, isLoading: false }),
+  useEmployees: () => ({
+    data: {
+      data: mocks.employees,
+      pagination: { page: 1, pageSize: 20, totalPages: 1, totalRecords: 2 },
+    },
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useEmployeeSearch: () => ({
+    data: undefined,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
   useRequestEmployeeAccess: () => ({ mutate: mocks.mutate, isPending: false }),
   useRevokeEmployeeAccess: () => ({ mutate: vi.fn(), isPending: false }),
   useClaimProjectEmployees: () => ({ mutate: vi.fn(), isPending: false }),

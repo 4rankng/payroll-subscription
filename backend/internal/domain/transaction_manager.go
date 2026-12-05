@@ -2,8 +2,6 @@ package domain
 
 import (
 	"context"
-
-	"gorm.io/gorm"
 )
 
 // TransactionManager provides transaction management abstraction
@@ -17,8 +15,9 @@ type TransactionManager interface {
 
 // TransactionContext represents context for transaction operations
 type TransactionContext struct {
-	// TX holds the database transaction
-	TX *gorm.DB
+	// TX holds the underlying transaction handle; the persistence layer
+	// type-asserts it. Opaque on purpose — the domain stays storage-agnostic.
+	TX any
 
 	// IsTransactional indicates if operations should run in transaction
 	IsTransactional bool

@@ -35,7 +35,17 @@ func NewBlacklistedTokenRepository(db *Database) domain.BlacklistedTokenReposito
 	}
 }
 
+// defaultBlacklistedAt stamps the blacklist time. Former
+// BlacklistedToken.BeforeCreate GORM hook, relocated; applied on every write
+// path (Create and BlacklistToken).
+func defaultBlacklistedAt(token *domain.BlacklistedToken) {
+	if token.BlacklistedAt.IsZero() {
+		token.BlacklistedAt = clock.Now()
+	}
+}
+
 func (r *BlacklistedTokenRepository) Create(ctx context.Context, token *domain.BlacklistedToken) error {
+	defaultBlacklistedAt(token)
 	return r.DB.WithContext(ctx).Create(token).Error
 }
 
@@ -132,6 +142,7 @@ func (r *BlacklistedTokenRepository) BlacklistToken(ctx context.Context, jti str
 		ExpiresAt: expiresAt,
 		Reason:    reason,
 	}
+	defaultBlacklistedAt(token)
 
 	return r.DB.WithContext(ctx).Create(token).Error
 }
@@ -176,6 +187,14 @@ func NewAuditLogRepository(db *Database) domain.AuditLogRepository {
 }
 
 func (r *AuditLogRepository) Create(ctx context.Context, log *domain.AuditLog) error {
+	// Former AuditLog.BeforeCreate GORM hook, relocated: the domain no longer
+	// carries framework hooks.
+	if log.Action == "" {
+		return domain.NewValidationError("audit log action is required")
+	}
+	if log.EntityType == "" {
+		return domain.NewValidationError("audit log entity_type is required")
+	}
 	return r.DB.WithContext(ctx).Create(log).Error
 }
 

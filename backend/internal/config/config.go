@@ -58,7 +58,7 @@ type DBConfig struct {
 	// AutoMigrate is reserved: there is no migration runner and no delta
 	// scripts — the schema ships as backend/migrations/schema.sql, dumped
 	// from the live DB. DB_AUTO_MIGRATE parses into this field but nothing
-	// consumes it.
+	// consumes it; the default is false.
 	AutoMigrate bool
 	// Connection pool settings
 	MaxIdleConns    int
@@ -353,7 +353,7 @@ func Load() (*Config, error) {
 		DB: DBConfig{
 			Driver:              getEnv("DB_DRIVER", "mysql"),
 			DSN:                 getEnv("DB_DSN", "user:pass@tcp(localhost:3306)/appdb?parseTime=true&loc=Local"),
-			AutoMigrate:         parseBool(getEnv("DB_AUTO_MIGRATE", "true")),
+			AutoMigrate:         parseBool(getEnv("DB_AUTO_MIGRATE", "false")),
 			MaxIdleConns:        parseInt(getEnv("DB_MAX_IDLE_CONNS", "10")),
 			MaxOpenConns:        parseInt(getEnv("DB_MAX_OPEN_CONNS", "100")),
 			ConnMaxLifetime:     parseDuration(getEnv("DB_CONN_MAX_LIFETIME", "1h")),

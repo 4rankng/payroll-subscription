@@ -64,7 +64,7 @@ func (s *EmployeeSyncService) SyncEmployeeIdentityToAssignments(ctx context.Cont
 	// Execute sync within a transaction
 	err = s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// Get all assignments for this employee
-		assignments, err := s.projectEmployeeRepo.GetByEmployee(ctx, employeeID)
+		assignments, err := s.projectEmployeeRepo.GetByEmployee(txCtx, employeeID)
 		if err != nil {
 			return fmt.Errorf("failed to get employee assignments: %w", err)
 		}
@@ -83,7 +83,7 @@ func (s *EmployeeSyncService) SyncEmployeeIdentityToAssignments(ctx context.Cont
 			if cccdDelta {
 				assignment.EmployeeCCCD = newCCCD
 			}
-			if err := s.projectEmployeeRepo.Update(ctx, assignment); err != nil {
+			if err := s.projectEmployeeRepo.Update(txCtx, assignment); err != nil {
 				return fmt.Errorf("failed to update assignment %d: %w", assignment.ID, err)
 			}
 			updatedCount++

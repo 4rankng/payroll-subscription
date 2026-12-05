@@ -24,15 +24,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmployeeMobileCard } from "@/components/employees/EmployeeMobileCard";
 import { EmployeeEmptyStates } from "@/components/employees/EmployeeEmptyStates";
 import { usePartnerEmployeesData } from "@/hooks/partner-employees/usePartnerEmployeesData";
-import { useClaimProjectEmployees, useReleaseProjectEmployees, useRequestEmployeeAccess, useRevokeEmployeeAccess } from "@/hooks/api/useEmployees";
-import { getEmployeeProjects } from "@/types/api/employee.types";
-import { useAuth } from "@/contexts";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
 import { MODAL_IDS } from "@/constants/modalRegistry";
 import { MissingMobileSection } from "@/components/employees/MissingMobileSection";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
-import { useProjectClaimPool } from "@/hooks/api/useProjectClaimPool";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
 import { canClaimEmployee, canPartnerManageProject } from "@/lib/permissions";
@@ -78,49 +74,29 @@ const EmployeesPageMobile = () => {
     handleSortChange,
     pagination,
     handlePageChange,
+    claimPending,
+    releasePending,
+    removePending,
+    claimedProjects,
+    claimableProjects,
+    handleClaim,
+    handleClaimProject,
+    handleReleaseProject,
+    handleRemoveEmployee,
+    releaseProjectTarget,
+    setReleaseProjectTarget,
+    removeTarget,
+    setRemoveTarget,
   } = usePartnerEmployeesData();
 
   const { data: projectsData } = useAssignableProjects();
-  // PAYSUB-134: the "+ Thêm dự án" picker draws from the claim pool (the
-  // whole project list the claim API accepts), not the scoped project list —
-  // a quanly adds any project team into their own view.
-  const { data: claimPoolData } = useProjectClaimPool();
   const { exportEmployees, isExporting } = useEmployeeExport();
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const { openEmployeeDetails, openAddEmployee } = useEmployeeModals();
   const { openModal } = useModalNavigation();
-  const requestAccess = useRequestEmployeeAccess();
-  const revokeAccess = useRevokeEmployeeAccess();
-  // PAYSUB-90: compose "Nhân viên của tôi" per project — claim a whole
-  // project's team or release it, instantly, no approval step.
-  const claimProject = useClaimProjectEmployees();
-  const releaseProject = useReleaseProjectEmployees();
-  const [releaseProjectTarget, setReleaseProjectTarget] = useState<{ id: number; name: string } | null>(null);
   const [projectPickerOpen, setProjectPickerOpen] = useState(false);
-  // Chips = distinct projects among the claimed employees.
-  const claimedProjects = useMemo(() => {
-    const byId = new Map<number, string>();
-    for (const employee of employees ?? []) {
-      for (const project of getEmployeeProjects(employee)) {
-        if (!byId.has(project.project_id)) byId.set(project.project_id, project.name);
-      }
-    }
-    return Array.from(byId, ([id, name]) => ({ id, name }));
-  }, [employees]);
-  const { user } = useAuth();
-  const [removeTarget, setRemoveTarget] = useState<Employee | null>(null);
   const canClaim = canClaimEmployee();
   const canCreateEmployee = canPartnerManageProject();
-  const handleClaim = useCallback(
-    (employee: Employee) => {
-      requestAccess.mutate(employee.id, {
-        // Same flow as desktop: open the detail sheet only after the server
-        // has persisted the manage permission.
-        onSuccess: () => openEmployeeDetails(employee.id.toString()),
-      });
-    },
-    [openEmployeeDetails, requestAccess],
-  );
 
   const handleEmployeeClick = useCallback(
     (employee: Employee) => {
@@ -146,18 +122,6 @@ const EmployeesPageMobile = () => {
       })) ?? [],
     [projectsData],
   );
-  // PAYSUB-90: pool projects whose team is not (fully) in view yet. The pool
-  // is the claim-pool list (scope=global): the picker must offer the same
-  // projects the claim API accepts, and a project with rows already visible
-  // via shares is still addable — claiming composes its team into the view.
-  const claimableProjects = useMemo(
-    () =>
-      (claimPoolData?.data ?? [])
-        .filter((p) => !claimedProjects.some((c) => c.id === p.id))
-        .map((p) => ({ id: p.id, name: p.name, code: p.code })),
-    [claimPoolData, claimedProjects],
-  );
-
   if (isLoading) {
     return (
       <div className="flex flex-col h-full">
@@ -259,7 +223,7 @@ const EmployeesPageMobile = () => {
                 <button
                   type="button"
                   onClick={() => setReleaseProjectTarget(project)}
-                  disabled={releaseProject.isPending}
+                  disabled={releasePending}
                   className="inline-flex h-9 min-h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors active:bg-muted disabled:opacity-50"
                   aria-label={`Gỡ dự án ${project.name} khỏi danh sách`}
                 >
@@ -283,7 +247,7 @@ const EmployeesPageMobile = () => {
               value="all"
               onChange={(v) => {
                 const id = parseInt(v);
-                if (!Number.isNaN(id)) claimProject.mutate(id);
+                if (!Number.isNaN(id)) handleClaimProject(id);
                 setProjectPickerOpen(false);
               }}
               searchPlaceholder="Tìm dự án..."
@@ -368,7 +332,7 @@ const EmployeesPageMobile = () => {
                         type="button"
                         variant="outline"
                         className="h-8 w-full gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
-                        disabled={requestAccess.isPending}
+                        disabled={claimPending}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleClaim(employee);
@@ -386,7 +350,7 @@ const EmployeesPageMobile = () => {
                         type="button"
                         variant="outline"
                         className="h-8 w-full gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10"
-                        disabled={revokeAccess.isPending}
+                        disabled={removePending}
                         onClick={(e) => {
                           e.stopPropagation();
                           setRemoveTarget(employee);
@@ -562,13 +526,10 @@ const EmployeesPageMobile = () => {
         confirmText="Gỡ dự án"
         cancelText="Giữ lại"
         confirmVariant="destructive"
-        loading={releaseProject.isPending}
+        loading={releasePending}
         onConfirm={() => {
           if (!releaseProjectTarget) return Promise.resolve();
-          const target = releaseProjectTarget;
-          const { promise, resolve } = Promise.withResolvers<void>();
-          releaseProject.mutate(target.id, { onSettled: () => resolve() });
-          return promise;
+          return handleReleaseProject(releaseProjectTarget.id);
         }}
       />
 
@@ -586,17 +547,10 @@ const EmployeesPageMobile = () => {
         confirmText="Xóa khỏi danh sách"
         cancelText="Giữ lại"
         confirmVariant="destructive"
-        loading={revokeAccess.isPending}
+        loading={removePending}
         onConfirm={() => {
-          if (!removeTarget || !user?.id) return Promise.resolve();
-          const target = removeTarget;
-          // Project TS lib predates Promise.withResolvers — executor form required.
-          return new Promise<void>((resolve) => {
-            revokeAccess.mutate(
-              { employeeId: target.id, userId: Number(user.id) },
-              { onSettled: () => resolve() },
-            );
-          });
+          if (!removeTarget) return Promise.resolve();
+          return handleRemoveEmployee(removeTarget);
         }}
       />
 

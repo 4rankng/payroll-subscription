@@ -27,10 +27,22 @@ func NewBaseRepository(db *Database) *BaseRepository {
 }
 
 func (r *BaseRepository) dbForContext(ctx context.Context) *gorm.DB {
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx)
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx)
 	}
 	return r.DB.WithContext(ctx)
+}
+
+// txFromContext resolves the transaction handle carried by ctx. The domain
+// port stores it opaquely; only the persistence layer type-asserts the gorm
+// handle.
+func txFromContext(ctx context.Context) (*gorm.DB, bool) {
+	if tc, ok := domain.GetTransactionFromContext(ctx); ok {
+		if tx, isTx := tc.TX.(*gorm.DB); isTx && tx != nil {
+			return tx, true
+		}
+	}
+	return nil, false
 }
 
 // WithRetryConfig allows customization of retry configuration
@@ -46,16 +58,16 @@ func (r *BaseRepository) WithRetryConfig(cfg retry.DatabaseOperationConfig) *Bas
 
 // SafeCreate creates a record with retry logic
 func (r *BaseRepository) SafeCreate(ctx context.Context, value any) error {
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx).Create(value).Error
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx).Create(value).Error
 	}
 	return r.dbHelper.SafeCreate(ctx, value)
 }
 
 // SafeUpdate updates a record with retry logic
 func (r *BaseRepository) SafeUpdate(ctx context.Context, value any) error {
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx).Save(value).Error
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx).Save(value).Error
 	}
 	return r.dbHelper.SafeUpdate(ctx, value)
 }

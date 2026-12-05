@@ -1,5 +1,5 @@
-import { useState, useCallback, useMemo, useEffect } from "react";
-import { useSearchParams, useLocation } from "react-router-dom";
+import { useState, useCallback, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import { MobileSearchInput } from "@/components/shared/MobileSearchInput";
 import { getConsoleKicker } from "@/lib/console";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ import { EmployeeEmptyStates } from "@/components/employees/EmployeeEmptyStates"
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
 import { ImportMobilesModal } from "@/components/modals/ImportMobilesModal";
 import { MobilePageHeader } from "@/components/shared/MobilePageHeader";
-import { useEmployeeDataInfinite } from "@/hooks/employees/useEmployeeDataInfinite";
+import { useEmployeesPageCore } from "@/hooks/employees/useEmployeesPageCore";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
 import { MODAL_IDS } from "@/constants/modalRegistry";
 import { MissingMobileSection } from "@/components/employees/MissingMobileSection";
@@ -58,7 +58,6 @@ const getMonthOptions = () => {
 const monthOptions = getMonthOptions();
 
 const EmployeesPageMobile = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
   const { pathname } = useLocation();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
@@ -72,44 +71,24 @@ const EmployeesPageMobile = () => {
     searchTerm: employeeSearchTerm,
     updateFilters,
     clearFilters,
-    currentFilters,
+    statusFilter,
+    month,
+    projectId,
+    sortBy,
+    sortOrder,
+    fromDate,
+    toDate,
+    activeFilterCount,
     pagination,
     hasMore,
     isFetchingNextPage,
     fetchNextPage,
-  } = useEmployeeDataInfinite();
+  } = useEmployeesPageCore("infinite");
 
   const { data: projectsData } = useAssignableProjects();
   const { exportEmployees, isExporting } = useEmployeeExport();
   const { openEmployeeDetails, openAddEmployee } = useEmployeeModals();
   const { openModal } = useModalNavigation();
-
-  useEffect(() => {
-    const action = searchParams.get("action");
-    const status = searchParams.get("status") as
-      | "working"
-      | "unassigned"
-      | null;
-
-    const nextParams = new URLSearchParams(searchParams);
-    let paramsChanged = false;
-
-    if (action === "add") {
-      nextParams.delete("action");
-      nextParams.set("modal", "add_employee");
-      paramsChanged = true;
-    }
-
-    if (status) {
-      updateFilters({ status });
-      nextParams.delete("status");
-      paramsChanged = true;
-    }
-
-    if (paramsChanged) {
-      setSearchParams(nextParams, { replace: true });
-    }
-  }, [searchParams, updateFilters, setSearchParams]);
 
   const handleEmployeeClick = useCallback(
     (employee: Employee) => openEmployeeDetails(employee.id.toString()),
@@ -121,27 +100,6 @@ const EmployeesPageMobile = () => {
       fetchNextPage();
     }
   }, [hasMore, isFetchingNextPage, fetchNextPage]);
-
-  const statusFilter = currentFilters.status as
-    | "working"
-    | "unassigned"
-    | undefined;
-  const month = currentFilters.month as string | undefined;
-  const projectId = currentFilters.projectId as number | undefined;
-  const sortBy = currentFilters.sortBy as string | undefined;
-  const sortOrder = currentFilters.sortOrder as "asc" | "desc" | undefined;
-  const fromDate = currentFilters.fromDate as string | undefined;
-  const toDate = currentFilters.toDate as string | undefined;
-
-  const activeFilterCount = useMemo(() => {
-    let c = 0;
-    if (statusFilter) c++;
-    if (month) c++;
-    if (projectId) c++;
-    if (fromDate) c++;
-    if (toDate) c++;
-    return c;
-  }, [statusFilter, month, projectId, fromDate, toDate]);
 
   /** Project list shared by the filter sheet and the export modal. */
   const projectsForExport = useMemo(

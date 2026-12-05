@@ -9,11 +9,8 @@ import {
 import { UserPageHeader } from "@/components/users/UserPageHeader";
 import { UserStatsCards } from "@/components/users/UserStatsCards";
 import { UserFiltersBar } from "@/components/users/UserFiltersBar";
-import { useUserDataInfinite } from "@/hooks/users/useUserDataInfinite";
-import { useUserModals } from "@/hooks/useModalNavigation";
-import { useUserFiltersWithBackend } from "@/hooks/users/useUserFiltersWithBackend";
-import { useUserExport } from "@/hooks/users/useUserExport";
-import { useUsersSummary, useResetPassword } from "@/hooks/api/useUsers";
+import { useUsersPageData } from "@/hooks/users/useUsersPageData";
+import { useResetPassword } from "@/hooks/api/useUsers";
 import { createUserColumns } from "@/config/user-table-columns";
 import { createUserMobileConfig } from "@/config/user-table-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,23 +28,18 @@ const UsersPage = () => {
   // control — both get "Thêm người dùng"; quanly/ketoan stay outside.
   const { user } = useAuth();
   const canAddUser = canManageUsers(user?.role);
-  const filterState = useUserFiltersWithBackend();
-  const { exportUsers, isExporting } = useUserExport();
-  const userData = useUserDataInfinite({
-    pageSize: filterState.filters.pageSize,
-    sortBy: filterState.filters.sortBy,
-    sortOrder: filterState.filters.sortOrder,
-    search: filterState.filters.search,
-    role: filterState.filters.role,
-    last_login_today: filterState.filters.last_login_today,
-  });
   const {
-    data: summaryData,
-    isLoading: summaryLoading,
-    error: summaryError,
-  } = useUsersSummary();
+    filterState,
+    exportUsers,
+    isExporting,
+    userData,
+    summaryData,
+    summaryLoading,
+    summaryError,
+    openUserDetails,
+    openAddUser,
+  } = useUsersPageData();
   const resetPasswordMutation = useResetPassword();
-  const { openUserDetails, openAddUser } = useUserModals();
 
   const handleResetPassword = (userId: number, password: string) => {
     resetPasswordMutation.mutate({ id: userId, password });

@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { MobilePageShell, MobileSurface } from '@/components/shared/MobilePageShell';
 import { MobilePageHeader } from '@/components/shared/MobilePageHeader';
 import {
@@ -8,27 +6,26 @@ import {
 } from '@/components/dialogs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useLedgerBatches } from '@/hooks/api/useSaoke';
+import { useLedgerPage } from '@/hooks/partner/useLedgerPage';
 import { TransferFileLink } from '@/components/billing/TransferFileLink';
 import { ledgerBatchStatus } from '@/components/billing/ledgerBatchStatus';
 import { formatDateTime, formatFullCurrency } from '@/utils/formatters';
 
-const currentWorkMonth = (): string => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-};
-
 /**
  * Sổ cái mobile: same data and actions as the desktop page —
- * transfer batches and sao kê export/email. The email dialog owns the
- * recipient config.
+ * transfer batches and sao kê export/email. Orchestration lives in
+ * useLedgerPage; this shell only lays it out.
  */
 const LedgerPageMobile = () => {
-  const [workMonth, setWorkMonth] = useState(currentWorkMonth);
-  const [exportOpen, setExportOpen] = useState(false);
-  const [emailOpen, setEmailOpen] = useState(false);
-
-  const { batches, isLoading, isError } = useLedgerBatches(workMonth);
+  const {
+    workMonth,
+    setWorkMonth,
+    setExportOpen,
+    setEmailOpen,
+    batches,
+    isLoading,
+    isError,
+  } = useLedgerPage();
 
   return (
     <MobilePageShell>

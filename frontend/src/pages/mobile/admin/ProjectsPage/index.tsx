@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { MobilePageHeader } from "@/components/shared/MobilePageHeader";
 import { MobileSearchInput } from "@/components/shared/MobileSearchInput";
-import { useSearchParams, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -20,9 +20,7 @@ import {
 import { ProjectMobileList } from "@/components/projects/ProjectMobileList";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/ui/error-state";
-import { useProjects } from "@/hooks/api/useProjects";
-import { useProjectFilters } from "@/hooks/projects/useProjectFilters";
-import { useProjectModals } from "@/hooks/useModalNavigation";
+import { useProjectsPageData } from "@/hooks/projects/useProjectsPageData";
 import { getConsoleKicker } from "@/lib/console";
 import { generateMonthOptions } from "@/utils/dateHelpers";
 import { Briefcase01, ChevronLeft, ChevronRight, FilterLines, Plus, XClose } from "@untitledui/icons";
@@ -31,36 +29,25 @@ import type { Project } from "@/types/api/project.types";
 const ITEMS_PER_PAGE = 20;
 
 const ProjectsPageMobile = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
-  const filterControls = useProjectFilters({ initialFilters: { page: 1, pageSize: ITEMS_PER_PAGE } });
-  const { data: response, isLoading, isError, isFetching, refetch } = useProjects(filterControls.apiFilters);
-  const projects = response?.data || [];
+  const {
+    filterControls,
+    pagination,
+    projects,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+    openCreateProject,
+    openProjectDetails,
+    currentPage,
+    totalPages,
+    activeFilterCount,
+  } = useProjectsPageData({ pageSize: ITEMS_PER_PAGE });
+
   const monthOptions = useMemo(() => generateMonthOptions(), []);
-  const { openCreateProject, openProjectDetails } = useProjectModals();
-
-  const pagination = response?.pagination;
-  const currentPage = pagination?.page ?? filterControls.page;
-  const totalPages = pagination?.totalPages ?? 1;
-
-  // Handle URL params from dashboard
-  useEffect(() => {
-    const action = searchParams.get("action");
-    if (action === "add") {
-      const p = new URLSearchParams(searchParams);
-      p.delete("action");
-      p.set("modal", "project_create");
-      setSearchParams(p, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
-
-  const activeFilterCount = useMemo(() => {
-    let c = 0;
-    if (filterControls.monthFilter) c++;
-    return c;
-  }, [filterControls.monthFilter]);
   const currentMonthLabel = useMemo(
     () => monthOptions.find((m) => m.value === filterControls.monthFilter)?.label ?? null,
     [monthOptions, filterControls.monthFilter],

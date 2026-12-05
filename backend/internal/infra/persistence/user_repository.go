@@ -294,8 +294,8 @@ func (r *UserRepository) Delete(ctx context.Context, id uint) error {
 	}
 	// Join the surrounding transaction when present (e.g. DeleteEmployee holds
 	// related locks): a root-DB delete here would self-deadlock on them.
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return run(txCtx.TX.WithContext(ctx))
+	if tx, ok := txFromContext(ctx); ok {
+		return run(tx.WithContext(ctx))
 	}
 	if err := r.DB.WithContext(ctx).Transaction(run); err != nil {
 		var domainErr *domain.DomainError

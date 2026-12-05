@@ -16,6 +16,38 @@ type PayrateRepository struct {
 	*BaseRepository
 }
 
+// marshalPayrateConfig converts PayrateConfiguration to the JSON column
+// value. Former GORM hook, relocated: the storage encoding belongs to the
+// persistence layer, not the domain.
+func marshalPayrateConfig(p *domain.Payrate) error {
+	if p.Payrate.IsEmpty() {
+		p.PayrateJSON = "{}"
+		return nil
+	}
+
+	// Ensure the JSON string is not empty
+	jsonStr := string(p.Payrate)
+	if jsonStr == "" || jsonStr == "null" {
+		p.PayrateJSON = "{}"
+		return nil
+	}
+
+	p.PayrateJSON = jsonStr
+	return nil
+}
+
+// unmarshalPayrateConfig converts the JSON column value to
+// PayrateConfiguration.
+func unmarshalPayrateConfig(p *domain.Payrate) error {
+	if p.PayrateJSON == "" {
+		p.Payrate = domain.PayrateConfiguration("{}")
+		return nil
+	}
+
+	p.Payrate = domain.PayrateConfiguration(p.PayrateJSON)
+	return nil
+}
+
 func NewPayrateRepository(db *Database) domain.PayrateRepository {
 	return &PayrateRepository{
 		BaseRepository: NewBaseRepository(db),
@@ -23,6 +55,9 @@ func NewPayrateRepository(db *Database) domain.PayrateRepository {
 }
 
 func (r *PayrateRepository) Create(ctx context.Context, payrate *domain.Payrate) error {
+	if err := marshalPayrateConfig(payrate); err != nil {
+		return err
+	}
 	return r.SafeCreate(ctx, payrate)
 }
 
@@ -40,15 +75,17 @@ func (r *PayrateRepository) GetByID(ctx context.Context, id uint) (*domain.Payra
 		return nil, err
 	}
 
-	// Manually unmarshal payrate configuration since AfterFind hook may not be reliable
-	if payrate.PayrateJSON != "" {
-		payrate.Payrate = domain.PayrateConfiguration(payrate.PayrateJSON)
+	if err := unmarshalPayrateConfig(&payrate); err != nil {
+		return nil, err
 	}
 
 	return &payrate, nil
 }
 
 func (r *PayrateRepository) Update(ctx context.Context, payrate *domain.Payrate) error {
+	if err := marshalPayrateConfig(payrate); err != nil {
+		return err
+	}
 	return r.SafeUpdate(ctx, payrate)
 }
 
@@ -89,10 +126,9 @@ func (r *PayrateRepository) List(ctx context.Context, filters domain.PayrateFilt
 		return nil, err
 	}
 
-	// Manually unmarshal payrate configurations since AfterFind hook may not be reliable
 	for _, payrate := range payrates {
-		if payrate.PayrateJSON != "" {
-			payrate.Payrate = domain.PayrateConfiguration(payrate.PayrateJSON)
+		if err := unmarshalPayrateConfig(payrate); err != nil {
+			return nil, err
 		}
 	}
 
@@ -119,10 +155,9 @@ func (r *PayrateRepository) GetByProject(ctx context.Context, projectID uint) ([
 		return nil, err
 	}
 
-	// Manually unmarshal payrate configurations since AfterFind hook may not be reliable
 	for _, payrate := range payrates {
-		if payrate.PayrateJSON != "" {
-			payrate.Payrate = domain.PayrateConfiguration(payrate.PayrateJSON)
+		if err := unmarshalPayrateConfig(payrate); err != nil {
+			return nil, err
 		}
 	}
 
@@ -148,9 +183,8 @@ func (r *PayrateRepository) GetActiveByProjectAndDate(ctx context.Context, proje
 		return nil, err
 	}
 
-	// Manually unmarshal payrate configuration since AfterFind hook may not be reliable
-	if payrate.PayrateJSON != "" {
-		payrate.Payrate = domain.PayrateConfiguration(payrate.PayrateJSON)
+	if err := unmarshalPayrateConfig(&payrate); err != nil {
+		return nil, err
 	}
 
 	return &payrate, nil
@@ -230,10 +264,9 @@ func (r *PayrateRepository) GetActiveByProject(ctx context.Context, projectID ui
 		return nil, err
 	}
 
-	// Manually unmarshal payrate configurations since AfterFind hook may not be reliable
 	for _, payrate := range payrates {
-		if payrate.PayrateJSON != "" {
-			payrate.Payrate = domain.PayrateConfiguration(payrate.PayrateJSON)
+		if err := unmarshalPayrateConfig(payrate); err != nil {
+			return nil, err
 		}
 	}
 
@@ -257,8 +290,8 @@ func (r *PayrateRepository) GetCurrentOrUpcomingByProject(ctx context.Context, p
 
 	if err == nil {
 		// Found active payrate
-		if payrate.PayrateJSON != "" {
-			payrate.Payrate = domain.PayrateConfiguration(payrate.PayrateJSON)
+		if err := unmarshalPayrateConfig(&payrate); err != nil {
+			return nil, err
 		}
 		return &payrate, nil
 	}
@@ -282,9 +315,8 @@ func (r *PayrateRepository) GetCurrentOrUpcomingByProject(ctx context.Context, p
 		return nil, err
 	}
 
-	// Manually unmarshal payrate configuration since AfterFind hook may not be reliable
-	if payrate.PayrateJSON != "" {
-		payrate.Payrate = domain.PayrateConfiguration(payrate.PayrateJSON)
+	if err := unmarshalPayrateConfig(&payrate); err != nil {
+		return nil, err
 	}
 
 	return &payrate, nil
@@ -294,6 +326,9 @@ func (r *PayrateRepository) GetCurrentOrUpcomingByProject(ctx context.Context, p
 
 // CreateWithTx creates a payrate within a transaction
 func (r *PayrateRepository) CreateWithTx(ctx context.Context, tx interface{}, payrate *domain.Payrate) error {
+	if err := marshalPayrateConfig(payrate); err != nil {
+		return err
+	}
 	db := r.getDB(tx)
 	return db.WithContext(ctx).Create(payrate).Error
 }

@@ -193,6 +193,8 @@ reset-passwords:
 lint:
 	@echo "🔍 Running code formatting and linting..."
 	gofmt -s -w .
+	@echo "🏛️  Running architecture guardrails..."
+	@./scripts/check-architecture.sh
 	@if command -v golangci-lint >/dev/null 2>&1; then \
 		if ! golangci-lint run ./...; then \
 			echo "⚠️  golangci-lint failed, falling back to go vet ./..."; \
@@ -206,6 +208,7 @@ lint:
 # Run unit tests across the repo
 test:
 	@echo "🧪 Running unit tests with coverage..."
+	@./scripts/check-architecture.sh
 	@rm -f coverage.out coverage.html
 	GOCACHE=$(CURDIR)/.gocache go test -covermode=atomic -coverprofile=coverage.out ./...
 	@echo "\n📈 Coverage summary (total):"

@@ -1,14 +1,13 @@
 import { ErrorState } from "@/components/ui/error-state";
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useEffect } from 'react';
 import { useAppState } from '@/contexts';
 // UU PRO restyle (W13c): lucide → verified @untitledui/icons.
 import { Clipboard, Loading01, ChevronRight } from '@untitledui/icons';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useLocation } from 'react-router-dom';
-import { useInfiniteAuditLogs } from '@/hooks/api/useAuditLogs';
+import { useAuditLogList } from '@/hooks/audit/useAuditLogList';
 import { getConsoleKicker } from '@/lib/console';
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.tsx';
 import {
   AdminPageCanvas,
   AdminPageHeaderCard,
@@ -36,21 +35,19 @@ import {
   VARIANT_CLASSES,
 } from './utils';
 import { AuditLogDetailSheet } from './AuditLogDetailSheet';
-import type { AuditLogsQueryParams } from '@/types/api/audit.types';
-import type { BackendAuditLog } from '@/types/api/audit.types';
-
-type Filters = Omit<AuditLogsQueryParams, 'page' | 'pageSize'>;
 
 export default function AuditLogPage() {
   const { setPageTitle } = useAppState();
-  const location = useLocation();
-  React.useEffect(() => { setPageTitle('Nhật ký hoạt động'); }, [setPageTitle]);
-
-  const [filters, setFilters] = useState<Filters>({});
-  const [selectedLogId, setSelectedLogId] = useState<number | null>(null);
+  const routeLocation = useLocation();
+  useEffect(() => { setPageTitle('Nhật ký hoạt động'); }, [setPageTitle]);
 
   const {
-    data,
+    filters,
+    setFilters,
+    selectedLogId,
+    setSelectedLogId,
+    logs,
+    totalRecords,
     isLoading,
     isError,
     isFetchNextPageError,
@@ -58,26 +55,8 @@ export default function AuditLogPage() {
     isFetchingNextPage,
     fetchNextPage,
     hasNextPage,
-  } = useInfiniteAuditLogs(filters);
-
-  const logs = useMemo<BackendAuditLog[]>(
-    () => data?.pages.flatMap((p) => p.data ?? []) ?? [],
-    [data]
-  );
-
-  const totalRecords = data?.pages[0]?.pagination?.totalRecords ?? 0;
-
-  const { observerRef } = useInfiniteScroll({
-    hasMore: !isError && (hasNextPage ?? false),
-    isLoading: isFetchingNextPage,
-    onLoadMore: () => { fetchNextPage(); },
-    rootMargin: '300px',
-    threshold: 0.1,
-  });
-
-  const handleFiltersChange = useCallback((next: Filters) => {
-    setFilters(next);
-  }, []);
+    observerRef,
+  } = useAuditLogList();
 
   return (
     <AdminPageCanvas>
@@ -85,7 +64,7 @@ export default function AuditLogPage() {
         <PageHeader
           icon={Clipboard}
           title="Nhật ký hoạt động"
-          kicker={getConsoleKicker(location.pathname)}
+          kicker={getConsoleKicker(routeLocation.pathname)}
           meta={totalRecords > 0 ? `${totalRecords.toLocaleString('vi-VN')} bản ghi` : undefined}
         />
       </AdminPageHeaderCard>
@@ -95,7 +74,7 @@ export default function AuditLogPage() {
         <AdminFilterRow>
           <p className="text-sm font-semibold text-fg-primary">Nhật ký</p>
           <div className="flex flex-1 items-center justify-end">
-            <AuditLogFilters filters={filters} onChange={handleFiltersChange} />
+            <AuditLogFilters filters={filters} onChange={setFilters} />
           </div>
         </AdminFilterRow>
       </AdminSectionCard>
@@ -150,7 +129,7 @@ export default function AuditLogPage() {
                 <TableBody>
                   {logs.map((log) => {
                     const variant = getActionVariant(log.action);
-                    const location = extractLocation(log.metadata);
+                    const logLocation = extractLocation(log.metadata);
                     const date = new Date(log.created_at);
                     const timestamp = Number.isNaN(date.getTime())
                       ? '—'
@@ -182,8 +161,8 @@ export default function AuditLogPage() {
                           {log.entity_id ? ` · ${log.entity_id}` : ''}
                         </TableCell>
                         <TableCell className="min-w-0">
-                          <span className="block truncate text-muted-foreground" title={[log.ip_address, location ? [location.city, location.country].filter(Boolean).join(', ') : null, [log.browser, log.platform].filter(Boolean).join(' · ')].filter(Boolean).join(' · ')}>
-                            {[[log.ip_address, location ? [location.city, location.country].filter(Boolean).join(', ') : null].filter(Boolean).join(' · '), [log.browser, log.platform].filter(Boolean).join(' · ')].filter(Boolean).join(' — ') || '—'}
+                          <span className="block truncate text-muted-foreground" title={[log.ip_address, logLocation ? [logLocation.city, logLocation.country].filter(Boolean).join(', ') : null, [log.browser, log.platform].filter(Boolean).join(' · ')].filter(Boolean).join(' · ')}>
+                            {[[log.ip_address, logLocation ? [logLocation.city, logLocation.country].filter(Boolean).join(', ') : null].filter(Boolean).join(' · '), [log.browser, log.platform].filter(Boolean).join(' · ')].filter(Boolean).join(' — ') || '—'}
                           </span>
                         </TableCell>
                         <TableCell>

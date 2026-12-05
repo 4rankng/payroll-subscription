@@ -1,5 +1,3 @@
-import { useState, useMemo, useCallback } from 'react';
-import { format, startOfMonth } from 'date-fns';
 import { UserCheck01, UserX01 } from '@untitledui/icons';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,8 +6,7 @@ import { MobilePageShell, MobileSurface } from '@/components/shared/MobilePageSh
 import { MobilePageHeader } from '@/components/shared/MobilePageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MobileWarningStrip } from '@/components/partner-dashboard/MobileWarningStrip';
-import { useTopPaidEmployees } from '@/hooks/api/useDashboard';
-import { useEmployeeModals } from '@/hooks/useModalNavigation';
+import { usePartnerDashboard } from '@/hooks/partner/usePartnerDashboard';
 import { PaidSeriesSection } from '@/components/admin-dashboard/PaidSeriesSection';
 import { KyFeeSummaryTable } from '@/components/billing/KyFeeSummaryTable';
 import { WorkforceOverviewCard } from '@/components/partner-dashboard/WorkforceOverviewCard';
@@ -19,7 +16,8 @@ import { cn } from '@/lib/utils';
 import type { TopPaidEmployeeItem } from '@/types/api/dashboard.types';
 import { formatFullCurrency as formatVND } from '@/utils/formatters';
 
-const ALL_VALUE = 'all';
+const formatPeriodLabel = (selectedMonth: string, isAll: boolean) =>
+  isAll ? 'Tất cả' : `T${selectedMonth.split('-')[1]}/${selectedMonth.split('-')[0]}`;
 
 /* ───────────────────────────────────────────────
    TopEmployeeRow — clean leaderboard row
@@ -93,46 +91,19 @@ function TopEmployeeRow({
    ─────────────────────────────────────────────── */
 
 const PartnerDashboardMobile = () => {
-  const [selectedMonth, setSelectedMonth] = useState<string>(
-    format(startOfMonth(new Date()), 'yyyy-MM'),
-  );
-
-  const handleMonthChange = useCallback((v: string) => setSelectedMonth(v), []);
+  const {
+    selectedMonth,
+    handleMonthChange,
+    apiMonth,
+    topEmployees,
+    isTopLoading,
+    periodLabel,
+    maxPaid,
+    handleEmployeeIdClick,
+    handleEmployeeFixClick,
+  } = usePartnerDashboard({ formatPeriodLabel });
 
   const { user } = useAuth();
-
-  // Employee rows in the mobile-warning section open the employee details
-  // sheet through the URL-driven modal system — same wiring as the mobile
-  // partner EmployeesPage's handleEmployeeClick.
-  const { openEmployeeDetails } = useEmployeeModals();
-  const handleEmployeeClick = useCallback(
-    (employee: { id: number }) => openEmployeeDetails(employee.id.toString()),
-    [openEmployeeDetails],
-  );
-  const handleEmployeeIdClick = useCallback(
-    (employeeId: string) => openEmployeeDetails(employeeId),
-    [openEmployeeDetails],
-  );
-  // DASH-06: banner rows deep-link the phone field (?focus=mobile) — the
-  // banner context IS the fix context.
-  const handleEmployeeFixClick = useCallback(
-    (employee: { id: number }) => openEmployeeDetails(employee.id.toString(), undefined, 'mobile'),
-    [openEmployeeDetails],
-  );
-
-  const apiMonth = selectedMonth === ALL_VALUE ? undefined : selectedMonth;
-  const { data: topPaid, isLoading: isTopLoading } = useTopPaidEmployees(
-    apiMonth ? { month: apiMonth } : undefined,
-  );
-
-  const periodLabel = useMemo(() => {
-    if (selectedMonth === ALL_VALUE) return 'Tất cả';
-    const [y, m] = selectedMonth.split('-');
-    return `T${m}/${y}`;
-  }, [selectedMonth]);
-
-  const topEmployees = useMemo(() => topPaid?.employees ?? [], [topPaid?.employees]);
-  const maxPaid = topEmployees[0]?.total_paid_vnd ?? 0;
 
   return (
     <MobilePageShell className="space-y-2">

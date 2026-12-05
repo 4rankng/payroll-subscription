@@ -1,5 +1,4 @@
-import { useMemo, useEffect, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useMemo } from "react";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import {
   AdminPageCanvas,
@@ -9,9 +8,7 @@ import {
 } from "@/components/shared/AdminPageFrame";
 import { ProjectPageHeader } from "@/components/projects/ProjectPageHeader";
 import { ProjectFilters } from "@/components/projects/ProjectFilters";
-import { useProjects } from "@/hooks/api/useProjects";
-import { useProjectFilters } from "@/hooks/projects/useProjectFilters";
-import { useProjectModals } from "@/hooks/useModalNavigation";
+import { useProjectsPageData } from "@/hooks/projects/useProjectsPageData";
 import { createProjectColumns } from "@/config/project-table-columns";
 import { createProjectMobileConfig } from "@/config/project-table-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,31 +17,18 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useTableSorting } from "@/utils/sorting";
 
 const ProjectsPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const filterControls = useProjectFilters({
-    initialFilters: {
-      page: 1,
-      pageSize: 10,
-    }
-  });
-
-  useEffect(() => {
-    const action = searchParams.get('action');
-    if (action === 'add') {
-      const newParams = new URLSearchParams(searchParams);
-      newParams.delete('action');
-      newParams.set('modal', 'project_create');
-      setSearchParams(newParams, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
-
-  const { data: response, isLoading, isError, refetch } = useProjects(filterControls.apiFilters);
-  const projects = response?.data || [];
-
-  const handleSortChange = useCallback((newSortBy: string, newSortOrder: 'asc' | 'desc') => {
-    filterControls.setSortBy(newSortBy);
-    filterControls.setSortOrder(newSortOrder);
-  }, [filterControls]);
+  const {
+    filterControls,
+    response,
+    pagination,
+    projects,
+    isLoading,
+    isError,
+    refetch,
+    handleSortChange,
+    openCreateProject,
+    openProjectDetails,
+  } = useProjectsPageData({ pageSize: 10 });
 
   const { sorting, onSortingChange } = useTableSorting(
     filterControls.sortBy,
@@ -52,11 +36,9 @@ const ProjectsPage = () => {
     handleSortChange,
   );
 
-  const { openCreateProject, openProjectDetails } = useProjectModals();
-
   const columns = useMemo(() => createProjectColumns({
-    pagination: response?.pagination
-  }), [response?.pagination]);
+    pagination
+  }), [pagination]);
 
   const mobileConfig = createProjectMobileConfig({});
 
@@ -92,8 +74,8 @@ const ProjectsPage = () => {
       <AdminPageHeaderCard>
         <ProjectPageHeader
           onCreateProject={() => openCreateProject()}
-          meta={response?.pagination && response.pagination.totalRecords > 0
-            ? `${response.pagination.totalRecords.toLocaleString('vi-VN')} dự án`
+          meta={pagination && pagination.totalRecords > 0
+            ? `${pagination.totalRecords.toLocaleString('vi-VN')} dự án`
             : undefined}
         />
       </AdminPageHeaderCard>
@@ -126,7 +108,7 @@ const ProjectsPage = () => {
           rowSubtitle={mobileConfig.rowSubtitle}
           getRowId={(row) => row.id.toString()}
           onRowClick={(project) => openProjectDetails(project.id.toString())}
-          pagination={response?.pagination}
+          pagination={pagination}
           onPageChange={filterControls.setPage}
           onPageSizeChange={filterControls.setPageSize}
           sorting={sorting}

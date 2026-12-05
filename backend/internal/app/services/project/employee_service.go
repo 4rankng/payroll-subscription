@@ -93,7 +93,7 @@ func (s *ProjectEmployeeService) AssignEmployee(ctx context.Context, assignment 
 	// Orchestrate the operation within a transaction
 	err = s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Validate assignment using domain service
-		if err := s.assignmentService.ValidateAssignment(ctx, assignment); err != nil {
+		if err := s.assignmentService.ValidateAssignment(txCtx, assignment); err != nil {
 			return err
 		}
 
@@ -101,7 +101,7 @@ func (s *ProjectEmployeeService) AssignEmployee(ctx context.Context, assignment 
 		assignment.CreatedBy = assignedBy
 
 		// 3. Create assignment using repository
-		if err := s.projectEmployeeRepo.Create(ctx, assignment); err != nil {
+		if err := s.projectEmployeeRepo.Create(txCtx, assignment); err != nil {
 			return err
 		}
 
@@ -113,7 +113,7 @@ func (s *ProjectEmployeeService) AssignEmployee(ctx context.Context, assignment 
 		}
 
 		// 5. Update the assignment with populated employee data
-		if err := s.projectEmployeeRepo.Update(ctx, assignment); err != nil {
+		if err := s.projectEmployeeRepo.Update(txCtx, assignment); err != nil {
 			return err
 		}
 
@@ -149,29 +149,29 @@ func (s *ProjectEmployeeService) UpdateAssignment(ctx context.Context, assignmen
 	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		// 1. Get existing assignment for audit
 		var err error
-		existing, err = s.projectEmployeeRepo.GetByID(ctx, assignment.ID)
+		existing, err = s.projectEmployeeRepo.GetByID(txCtx, assignment.ID)
 		if err != nil {
 			return err
 		}
 
 		// 2. Validate updated assignment using domain service (use update-specific validation)
-		if err := s.assignmentService.ValidateAssignmentForUpdate(ctx, assignment); err != nil {
+		if err := s.assignmentService.ValidateAssignmentForUpdate(txCtx, assignment); err != nil {
 			return err
 		}
 
 		// 3. Update assignment using repository
-		if err := s.projectEmployeeRepo.Update(ctx, assignment); err != nil {
+		if err := s.projectEmployeeRepo.Update(txCtx, assignment); err != nil {
 			return err
 		}
 
 		// 4. Publish ProjectEmployeeUpdatedEvent
 		if s.eventBus != nil {
 			// Ensure related entities are available for the event
-			employee, err := s.employeeRepo.GetByID(ctx, assignment.EmployeeID)
+			employee, err := s.employeeRepo.GetByID(txCtx, assignment.EmployeeID)
 			if err == nil {
 				assignment.Employee = *employee
 			}
-			project, err := s.projectRepo.GetByID(ctx, assignment.ProjectID)
+			project, err := s.projectRepo.GetByID(txCtx, assignment.ProjectID)
 			if err == nil {
 				assignment.Project = *project
 			}
@@ -403,7 +403,7 @@ func (s *ProjectEmployeeService) AssignEmployeesBatch(ctx context.Context, assig
 	err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		for _, assignment := range assignments {
 			// Delegate to single assignment method
-			result, err := s.AssignEmployee(ctx, assignment, assignedBy)
+			result, err := s.AssignEmployee(txCtx, assignment, assignedBy)
 			if err != nil {
 				return err
 			}
@@ -423,7 +423,7 @@ func (s *ProjectEmployeeService) RemoveEmployeesBatch(ctx context.Context, proje
 	if err := s.transactionManager.WithTransaction(ctx, func(txCtx context.Context) error {
 		for _, request := range requests {
 			// Find the active assignment by project and employee
-			assignment, err := s.projectEmployeeRepo.GetActiveAssignmentByProjectAndEmployee(ctx, projectID, request.EmployeeID)
+			assignment, err := s.projectEmployeeRepo.GetActiveAssignmentByProjectAndEmployee(txCtx, projectID, request.EmployeeID)
 			if err != nil {
 				// Return the error directly - it should already be a proper domain error with Vietnamese message
 				return err
@@ -434,7 +434,7 @@ func (s *ProjectEmployeeService) RemoveEmployeesBatch(ctx context.Context, proje
 				return domain.NewValidationError(constants.MsgInvalidAssignmentDataVN)
 			}
 
-			if err := s.projectEmployeeRepo.Delete(ctx, assignment.ID); err != nil {
+			if err := s.projectEmployeeRepo.Delete(txCtx, assignment.ID); err != nil {
 				return err
 			}
 		}

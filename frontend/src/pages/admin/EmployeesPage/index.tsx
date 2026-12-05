@@ -1,6 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useEmployeeData } from "@/hooks/employees/useEmployeeData";
+import { useState, useMemo, useCallback } from "react";
+import { useEmployeesPageCore } from "@/hooks/employees/useEmployeesPageCore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createEmployeeColumns } from "@/config/employee-table-desktop";
 import {
@@ -17,7 +16,7 @@ import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigatio
 import { MODAL_IDS } from "@/constants/modalRegistry";
 import { useEmployeeInfiniteScroll } from "@/hooks/employees/useEmployeeInfiniteScroll";
 import { formatCurrency } from "@/utils/formatters";
-import { Employee, EmployeeFilters } from "@/types/api/employee.types";
+import { Employee } from "@/types/api/employee.types";
 import { useEmployeeExport } from "@/hooks/employees/useEmployeeExport";
 import { useAssignableProjects } from "@/hooks/api/useProjects";
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
@@ -31,7 +30,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { EMPLOYEE_SORT_FIELD_MAP } from "./constants";
 
 const EmployeesPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
   const {
     employees,
     loading,
@@ -44,7 +42,7 @@ const EmployeesPage = () => {
     onPageChange,
     onPageSizeChange,
     onSortChange,
-  } = useEmployeeData();
+  } = useEmployeesPageCore("paged");
 
   const { sorting, onSortingChange } = useTableSorting(
     currentFilters.sortBy || "created_at",
@@ -60,37 +58,6 @@ const EmployeesPage = () => {
 
   const { openEmployeeDetails, openAddEmployee } = useEmployeeModals();
   const { openModal } = useModalNavigation();
-
-  useEffect(() => {
-    const action = searchParams.get("action");
-    if (action === "add") {
-      const newParams = new URLSearchParams(searchParams);
-      newParams.delete("action");
-      newParams.set("modal", "add_employee");
-      setSearchParams(newParams, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
-
-  useEffect(() => {
-    const status = searchParams.get("status") as
-      | "working"
-      | "unassigned"
-      | null;
-
-    if (status) {
-      const filtersToApply: Partial<EmployeeFilters> = {};
-      if (status) filtersToApply.status = status;
-
-      updateFilters(filtersToApply);
-
-      const newParams = new URLSearchParams(searchParams);
-      if (status) newParams.delete("status");
-
-      if (newParams.toString() !== searchParams.toString()) {
-        setSearchParams(newParams, { replace: true });
-      }
-    }
-  }, [searchParams, updateFilters, setSearchParams]);
 
   const handleExportEmployees = () => {
     setExportModalOpen(true);

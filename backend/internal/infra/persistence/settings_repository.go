@@ -51,8 +51,8 @@ func NewSettingsRepositoryWithCipher(db *Database, cipher *secret.Cipher) *Setti
 }
 
 func (r *SettingsRepository) getDB(ctx context.Context) *gorm.DB {
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx)
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx)
 	}
 	return r.DB.WithContext(ctx)
 }

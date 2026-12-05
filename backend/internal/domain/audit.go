@@ -7,8 +7,6 @@ import (
 	"time"
 
 	"api-server/internal/pkg/clock"
-
-	"gorm.io/gorm"
 )
 
 // BlacklistReason represents the reason for token blacklisting
@@ -195,17 +193,6 @@ type BrowserGroupStat struct {
 	Versions      []VersionStat `json:"versions"`
 }
 
-// GORM hooks for AuditLog
-func (a *AuditLog) BeforeCreate(tx *gorm.DB) error {
-	if a.Action == "" {
-		return NewValidationError("audit log action is required")
-	}
-	if a.EntityType == "" {
-		return NewValidationError("audit log entity_type is required")
-	}
-	return nil
-}
-
 // SetMetadata JSON-marshals v and stores it in the Metadata field.
 // If v is nil, Metadata is set to nil.
 func (a *AuditLog) SetMetadata(v map[string]interface{}) error {
@@ -233,14 +220,6 @@ func (a *AuditLog) GetMetadata() (map[string]interface{}, error) {
 		return nil, err
 	}
 	return m, nil
-}
-
-// GORM hooks for BlacklistedToken
-func (bt *BlacklistedToken) BeforeCreate(tx *gorm.DB) error {
-	if bt.BlacklistedAt.IsZero() {
-		bt.BlacklistedAt = clock.Now()
-	}
-	return nil
 }
 
 // BlacklistedToken methods

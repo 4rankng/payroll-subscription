@@ -20,12 +20,8 @@ import {
 } from "@/components/ui/select";
 import { UserMobileList } from "@/components/users/UserMobileList";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { useUserDataInfinite } from "@/hooks/users/useUserDataInfinite";
-import { useUserModals } from "@/hooks/useModalNavigation";
-import { useUserFiltersWithBackend } from "@/hooks/users/useUserFiltersWithBackend";
-import { useUserExport } from "@/hooks/users/useUserExport";
+import { useUsersPageData } from "@/hooks/users/useUsersPageData";
 import { useAllProjects } from "@/hooks/api/useProjects";
-import { useUsersSummary } from "@/hooks/api/useUsers";
 import { useLocation } from "react-router-dom";
 import { getConsoleKicker } from "@/lib/console";
 import { useAuth } from "@/contexts";
@@ -41,19 +37,19 @@ const UsersPageMobile = () => {
   const isAdmin = user?.role === "admin";
   const canAddUser = canManageUsers(user?.role);
 
-  const filterState = useUserFiltersWithBackend();
-  const { exportUsers, isExporting } = useUserExport();
+  const {
+    filterState,
+    exportUsers,
+    isExporting,
+    userData,
+    summaryData,
+    summaryLoading,
+    openUserDetails,
+    openAddUser,
+    handleLoadMore,
+    activeFilterCount,
+  } = useUsersPageData();
   const { data: projectsData } = useAllProjects();
-  const userData = useUserDataInfinite({
-    pageSize: filterState.filters.pageSize,
-    sortBy: filterState.filters.sortBy,
-    sortOrder: filterState.filters.sortOrder,
-    search: filterState.filters.search,
-    role: filterState.filters.role,
-    last_login_today: filterState.filters.last_login_today,
-  });
-  const { data: summaryData, isLoading: summaryLoading } = useUsersSummary();
-  const { openUserDetails, openAddUser } = useUserModals();
 
   const handleRoleSelect = useCallback(
     (role?: "admin" | "quanly" | "ketoan" | "giamdoc" | "nhanvien") => {
@@ -62,13 +58,6 @@ const UsersPageMobile = () => {
     },
     [filterState],
   );
-
-  const { hasMore, isFetchingNextPage, fetchNextPage } = userData;
-  const handleLoadMore = useCallback(() => {
-    if (hasMore && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  }, [hasMore, isFetchingNextPage, fetchNextPage]);
 
   const stats = useMemo(() => {
     if (!summaryData) return [];
@@ -109,13 +98,6 @@ const UsersPageMobile = () => {
       },
     ];
   }, [summaryData, isAdmin]);
-
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (filterState.role) count++;
-    if (filterState.projectId) count++;
-    return count;
-  }, [filterState.role, filterState.projectId]);
 
   if (userData.isLoading && userData.users.length === 0) {
     return (

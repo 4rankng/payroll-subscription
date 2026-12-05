@@ -1,5 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo } from "react";
 import { MobileFilterTrigger, MobileSearchSheet } from "@/components/shared/MobileSearchSheet";
 import { MobilePageHeader } from "@/components/shared/MobilePageHeader";
 import { MobileStatStrip } from "@/components/shared/MobileStatStrip";
@@ -23,13 +22,11 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ProjectMobileList } from "@/components/projects/ProjectMobileList";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/ui/error-state";
-import { useProjects } from "@/hooks/api/useProjects";
-import { useClaimProjectEmployees, useReleaseProjectEmployees } from "@/hooks/api/useEmployees";
-import { useProjectFilters } from "@/hooks/projects/useProjectFilters";
-import { useProjectModals } from "@/hooks/useModalNavigation";
-import { usePartnerProjectSummary } from "@/hooks/partner/usePartnerProjectSummary";
+import {
+  usePartnerProjectsList,
+  SCOPE_OPTIONS,
+} from "@/hooks/partner/usePartnerProjectsList";
 import { generateMonthOptions } from "@/utils/dateHelpers";
-import { authManager } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Briefcase } from "lucide-react";
 import {
@@ -38,65 +35,39 @@ import {
   Plus,
   XClose,
 } from "@untitledui/icons";
-import type { Project } from "@/types/api/project.types";
-import { canPartnerManageProject } from "@/lib/permissions";
 
 const ITEMS_PER_PAGE = 20;
 
-// PAYSUB-155: quanly-only list scope — "Dự án của tôi" (employee-view
-// composition, default) vs "Tất cả" (whole claim pool).
-type ProjectScope = "mine" | "global";
-
-const SCOPE_OPTIONS: Array<{ key: ProjectScope; label: string }> = [
-  { key: "mine", label: "Dự án của tôi" },
-  { key: "global", label: "Tất cả" },
-];
-
 const ProjectsPageMobile = () => {
-  const navigate = useNavigate();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
-  // PAYSUB-155: quanly composes the list per tab; other partner roles keep
-  // the single scoped list, no tabs.
-  const isQuanly = authManager.getUserRole() === "quanly";
-  const [scope, setScope] = useState<ProjectScope>("mine");
+  const {
+    isQuanly,
+    scope,
+    setScope,
+    filterControls,
+    projects,
+    pagination,
+    totalPages,
+    currentPage,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+    summary,
+    summaryLoading,
+    releaseProject,
+    releaseTarget,
+    setReleaseTarget,
+    claimPendingId,
+    handleToggleClaim,
+    handleProjectClick,
+    handleTimesheet,
+    openCreateProject,
+    canCreateProject,
+  } = usePartnerProjectsList(ITEMS_PER_PAGE);
 
-  const filterControls = useProjectFilters({
-    initialFilters: { page: 1, pageSize: ITEMS_PER_PAGE },
-  });
-
-  const { data: response, isLoading, isError, isFetching, refetch } = useProjects(
-    isQuanly ? { ...filterControls.apiFilters, scope } : filterControls.apiFilters,
-  );
-  const { data: summary, isLoading: summaryLoading } = usePartnerProjectSummary(isQuanly ? scope : undefined);
-  const projects = response?.data || [];
-  const pagination = response?.pagination;
-  const currentPage = pagination?.page ?? filterControls.page;
-  const totalPages = pagination?.totalPages ?? 1;
   const monthOptions = useMemo(() => generateMonthOptions(), []);
-
-  const { openCreateProject, openPartnerProjectDetails } = useProjectModals();
-
-  // PAYSUB-155: Thêm pulls the project's team into "Nhân viên của tôi"
-  // instantly; Gỡ releases it after confirm. Shared hooks invalidate the
-  // employee view caches and everything under ['projects'].
-  const claimProject = useClaimProjectEmployees();
-  const releaseProject = useReleaseProjectEmployees();
-  const [releaseTarget, setReleaseTarget] = useState<Project | null>(null);
-  const claimPendingId = claimProject.isPending && typeof claimProject.variables === "number"
-    ? claimProject.variables
-    : null;
-
-  const handleToggleClaim = useCallback(
-    (project: Project) => {
-      if (project.is_claimed === true) {
-        setReleaseTarget(project);
-        return;
-      }
-      claimProject.mutate(project.id);
-    },
-    [claimProject],
-  );
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -107,16 +78,6 @@ const ProjectsPageMobile = () => {
   const currentMonthLabel = useMemo(
     () => monthOptions.find((m) => m.value === filterControls.monthFilter)?.label ?? null,
     [monthOptions, filterControls.monthFilter],
-  );
-
-  // PAYSUB-155: rows without an access path (can_open=false) must not
-  // navigate — the detail sheet (and bảng công behind it) 403s.
-  const handleProjectClick = useCallback(
-    (project: Project) => {
-      if (project.can_open === false) return;
-      openPartnerProjectDetails(project.id.toString());
-    },
-    [openPartnerProjectDetails],
   );
 
   if (isLoading && projects.length === 0) {
@@ -148,7 +109,7 @@ const ProjectsPageMobile = () => {
         title="Dự án"
         icon={Briefcase}
         actions={
-          canPartnerManageProject() ? (
+          canCreateProject ? (
             <Button
               size="sm"
               className="h-11 px-4 shrink-0 rounded-xl"
@@ -252,11 +213,7 @@ const ProjectsPageMobile = () => {
         <ProjectMobileList
           projects={projects}
           onRowClick={handleProjectClick}
-          onTimesheet={(project) => {
-            // PAYSUB-155: rows without an access path must not navigate.
-            if (project.can_open === false) return;
-            navigate(`/timesheet?project=${project.id}`);
-          }}
+          onTimesheet={handleTimesheet}
           onToggleClaim={isQuanly ? handleToggleClaim : undefined}
           claimPendingId={claimPendingId}
           emptyState={

@@ -282,8 +282,20 @@ func paymentUpdateRequiresApprovedStatus(status domain.PaymentStatus) bool {
 // getDB gets the appropriate DB instance from context or falls back to default
 func (r *TimesheetCommandRepository) getDB(ctx context.Context) *gorm.DB {
 	// Check if there's a transaction context
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx)
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx)
 	}
 	return r.db.WithContext(ctx)
+}
+
+// txFromContext resolves the transaction handle carried by ctx. The domain
+// port stores it opaquely; only the persistence layer type-asserts the gorm
+// handle.
+func txFromContext(ctx context.Context) (*gorm.DB, bool) {
+	if tc, ok := domain.GetTransactionFromContext(ctx); ok {
+		if tx, isTx := tc.TX.(*gorm.DB); isTx && tx != nil {
+			return tx, true
+		}
+	}
+	return nil, false
 }

@@ -1,5 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo } from 'react';
 import { Download } from 'lucide-react';
 import { MobilePageShell, MobileSurface } from '@/components/shared/MobilePageShell';
 import { MobilePageHeader } from '@/components/shared/MobilePageHeader';
@@ -7,65 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PaymentHistoryMobileList } from '@/components/payroll/mobile/PaymentHistoryMobileList';
 import { PaymentHistoryFilters } from '@/components/payroll/PaymentHistoryFilters';
-import { useBankTransferHistories, useExportBankTransferHistories } from '@/hooks/api/usePaymentHistory';
+import { usePaymentHistoryPage } from '@/hooks/partner/usePaymentHistoryPage';
 import { getCurrentMonthValue } from '@/utils/bankTransferHistoryHelpers';
 import { formatFullCurrency, formatInt } from '@/utils/formatters';
-import type { PaymentHistoryFilters as FiltersType } from '@/types/api/payroll.types';
-
-/** The statement-upload entry (Tải lên kết quả chuyển khoản) lives here. */
-const STATEMENT_UPLOAD_PATH = '/timesheet';
 
 export default function PaymentHistoryMobilePage() {
-  const navigate = useNavigate();
-  const [filters, setFilters] = useState<FiltersType>(() => ({
-    month: getCurrentMonthValue(),
-    page: 1,
-    pageSize: 50,
-  }));
-
-  const { data, isLoading, isError, error, refetch } = useBankTransferHistories(filters);
-  const exportMutation = useExportBankTransferHistories();
-
-  // The UI shows a fixed Vietnamese message — the raw failure is
-  // logged here only, for diagnosis.
-  useEffect(() => {
-    if (error) console.error('[payment-history] ledger load failed', error);
-  }, [error]);
-
-  // 3s slow-load status: flips the "Đang tải lịch sử đối chiếu…" label on.
-  const [slowLoading, setSlowLoading] = useState(false);
-  useEffect(() => {
-    if (!isLoading) {
-      setSlowLoading(false);
-      return;
-    }
-    const timer = setTimeout(() => setSlowLoading(true), 3000);
-    return () => clearTimeout(timer);
-  }, [isLoading]);
-
-  const handleFiltersChange = useCallback((newFilters: FiltersType) => {
-    setFilters((prev) => ({ ...prev, ...newFilters, page: 1 }));
-  }, []);
-
-  const handleClearFilters = useCallback(() => {
-    setFilters({ month: getCurrentMonthValue(), page: 1, pageSize: 50 });
-  }, []);
-
-  const handleExport = useCallback(() => {
-    exportMutation.mutate(filters);
-  }, [exportMutation, filters]);
-
-  const handlePickMonth = useCallback(() => {
-    setFilters({ month: getCurrentMonthValue(), page: 1, pageSize: 50 });
-  }, []);
-
-  const handleUploadStatement = useCallback(() => {
-    navigate(STATEMENT_UPLOAD_PATH);
-  }, [navigate]);
-
-  const hasFilters = useMemo(() => {
-    return !!(filters.search || filters.ky || filters.month !== getCurrentMonthValue());
-  }, [filters]);
+  const {
+    filters, data, isLoading, isError, refetch, exportMutation, slowLoading,
+    queryError, hasFilters, handleFiltersChange, handleClearFilters, handleExport,
+    handlePageChange, handlePickMonth, handleUploadStatement,
+  } = usePaymentHistoryPage();
 
   // PRD §5.7: 50 lines/page over the full month ledger the hook returns.
   const page = filters.page ?? 1;
@@ -83,16 +33,6 @@ export default function PaymentHistoryMobilePage() {
     }),
     [data?.total, page, pageSize]
   );
-
-  const handlePageChange = useCallback((nextPage: number) => {
-    setFilters((prev) => ({ ...prev, page: nextPage }));
-  }, []);
-
-  const listError = isError
-    ? error instanceof Error
-      ? error
-      : new Error('Không thể truy vấn dữ liệu từ máy chủ.')
-    : null;
 
   return (
     <MobilePageShell className="space-y-2">
@@ -147,7 +87,7 @@ export default function PaymentHistoryMobilePage() {
         data={pageRows}
         isLoading={isLoading}
         slowLoading={slowLoading}
-        error={listError}
+        error={queryError}
         onRetry={() => void refetch()}
         onPickDateRange={handlePickMonth}
         onUploadStatement={handleUploadStatement}

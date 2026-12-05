@@ -31,8 +31,8 @@ func NewEmployeeRepository(db *Database) domain.EmployeeRepository {
 }
 
 func (r *EmployeeRepository) dbForContext(ctx context.Context) *gorm.DB {
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx)
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx)
 	}
 	return r.DB.WithContext(ctx)
 }

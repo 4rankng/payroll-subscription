@@ -11,7 +11,6 @@ import (
 	"api-server/internal/pkg/utils"
 	"github.com/nqd/flat"
 	"golang.org/x/text/unicode/norm"
-	"gorm.io/gorm"
 )
 
 // SkillLevel represents client-defined skill level names
@@ -528,50 +527,6 @@ type PayrateFilters struct {
 	Offset    int
 	SortBy    string
 	SortOrder string
-}
-
-// BeforeCreate is a GORM hook called before creating a record
-func (p *Payrate) BeforeCreate(tx *gorm.DB) error {
-	return p.marshalPayrateConfig()
-}
-
-// BeforeUpdate is a GORM hook called before updating a record
-func (p *Payrate) BeforeUpdate(tx *gorm.DB) error {
-	return p.marshalPayrateConfig()
-}
-
-// AfterFind is a GORM hook called after finding a record
-func (p *Payrate) AfterFind() error {
-	return p.unmarshalPayrateConfig()
-}
-
-// marshalPayrateConfig converts PayrateConfiguration to JSON string
-func (p *Payrate) marshalPayrateConfig() error {
-	if p.Payrate.IsEmpty() {
-		p.PayrateJSON = "{}"
-		return nil
-	}
-
-	// Ensure the JSON string is not empty
-	jsonStr := string(p.Payrate)
-	if jsonStr == "" || jsonStr == "null" {
-		p.PayrateJSON = "{}"
-		return nil
-	}
-
-	p.PayrateJSON = jsonStr
-	return nil
-}
-
-// unmarshalPayrateConfig converts JSON string to PayrateConfiguration
-func (p *Payrate) unmarshalPayrateConfig() error {
-	if p.PayrateJSON == "" {
-		p.Payrate = PayrateConfiguration("{}")
-		return nil
-	}
-
-	p.Payrate = PayrateConfiguration(p.PayrateJSON)
-	return nil
 }
 
 // ValidateProjectID validates the project ID

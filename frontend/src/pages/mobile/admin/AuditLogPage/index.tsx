@@ -1,13 +1,12 @@
 import { ErrorState } from "@/components/ui/error-state";
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 // UU PRO restyle (W13c): lucide → verified @untitledui/icons; daisyUI
 // ct-btn chrome replaced with equivalent utility classes.
 import { Check, Clipboard, FilterLines, XClose } from '@untitledui/icons';
-import { useInfiniteAuditLogs } from '@/hooks/api/useAuditLogs';
+import { useAuditLogList, type AuditLogFilters } from '@/hooks/audit/useAuditLogList';
 import { formatInt } from '@/utils/formatters';
 import { getConsoleKicker } from '@/lib/console';
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.tsx';
 import { AuditLogCard, AuditLogCardSkeleton } from '../../../admin/AuditLogPage/AuditLogCard';
 import { AuditLogDetailSheet } from '../../../admin/AuditLogPage/AuditLogDetailSheet';
 import { MobilePageShell } from '@/components/shared/MobilePageShell';
@@ -24,23 +23,10 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { VIETNAMESE_AUDIT_LABELS } from '@/types/api/audit.types';
-import type { AuditLogsQueryParams } from '@/types/api/audit.types';
 import { cn } from '@/lib/utils';
 
 const ALL_ACTIONS = Object.keys(VIETNAMESE_AUDIT_LABELS.actions) as string[];
 const ALL_ENTITY_TYPES = Object.keys(VIETNAMESE_AUDIT_LABELS.entities) as string[];
-
-const EMPTY_FILTERS: AuditLogsQueryParams = { page: 1, pageSize: 30 };
-
-/** Count of active filter dimensions for the badge. */
-function countActive(f: AuditLogsQueryParams): number {
-  return (
-    (f.action?.length ?? 0) +
-    (f.entityType?.length ?? 0) +
-    (f.fromDate ? 1 : 0) +
-    (f.toDate ? 1 : 0)
-  );
-}
 
 /** Tappable multi-select chip row for a filter dimension. */
 function FilterChipGroup({
@@ -81,56 +67,27 @@ function FilterChipGroup({
 
 export default function AuditLogPageMobile() {
   const location = useLocation();
-  const [selectedLogId, setSelectedLogId] = useState<number | null>(null);
-  const [filters, setFilters] = useState<AuditLogsQueryParams>(EMPTY_FILTERS);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  // Strip pagination before passing — the hook manages page internally.
-  const { data, isLoading, isError, isFetchNextPageError, refetch, isFetchingNextPage, fetchNextPage, hasNextPage } =
-    useInfiniteAuditLogs({
-      fromDate: filters.fromDate,
-      toDate: filters.toDate,
-      action: filters.action,
-      entityType: filters.entityType,
-    });
-
-  const logs = useMemo(
-    () => data?.pages.flatMap((p) => p.data ?? []) ?? [],
-    [data],
-  );
-  const totalRecords = data?.pages[0]?.pagination?.totalRecords ?? 0;
-
-  const { observerRef } = useInfiniteScroll({
-    hasMore: !isError && (hasNextPage ?? false),
-    isLoading: isFetchingNextPage,
-    onLoadMore: () => {
-      fetchNextPage();
-    },
-    rootMargin: '300px',
-    threshold: 0.1,
-  });
-
-  const activeCount = countActive(filters);
-
-  const toggleAction = (a: string) =>
-    setFilters((prev) => ({
-      ...prev,
-      page: 1,
-      action: prev.action?.includes(a)
-        ? prev.action.filter((x) => x !== a)
-        : [...(prev.action ?? []), a],
-    }));
-
-  const toggleEntity = (et: string) =>
-    setFilters((prev) => ({
-      ...prev,
-      page: 1,
-      entityType: prev.entityType?.includes(et)
-        ? prev.entityType.filter((x) => x !== et)
-        : [...(prev.entityType ?? []), et],
-    }));
-
-  const reset = () => setFilters(EMPTY_FILTERS);
+  const {
+    filters,
+    setFilters,
+    toggleAction,
+    toggleEntity,
+    reset,
+    activeCount,
+    selectedLogId,
+    setSelectedLogId,
+    logs,
+    totalRecords,
+    isLoading,
+    isError,
+    isFetchNextPageError,
+    refetch,
+    isFetchingNextPage,
+    fetchNextPage,
+    observerRef,
+  } = useAuditLogList();
 
   return (
     <MobilePageShell>
@@ -174,13 +131,13 @@ export default function AuditLogPageMobile() {
             </Badge>
           )}
           {(filters.action ?? []).map((a) => (
-            <Badge key={a} variant="secondary" className="text-xs">
+            <Badge key={a} variant="secondary" className="gap-1 text-xs">
               {(VIETNAMESE_AUDIT_LABELS.actions as Record<string, string>)[a] ??
                 a}
             </Badge>
           ))}
           {(filters.entityType ?? []).map((et) => (
-            <Badge key={et} variant="secondary" className="text-xs">
+            <Badge key={et} variant="secondary" className="gap-1 text-xs">
               {(VIETNAMESE_AUDIT_LABELS.entities as Record<string, string>)[et] ??
                 et}
             </Badge>
@@ -275,11 +232,10 @@ export default function AuditLogPageMobile() {
                     id="audit-from-date"
                     value={filters.fromDate ?? ''}
                     onChange={(e) =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        page: 1,
+                      setFilters({
+                        ...filters,
                         fromDate: e.target.value || undefined,
-                      }))
+                      })
                     }
                     className="h-11 w-full text-sm"
                   />
@@ -293,11 +249,10 @@ export default function AuditLogPageMobile() {
                     id="audit-to-date"
                     value={filters.toDate ?? ''}
                     onChange={(e) =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        page: 1,
+                      setFilters({
+                        ...filters,
                         toDate: e.target.value || undefined,
-                      }))
+                      })
                     }
                     className="h-11 w-full text-sm"
                   />

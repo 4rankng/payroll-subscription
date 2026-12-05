@@ -506,11 +506,14 @@ func TestEmployeeSyncService_SyncEmployeeIdentityToAssignments_CCCDCascade(t *te
 	consistent := &domain.ProjectEmployee{ID: 13, EmployeeID: employeeID, EmployeeName: "Nguyen Van A", EmployeeCCCD: canonicalCCCD}
 
 	mockEmployeeRepo.On("GetByID", ctx, employeeID).Return(employee, nil)
-	mockProjectEmployeeRepo.On("GetByEmployee", ctx, employeeID).Return([]*domain.ProjectEmployee{staleCCCD, staleName, consistent}, nil)
+	mockProjectEmployeeRepo.On("GetByEmployee", mock.Anything, employeeID).Return([]*domain.ProjectEmployee{staleCCCD, staleName, consistent}, nil)
 	var updatedIDs []uint
+	updateTXObserved := true
 	mockProjectEmployeeRepo.On("Update", mock.Anything, mock.Anything).
 		Run(func(args mock.Arguments) {
 			updatedIDs = append(updatedIDs, args.Get(1).(*domain.ProjectEmployee).ID)
+			txCtx, ok := domain.GetTransactionFromContext(args.Get(0).(context.Context))
+			updateTXObserved = updateTXObserved && ok && txCtx.TX != nil
 		}).
 		Return(nil)
 
@@ -528,6 +531,7 @@ func TestEmployeeSyncService_SyncEmployeeIdentityToAssignments_CCCDCascade(t *te
 	assert.Equal(t, canonicalCCCD, staleCCCD.EmployeeCCCD)
 	assert.Equal(t, "Nguyen Van A", staleName.EmployeeName, "stale name copy is synced too")
 	assert.Equal(t, canonicalCCCD, consistent.EmployeeCCCD)
+	assert.True(t, updateTXObserved, "assignment updates must run on the transaction context")
 	mockEmployeeRepo.AssertExpectations(t)
 	mockProjectEmployeeRepo.AssertExpectations(t)
 }

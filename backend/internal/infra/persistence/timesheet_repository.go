@@ -778,8 +778,8 @@ func (r *TimesheetRepository) CountUnsettledPaidTimesheets(ctx context.Context, 
 // getDB gets the appropriate DB instance from context or falls back to default
 func (r *TimesheetRepository) getDB(ctx context.Context) *gorm.DB {
 	// Check if there's a transaction context
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx)
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx)
 	}
 	return r.DB.WithContext(ctx)
 }

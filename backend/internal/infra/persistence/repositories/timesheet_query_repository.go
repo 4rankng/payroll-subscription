@@ -298,8 +298,8 @@ func (r *TimesheetQueryRepository) GetByProjectEmployeeDateHourType(ctx context.
 }
 
 func (r *TimesheetQueryRepository) getDB(ctx context.Context) *gorm.DB {
-	if txCtx, ok := domain.GetTransactionFromContext(ctx); ok && txCtx.TX != nil {
-		return txCtx.TX.WithContext(ctx)
+	if tx, ok := txFromContext(ctx); ok {
+		return tx.WithContext(ctx)
 	}
 	return r.db.WithContext(ctx)
 }
