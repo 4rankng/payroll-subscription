@@ -122,7 +122,7 @@ const EmployeesPage = () => {
       onOpenTimesheet: handleOpenTimesheet,
       onRemove: setRemoveTarget,
     }),
-    [poolView, canClaim, claimPending, handleClaim, handleEmployeeClick, handleOpenTimesheet],
+    [poolView, canClaim, claimPending, handleClaim, handleEmployeeClick, handleOpenTimesheet, setRemoveTarget],
   );
 
   // Console table contract: Ngày tạo is the lowest-value column — hide it at

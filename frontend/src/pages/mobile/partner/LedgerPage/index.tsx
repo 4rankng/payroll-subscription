@@ -20,7 +20,9 @@ const LedgerPageMobile = () => {
   const {
     workMonth,
     setWorkMonth,
+    exportOpen,
     setExportOpen,
+    emailOpen,
     setEmailOpen,
     batches,
     isLoading,

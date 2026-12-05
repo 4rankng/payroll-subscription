@@ -580,7 +580,6 @@ func (r *ProjectEmployeeRepository) DeleteAssignmentsByEmployeeID(ctx context.Co
 
 func (r *ProjectEmployeeRepository) HardDeleteAssignmentsByEmployeeID(ctx context.Context, employeeID uint) error {
 	return r.dbForContext(ctx).
-		Unscoped().
 		Where("employee_id = ?", employeeID).
 		Delete(&domain.ProjectEmployee{}).Error
 }

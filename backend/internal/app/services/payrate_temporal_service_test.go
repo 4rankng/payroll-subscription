@@ -651,6 +651,46 @@ func TestPayrateTemporalServiceDropsSuppliedEndDateOnUpdate(t *testing.T) {
 	require.True(t, persisted.FromDate.Equal(target.FromDate))
 }
 
+// Regression: the domain no longer carries GORM hooks, so a raw tx.Save in
+// UpdateEffectiveDatedPayrate must encode the caller's configuration itself.
+// Without that, the row is saved with the payrate_json that was loaded from
+// the database and the rate edit is silently discarded — while the timesheets
+// are re-priced from the new in-memory configuration. The API still answers
+// 200 with the new rates, so nothing surfaces the loss.
+func TestPayrateTemporalServicePersistsRateEdit(t *testing.T) {
+	db := newPayrateTemporalTestDB(t)
+	ctx := context.Background()
+	service := NewPayrateTemporalService(db, nil)
+
+	const projectID uint = 71
+	require.NoError(t, db.Exec("INSERT INTO projects (id) VALUES (?)", projectID).Error)
+
+	const oldJSON = `{"Công nhân":{"ngày thường":{"08:00-18:00":100000}}}`
+	const newJSON = `{"Công nhân":{"ngày thường":{"08:00-18:00":250000}}}`
+
+	target := &domain.Payrate{
+		ID:        72,
+		ProjectID: projectID,
+		FromDate:  time.Date(2026, 8, 1, 0, 0, 0, 0, time.Local),
+		Payrate:   domain.PayrateConfiguration(oldJSON),
+	}
+	seedPayrateTemporalPayrate(t, db, target)
+
+	// Mirror the handler: the row is loaded first, so the struct still carries
+	// the stored payrate_json while .Payrate is replaced with the new config.
+	target.PayrateJSON = oldJSON
+	target.Payrate = domain.PayrateConfiguration(newJSON)
+
+	require.NoError(t, service.UpdateEffectiveDatedPayrate(ctx, target))
+
+	var persisted domain.Payrate
+	require.NoError(t, db.First(&persisted, target.ID).Error)
+	require.Contains(t, string(persisted.PayrateJSON), "250000",
+		"rate edit must be persisted to payrate_json")
+	require.NotContains(t, string(persisted.PayrateJSON), "100000",
+		"stale payrate_json must not survive the update")
+}
+
 func assertTimesheetRateOnConfig(t *testing.T, db *gorm.DB, timesheetID, payrateID uint, rate int64) {
 	t.Helper()
 	var timesheet domain.Timesheet

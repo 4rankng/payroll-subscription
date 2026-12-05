@@ -47,7 +47,6 @@ func (r *TimesheetCommandRepository) Delete(ctx context.Context, id uint) error 
 // predicate prevents a concurrent review/payment transition from being lost.
 func (r *TimesheetCommandRepository) HardDelete(ctx context.Context, id uint) error {
 	result := r.getDB(ctx).
-		Unscoped().
 		Where("id = ? AND timesheet_status = ? AND payment_status = ?",
 			id, domain.TimesheetStatusPendingApproval, domain.PaymentStatusPending).
 		Delete(&domain.Timesheet{})

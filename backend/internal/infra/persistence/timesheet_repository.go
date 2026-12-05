@@ -435,7 +435,6 @@ func (r *TimesheetRepository) CountTimesheetsByEmployeeID(ctx context.Context, e
 func (r *TimesheetRepository) HasProtectedTimesheetsByEmployeeID(ctx context.Context, employeeID uint) (bool, error) {
 	var count int64
 	err := r.getDB(ctx).
-		Unscoped().
 		Model(&domain.Timesheet{}).
 		Where("employee_id = ?", employeeID).
 		Where(
@@ -455,7 +454,6 @@ func (r *TimesheetRepository) HasProtectedTimesheetsByEmployeeID(ctx context.Con
 
 func (r *TimesheetRepository) HardDeleteOperationalByEmployeeID(ctx context.Context, employeeID uint) error {
 	return r.getDB(ctx).
-		Unscoped().
 		Where("employee_id = ? AND payment_status = ?", employeeID, domain.PaymentStatusPending).
 		Where("timesheet_status = ?", domain.TimesheetStatusPendingApproval).
 		Delete(&domain.Timesheet{}).Error

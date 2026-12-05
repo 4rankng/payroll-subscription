@@ -1,22 +1,36 @@
 import { useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useEmployeeData } from "@/hooks/employees/useEmployeeData";
+import type { UseEmployeeDataReturn } from "@/hooks/employees/useEmployeeData";
 import { useEmployeeDataInfinite } from "@/hooks/employees/useEmployeeDataInfinite";
+import type { UseEmployeeDataInfiniteReturn } from "@/hooks/employees/useEmployeeDataInfinite";
 import type { EmployeeFilters } from "@/types/api/employee.types";
 
-export type EmployeesPageMode = "paged" | "infinite";
+/** Fields the core adds on top of the selected data hook. */
+interface EmployeesPageCoreExtras {
+  currentFilters: EmployeeFilters;
+  statusFilter: "working" | "unassigned" | undefined;
+  month: string | undefined;
+  projectId: number | undefined;
+  sortBy: string | undefined;
+  sortOrder: "asc" | "desc" | undefined;
+  fromDate: string | undefined;
+  toDate: string | undefined;
+  activeFilterCount: number;
+}
+
+interface SharedCoreInput {
+  updateFilters: (filters: Partial<EmployeeFilters>) => void;
+  currentFilters: EmployeeFilters;
+}
 
 /**
- * Shared admin EmployeesPage core (desktop + mobile shells). Owns the list
- * data hook selection, the deep-link URL effects (`?action=add` →
- * `modal=add_employee`, `?status` → filter + param cleanup) and the filter
- * casts derived from `currentFilters`. Shells only lay this out.
+ * Deep-link URL effects (`?action=add` → `modal=add_employee`, `?status` →
+ * filter + param cleanup) plus the filter casts derived from `currentFilters`
+ * — shared by both page modes.
  */
-export function useEmployeesPageCore(mode: EmployeesPageMode = "paged") {
+function useEmployeesPageShared(data: SharedCoreInput): EmployeesPageCoreExtras {
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const data =
-    mode === "infinite" ? useEmployeeDataInfinite() : useEmployeeData();
   const { updateFilters, currentFilters } = data;
 
   useEffect(() => {
@@ -68,8 +82,7 @@ export function useEmployeesPageCore(mode: EmployeesPageMode = "paged") {
   }, [statusFilter, month, projectId, fromDate, toDate]);
 
   return {
-    ...data,
-    currentFilters: currentFilters as EmployeeFilters,
+    currentFilters,
     statusFilter,
     month,
     projectId,
@@ -79,4 +92,20 @@ export function useEmployeesPageCore(mode: EmployeesPageMode = "paged") {
     toDate,
     activeFilterCount,
   };
+}
+
+/**
+ * Admin EmployeesPage cores (desktop + mobile shells): one per data mode so
+ * only the matching data hook runs. Shells only lay this out.
+ */
+export function useEmployeesPageCorePaged(): UseEmployeeDataReturn &
+  EmployeesPageCoreExtras {
+  const data = useEmployeeData();
+  return { ...data, ...useEmployeesPageShared(data) };
+}
+
+export function useEmployeesPageCoreInfinite(): UseEmployeeDataInfiniteReturn &
+  EmployeesPageCoreExtras {
+  const data = useEmployeeDataInfinite();
+  return { ...data, ...useEmployeesPageShared(data) };
 }

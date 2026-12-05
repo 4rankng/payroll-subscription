@@ -32,7 +32,9 @@ const LedgerPage = () => {
   const {
     workMonth,
     setWorkMonth,
+    exportOpen,
     setExportOpen,
+    emailOpen,
     setEmailOpen,
     batches,
     isLoading,

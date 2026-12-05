@@ -145,7 +145,7 @@ func (r *EmployeeRepository) ListByMobile(ctx context.Context, mobile string) ([
 }
 
 // ListByCCCDs returns active employees whose CCCD is in cccds, ordered by id.
-// CCCD is unique among active rows (unique_cccd_deleted_at), so each CCCD
+// CCCD is unique among active rows (unique_cccd), so each CCCD
 // matches at most one employee; the batch form serves bulk imports.
 func (r *EmployeeRepository) ListByCCCDs(ctx context.Context, cccds []string) ([]*domain.Employee, error) {
 	if len(cccds) == 0 {
@@ -244,7 +244,6 @@ func (r *EmployeeRepository) Delete(ctx context.Context, id uint) error {
 
 func (r *EmployeeRepository) HardDelete(ctx context.Context, id uint) error {
 	return r.dbForContext(ctx).
-		Unscoped().
 		Delete(&domain.Employee{}, id).Error
 }
 

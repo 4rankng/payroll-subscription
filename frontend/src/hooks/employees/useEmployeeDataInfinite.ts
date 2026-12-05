@@ -15,7 +15,28 @@ import type {
 } from "@/types/api/employee.types";
 import type { Bank } from "@/types/api/bank.types";
 
-export const useEmployeeDataInfinite = () => {
+export interface UseEmployeeDataInfiniteReturn {
+  employees: Employee[];
+  loading: boolean;
+  searchEmployees: (term: string) => void;
+  searchTerm: string;
+  updateFilters: (filters: Partial<EmployeeFilters>) => void;
+  clearFilters: () => void;
+  currentFilters: EmployeeFilters;
+  pagination:
+    | {
+        page: number;
+        pageSize: number;
+        totalPages: number;
+        totalRecords: number;
+      }
+    | undefined;
+  hasMore: boolean;
+  isFetchingNextPage: boolean;
+  fetchNextPage: () => void;
+}
+
+export const useEmployeeDataInfinite = (): UseEmployeeDataInfiniteReturn => {
   const [filters, setFilters] = useState<Omit<EmployeeFilters, "page">>({
     pageSize: 20,
     sortBy: "created_at",

@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
-import { useEmployeesPageCore } from "@/hooks/employees/useEmployeesPageCore";
+import { useEmployeesPageCorePaged } from "@/hooks/employees/useEmployeesPageCore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createEmployeeColumns } from "@/config/employee-table-desktop";
 import {
@@ -42,7 +42,7 @@ const EmployeesPage = () => {
     onPageChange,
     onPageSizeChange,
     onSortChange,
-  } = useEmployeesPageCore("paged");
+  } = useEmployeesPageCorePaged();
 
   const { sorting, onSortingChange } = useTableSorting(
     currentFilters.sortBy || "created_at",

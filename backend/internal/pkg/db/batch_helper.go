@@ -163,7 +163,6 @@ func (h *BatchOperationHelper) BulkUpsert(ctx context.Context, records any, conf
 type BatchDeleteConfig struct {
 	BatchSize      int           // Number of records per batch
 	Timeout        time.Duration // Timeout per batch
-	SoftDelete     bool          // Whether to perform soft delete
 	OnBatchSuccess func(batchNum int, count int)
 	OnBatchError   func(batchNum int, err error)
 }
@@ -195,11 +194,7 @@ func (h *BatchOperationHelper) BatchDeleteByIDs(ctx context.Context, model any, 
 			defer cancel()
 
 			var result *gorm.DB
-			if config.SoftDelete {
-				result = db.WithContext(batchCtx).Delete(model, batchIDs)
-			} else {
-				result = db.WithContext(batchCtx).Unscoped().Delete(model, batchIDs)
-			}
+			result = db.WithContext(batchCtx).Delete(model, batchIDs)
 
 			if result.Error != nil {
 				if config.OnBatchError != nil {
@@ -222,8 +217,7 @@ func (h *BatchOperationHelper) BatchDeleteByIDs(ctx context.Context, model any, 
 
 	logger.Info("All batch deletes completed",
 		"total_batches", batchCount,
-		"total_records", len(ids),
-		"soft_delete", config.SoftDelete)
+		"total_records", len(ids))
 
 	return nil
 }

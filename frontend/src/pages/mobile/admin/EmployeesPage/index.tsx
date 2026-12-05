@@ -25,7 +25,7 @@ import { EmployeeEmptyStates } from "@/components/employees/EmployeeEmptyStates"
 import { ExportEmployeesModal } from "@/components/modals/ExportEmployeesModal";
 import { ImportMobilesModal } from "@/components/modals/ImportMobilesModal";
 import { MobilePageHeader } from "@/components/shared/MobilePageHeader";
-import { useEmployeesPageCore } from "@/hooks/employees/useEmployeesPageCore";
+import { useEmployeesPageCoreInfinite } from "@/hooks/employees/useEmployeesPageCore";
 import { useEmployeeModals, useModalNavigation } from "@/hooks/useModalNavigation";
 import { MODAL_IDS } from "@/constants/modalRegistry";
 import { MissingMobileSection } from "@/components/employees/MissingMobileSection";
@@ -83,7 +83,7 @@ const EmployeesPageMobile = () => {
     hasMore,
     isFetchingNextPage,
     fetchNextPage,
-  } = useEmployeesPageCore("infinite");
+  } = useEmployeesPageCoreInfinite();
 
   const { data: projectsData } = useAssignableProjects();
   const { exportEmployees, isExporting } = useEmployeeExport();

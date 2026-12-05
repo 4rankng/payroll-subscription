@@ -762,7 +762,6 @@ func (r *ProjectRepository) SearchProjects(ctx context.Context, search string, l
 func (r *ProjectRepository) CodeExistsIncludingDeleted(ctx context.Context, code string) bool {
 	var count int64
 	err := r.DB.WithContext(ctx).
-		Unscoped(). // Include soft-deleted records
 		Model(&domain.Project{}).
 		Where("code = ?", code).
 		Count(&count).Error

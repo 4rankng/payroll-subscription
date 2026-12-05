@@ -48,6 +48,21 @@ func unmarshalPayrateConfig(p *domain.Payrate) error {
 	return nil
 }
 
+// MarshalPayrateConfig encodes a Payrate's configuration into the payrate_json
+// column value. Exported for the few callers that write a Payrate through a raw
+// GORM handle instead of this repository — without it those writes persist a
+// stale payrate_json and silently discard the caller's rate changes.
+func MarshalPayrateConfig(p *domain.Payrate) error {
+	return marshalPayrateConfig(p)
+}
+
+// UnmarshalPayrateConfig decodes the payrate_json column value into a Payrate's
+// configuration. Exported for raw-GORM read paths that bypass this repository;
+// without it the hydrated Payrate has an empty configuration.
+func UnmarshalPayrateConfig(p *domain.Payrate) error {
+	return unmarshalPayrateConfig(p)
+}
+
 func NewPayrateRepository(db *Database) domain.PayrateRepository {
 	return &PayrateRepository{
 		BaseRepository: NewBaseRepository(db),

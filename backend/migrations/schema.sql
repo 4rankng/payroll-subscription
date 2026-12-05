@@ -28,16 +28,14 @@ CREATE TABLE `accounts` (
   `name` varchar(100) NOT NULL COMMENT 'Account name',
   `type` enum('asset','liability','equity','revenue','expense') NOT NULL COMMENT 'Account type for classification',
   `parent_id` bigint unsigned DEFAULT NULL COMMENT 'Parent account for hierarchy',
-  `deleted_at` timestamp(3) NULL DEFAULT NULL,
   `created_at` timestamp(3) NULL DEFAULT NULL,
   `updated_at` timestamp(3) NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_accounts_code` (`code`),
-  KEY `idx_accounts_deleted_at` (`deleted_at`),
   KEY `idx_accounts_type` (`type`),
   KEY `fk_accounts_children` (`parent_id`),
   CONSTRAINT `fk_accounts_children` FOREIGN KEY (`parent_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Chart of accounts for proper account classification';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Chart of accounts for proper account classification';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -59,7 +57,7 @@ CREATE TABLE `ad_banner_cta_clicks` (
   KEY `fk_ad_banner_click_employee` (`employee_id`),
   CONSTRAINT `fk_ad_banner_click_banner` FOREIGN KEY (`banner_id`) REFERENCES `ad_banners` (`id`),
   CONSTRAINT `fk_ad_banner_click_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=124 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -84,13 +82,11 @@ CREATE TABLE `ad_banners` (
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-  `deleted_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_ad_banners_active_window` (`is_active`,`starts_at`,`ends_at`),
-  KEY `idx_ad_banners_deleted_at` (`deleted_at`),
   KEY `fk_ad_banners_creator` (`created_by`),
   CONSTRAINT `fk_ad_banners_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -126,7 +122,7 @@ CREATE TABLE `advance_payment_requests` (
   CONSTRAINT `fk_apr_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_apr_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_apr_settlement_txn` FOREIGN KEY (`settlement_transaction_id`) REFERENCES `transactions` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=1119 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -156,7 +152,7 @@ CREATE TABLE `advance_payments` (
   CONSTRAINT `fk_adv_pay_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_adv_pay_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_advance_payments_last_applied_asset` FOREIGN KEY (`last_applied_asset_id`) REFERENCES `assets` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=2820 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -173,7 +169,7 @@ CREATE TABLE `api_endpoints` (
   `created_at` datetime(3) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_method_path` (`method`,`path`)
-) ENGINE=InnoDB AUTO_INCREMENT=772 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -200,7 +196,7 @@ CREATE TABLE `api_keys` (
   KEY `fk_api_keys_creator` (`created_by`),
   KEY `idx_api_keys_scope` (`scope`),
   CONSTRAINT `fk_api_keys_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -222,7 +218,7 @@ CREATE TABLE `api_metrics` (
   KEY `idx_api_metrics_endpoint_id` (`endpoint_id`),
   KEY `idx_api_metrics_called_at` (`called_at`),
   CONSTRAINT `fk_api_metrics_endpoint` FOREIGN KEY (`endpoint_id`) REFERENCES `api_endpoints` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=938617 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -277,7 +273,7 @@ CREATE TABLE `assets` (
   KEY `idx_assets_checksum` (`checksum`),
   KEY `fk_assets_uploader` (`uploaded_by`),
   CONSTRAINT `fk_assets_uploader` FOREIGN KEY (`uploaded_by`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=868 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -305,7 +301,7 @@ CREATE TABLE `attendance_failed_attempts` (
   PRIMARY KEY (`id`),
   KEY `idx_failed_attempts_created` (`created_at`),
   KEY `idx_failed_attempts_type_category` (`attempt_type`,`reason_category`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=219 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -352,7 +348,7 @@ CREATE TABLE `attendances` (
   KEY `idx_attendances_quota_credit_eligible` (`quota_credited_at`,`quota_credit_eligible_at`),
   CONSTRAINT `fk_attendances_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`),
   CONSTRAINT `fk_attendances_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=259 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -379,7 +375,7 @@ CREATE TABLE `audit_logs` (
   KEY `idx_audit_logs_created_at` (`created_at`),
   KEY `idx_action_entity` (`action`,`entity_type`),
   KEY `idx_audit_logs_entity_id` (`entity_id`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=23457 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -397,7 +393,7 @@ CREATE TABLE `banks` (
   `swift_code` varchar(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_banks_branch_name` (`branch_name`)
-) ENGINE=InnoDB AUTO_INCREMENT=4576 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -416,7 +412,7 @@ CREATE TABLE `billing_report_lines` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_billing_report_line` (`report_id`,`cycle`),
   CONSTRAINT `fk_billing_report_lines_report` FOREIGN KEY (`report_id`) REFERENCES `billing_reports` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -440,7 +436,7 @@ CREATE TABLE `billing_reports` (
   UNIQUE KEY `uq_billing_reports_work_month` (`work_month`),
   KEY `fk_billing_reports_generator` (`generated_by`),
   CONSTRAINT `fk_billing_reports_generator` FOREIGN KEY (`generated_by`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -465,7 +461,7 @@ CREATE TABLE `blacklisted_tokens` (
   KEY `idx_blacklisted_tokens_reason_date` (`reason`,`blacklisted_at`),
   KEY `idx_blacklisted_tokens_user_expires` (`user_id`,`expires_at`),
   CONSTRAINT `fk_blacklisted_tokens_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=292 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -501,7 +497,7 @@ CREATE TABLE `bulk_transfer_batches` (
   KEY `idx_bulk_transfer_batches_enqueue_state` (`enqueue_state`),
   KEY `idx_bulk_transfer_batches_ledger_txn_id` (`ledger_txn_id`),
   KEY `idx_bulk_transfer_batches_created_by` (`created_by`)
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -544,7 +540,7 @@ CREATE TABLE `bulk_transfer_files` (
   CONSTRAINT `fk_bulk_transfer_files_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_bulk_transfer_files_result_asset` FOREIGN KEY (`asset_id`) REFERENCES `assets` (`id`),
   CONSTRAINT `fk_bulk_transfer_files_transfer_result` FOREIGN KEY (`asset_id`) REFERENCES `assets` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=179 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -565,7 +561,7 @@ CREATE TABLE `cash_forecast_outcome_items` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_cash_forecast_outcome_item` (`target_from_date`,`target_to_date`,`timesheet_id`),
   KEY `idx_cash_forecast_outcome_range` (`target_from_date`,`target_to_date`)
-) ENGINE=InnoDB AUTO_INCREMENT=48429 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -602,7 +598,7 @@ CREATE TABLE `cash_forecast_snapshots` (
   UNIQUE KEY `uq_cash_forecast_snapshot_identity` (`scope_key`,`cycle_key`,`cycle_day`,`model_version`),
   KEY `idx_cash_forecast_resolved_horizon` (`scope_key`,`model_version`,`horizon_days`,`resolved_at`),
   KEY `idx_cash_forecast_target_range` (`scope_key`,`target_from_date`,`target_to_date`)
-) ENGINE=InnoDB AUTO_INCREMENT=127 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -624,7 +620,7 @@ CREATE TABLE `cron_job_status` (
   `updated_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_job_name` (`job_name`)
-) ENGINE=InnoDB AUTO_INCREMENT=10900 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -672,7 +668,7 @@ CREATE TABLE `employee_pay_cycles` (
   CONSTRAINT `fk_employee_pay_cycles_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`),
   CONSTRAINT `fk_employee_pay_cycles_timesheet` FOREIGN KEY (`timesheet_id`) REFERENCES `timesheets` (`id`),
   CONSTRAINT `fk_employee_pay_cycles_upload` FOREIGN KEY (`source_upload_id`) REFERENCES `transfer_uploads` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -687,21 +683,19 @@ CREATE TABLE `employee_users` (
   `employee_id` bigint unsigned NOT NULL,
   `user_id` bigint unsigned NOT NULL,
   `granted_by` bigint unsigned NOT NULL,
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_employee_user` (`employee_id`,`user_id`,`deleted_at`),
+  UNIQUE KEY `uk_employee_user` (`employee_id`,`user_id`),
   KEY `idx_employee_users_employee_id` (`employee_id`),
   KEY `idx_employee_users_user_id` (`user_id`),
-  KEY `idx_employee_users_deleted_at` (`deleted_at`),
   KEY `fk_employee_users_granted_by_user` (`granted_by`),
-  KEY `idx_employee_users_partner_access` (`employee_id`,`user_id`,`deleted_at`),
+  KEY `idx_employee_users_partner_access` (`employee_id`,`user_id`),
   CONSTRAINT `fk_employee_users_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_employee_users_granted_by` FOREIGN KEY (`granted_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_employee_users_granted_by_user` FOREIGN KEY (`granted_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_employee_users_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=713 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -716,14 +710,13 @@ CREATE TABLE `employee_view_hidden` (
   `user_id` bigint unsigned NOT NULL,
   `employee_id` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
-  `deleted_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_employee_view_hidden` (`user_id`,`employee_id`,`deleted_at`),
-  KEY `idx_employee_view_hidden_user` (`user_id`,`deleted_at`),
+  UNIQUE KEY `uk_employee_view_hidden` (`user_id`,`employee_id`),
+  KEY `idx_employee_view_hidden_user` (`user_id`),
   KEY `idx_employee_view_hidden_employee` (`employee_id`),
   CONSTRAINT `fk_employee_view_hidden_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_employee_view_hidden_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=689 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -744,7 +737,6 @@ CREATE TABLE `employees` (
   `bank_account_number` varchar(30) DEFAULT NULL,
   `bank_account_name` varchar(255) DEFAULT NULL,
   `date_of_birth` date DEFAULT NULL,
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
@@ -754,15 +746,14 @@ CREATE TABLE `employees` (
   `bank_account_invalid_reason` varchar(500) DEFAULT NULL COMMENT 'Vietnamese human-readable reason when status=invalid',
   `bank_account_validated_at` datetime DEFAULT NULL COMMENT 'When the last OnePay validation was performed',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_email_deleted_at` (`email`,`deleted_at`),
-  UNIQUE KEY `unique_cccd_deleted_at` (`cccd`,`deleted_at`),
-  KEY `idx_employees_deleted_at` (`deleted_at`),
+  UNIQUE KEY `unique_email` (`email`),
+  UNIQUE KEY `unique_cccd` (`cccd`),
   KEY `fk_employees_creator` (`created_by`),
   KEY `fk_employees_bank` (`bank_id`),
   KEY `idx_employees_user_id` (`user_id`),
   KEY `idx_employees_created_at` (`created_at`),
-  KEY `idx_employees_access_control` (`id`,`deleted_at`,`created_by`),
-  KEY `idx_employees_complex_access` (`deleted_at`,`created_by`,`id`,`updated_at` DESC),
+  KEY `idx_employees_access_control` (`id`,`created_by`),
+  KEY `idx_employees_complex_access` (`created_by`,`id`,`updated_at` DESC),
   KEY `idx_employees_search` (`fullname`,`cccd`),
   KEY `idx_employees_mobile` (`mobile`),
   KEY `idx_employees_search_normalized` (`search_normalized`(255)),
@@ -770,7 +761,7 @@ CREATE TABLE `employees` (
   CONSTRAINT `fk_employees_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_employees_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_employees_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=1887 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -803,7 +794,7 @@ CREATE TABLE `flexpay_salary_notifications` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_flexpay_salary_notification_delivery` (`asset_id`,`project_id`,`employee_id`,`template_id`),
   KEY `idx_flexpay_salary_notification_recovery` (`status`,`lease_expires_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=1665 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -825,18 +816,16 @@ CREATE TABLE `ledger_entries` (
   `transaction_id` bigint unsigned DEFAULT NULL COMMENT '''Reference to transaction table for user-facing transactions''',
   `reversal_of_entry_id` bigint unsigned DEFAULT NULL COMMENT 'Entry this row reverses (mirror), NULL for originals',
   `reversal_reason` varchar(255) DEFAULT NULL COMMENT 'Operator-supplied reason for the reversal',
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `settlement_id` bigint unsigned DEFAULT NULL COMMENT '''Reference to settlement table for payment clearing entries''',
   PRIMARY KEY (`id`),
-  KEY `idx_ledger_entries_deleted_at` (`deleted_at`),
   KEY `fk_ledger_entries_creator` (`created_by`),
   KEY `idx_transaction_id` (`transaction_id`),
   KEY `idx_ledger_entries_settlement_id` (`settlement_id`),
-  KEY `idx_ledger_entries_date_account` (`date`,`account`,`deleted_at`),
-  KEY `idx_ledger_entries_equity_owner` (`account`,`created_by`,`date`,`deleted_at`),
+  KEY `idx_ledger_entries_date_account` (`date`,`account`),
+  KEY `idx_ledger_entries_equity_owner` (`account`,`created_by`,`date`),
   KEY `idx_ledger_entries_asset` (`asset_id`),
   KEY `idx_ledger_entries_reversal_of` (`reversal_of_entry_id`),
   CONSTRAINT `fk_ledger_entries_asset` FOREIGN KEY (`asset_id`) REFERENCES `assets` (`id`),
@@ -844,7 +833,7 @@ CREATE TABLE `ledger_entries` (
   CONSTRAINT `fk_ledger_entries_settlement` FOREIGN KEY (`settlement_id`) REFERENCES `settlements` (`id`),
   CONSTRAINT `fk_transactions_ledger_entries` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`),
   CONSTRAINT `ledger_entries_ibfk_1` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=1934 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -861,7 +850,6 @@ CREATE TABLE `lenders` (
   `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `mobile` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `notes` text CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `bank_id` bigint unsigned DEFAULT NULL,
@@ -869,10 +857,9 @@ CREATE TABLE `lenders` (
   `bank_account_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_lenders_name` (`name`),
-  KEY `idx_lenders_deleted_at` (`deleted_at`),
   KEY `fk_lenders_bank` (`bank_id`),
   CONSTRAINT `fk_lenders_bank` FOREIGN KEY (`bank_id`) REFERENCES `banks` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -900,7 +887,7 @@ CREATE TABLE `loan_repayment_schedules` (
   KEY `idx_loan_repayment_schedules_loan_id` (`loan_id`),
   KEY `idx_loan_repayment_schedules_transaction` (`transaction_id`),
   CONSTRAINT `fk_loan_repayment_schedules_transaction` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=61 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -925,7 +912,6 @@ CREATE TABLE `loans` (
   `disbursed_at` datetime(3) DEFAULT NULL,
   `outstanding_principal` bigint NOT NULL DEFAULT '0',
   `total_interest_paid` bigint NOT NULL DEFAULT '0',
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
@@ -936,10 +922,9 @@ CREATE TABLE `loans` (
   KEY `idx_loans_dates` (`start_date`,`end_date`),
   KEY `idx_loans_payment_day` (`payment_day_of_month`),
   KEY `idx_loans_created_by` (`created_by`),
-  KEY `idx_loans_deleted_at` (`deleted_at`),
   CONSTRAINT `fk_loans_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_loans_lender` FOREIGN KEY (`lender_id`) REFERENCES `lenders` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=47 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -966,7 +951,7 @@ CREATE TABLE `mcp_api_keys` (
   KEY `idx_mcp_api_keys_revoked_at` (`revoked_at`),
   KEY `fk_mcp_api_keys_creator` (`created_by`),
   CONSTRAINT `fk_mcp_api_keys_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -999,7 +984,7 @@ CREATE TABLE `notifications` (
   KEY `idx_notifications_recipient_id` (`recipient_id`),
   CONSTRAINT `fk_notifications_recipient` FOREIGN KEY (`recipient_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_notifications_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=8108 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1057,7 +1042,7 @@ CREATE TABLE `outbox_event_handlers` (
   KEY `idx_next_retry_at` (`next_retry_at`),
   KEY `idx_outbox_event_handler` (`outbox_event_id`,`handler_type`),
   CONSTRAINT `fk_outbox_event_handlers_outbox_event_id` FOREIGN KEY (`outbox_event_id`) REFERENCES `outbox_events` (`event_id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=69 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1088,7 +1073,7 @@ CREATE TABLE `outbox_events` (
   KEY `idx_aggregate` (`aggregate_type`,`aggregate_id`),
   KEY `idx_next_retry` (`status`,`next_retry_at`),
   KEY `idx_created_at` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=204 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Transactional outbox for reliable event publishing';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Transactional outbox for reliable event publishing';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1103,19 +1088,16 @@ CREATE TABLE `payrates` (
   `project_id` bigint unsigned NOT NULL,
   `payrate_json` json NOT NULL COMMENT '''custom format per project in format paytype: vnd_per_hour e.g. {"normal": 10000, "overtime": 15000, "weekend": 20000, "holiday": 25000}''',
   `from_date` date NOT NULL,
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_by` bigint unsigned NOT NULL COMMENT '''User who created the payrate''',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
-  `live_from_date` date GENERATED ALWAYS AS ((case when (`deleted_at` is null) then `from_date` else NULL end)) STORED,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_payrates_live_project_from_date` (`project_id`,`live_from_date`),
-  KEY `idx_payrates_deleted_at` (`deleted_at`),
+  UNIQUE KEY `uq_payrates_project_from_date` (`project_id`,`from_date`),
   KEY `fk_payrates_project` (`project_id`),
   KEY `fk_payrates_created_user` (`created_by`),
   CONSTRAINT `fk_payrates_created_user` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_payrates_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=106 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1135,7 +1117,6 @@ CREATE TABLE `project_employees` (
   `position` varchar(100) NOT NULL DEFAULT 'phổ thông' COMMENT '''Employee position for payrate calculation''',
   `start_date` date NOT NULL,
   `last_date` date DEFAULT NULL COMMENT '''NULL means currently active''',
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
@@ -1148,23 +1129,22 @@ CREATE TABLE `project_employees` (
   `advance_request_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT 'Advance request kill switch: 0 = new advance requests blocked for this employee',
   `check_in_start_date` date DEFAULT NULL COMMENT 'Day the self check-in service started (day 1 of the chosen month)',
   PRIMARY KEY (`id`),
-  KEY `idx_project_employees_deleted_at` (`deleted_at`),
   KEY `fk_project_employees_creator` (`created_by`),
   KEY `fk_project_employees_project` (`project_id`),
   KEY `fk_project_employees_employee` (`employee_id`),
-  KEY `idx_project_employees_active` (`last_date`,`deleted_at`,`start_date`),
+  KEY `idx_project_employees_active` (`last_date`,`start_date`),
   KEY `idx_project_employees_employee_last_date` (`employee_id`,`last_date`),
-  KEY `idx_project_employees_project_schedule_active` (`project_id`,`payment_schedule`,`last_date`,`deleted_at`),
-  KEY `idx_project_employees_project_active` (`project_id`,`last_date`,`deleted_at`),
-  KEY `idx_project_employees_employee_access` (`employee_id`,`created_by`,`deleted_at`),
-  KEY `idx_project_employees_project_created_by` (`project_id`,`created_by`,`deleted_at`),
-  KEY `idx_project_employees_partner_access` (`employee_id`,`created_by`,`deleted_at`),
-  KEY `idx_project_employees_active_count` (`project_id`,`last_date`,`payment_schedule`,`deleted_at`),
-  KEY `idx_project_employees_employee_created` (`employee_id`,`created_at` DESC,`deleted_at`),
+  KEY `idx_project_employees_project_schedule_active` (`project_id`,`payment_schedule`,`last_date`),
+  KEY `idx_project_employees_project_active` (`project_id`,`last_date`),
+  KEY `idx_project_employees_employee_access` (`employee_id`,`created_by`),
+  KEY `idx_project_employees_project_created_by` (`project_id`,`created_by`),
+  KEY `idx_project_employees_partner_access` (`employee_id`,`created_by`),
+  KEY `idx_project_employees_active_count` (`project_id`,`last_date`,`payment_schedule`),
+  KEY `idx_project_employees_employee_created` (`employee_id`,`created_at` DESC),
   CONSTRAINT `fk_project_employees_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_project_employees_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`),
   CONSTRAINT `fk_project_employees_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2172 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1179,22 +1159,20 @@ CREATE TABLE `project_users` (
   `project_id` bigint unsigned NOT NULL,
   `user_id` bigint unsigned NOT NULL,
   `granted_by` bigint unsigned NOT NULL,
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `idx_project_user_unique` (`project_id`,`user_id`,`deleted_at`),
+  UNIQUE KEY `idx_project_user_unique` (`project_id`,`user_id`),
   KEY `idx_project_users_user` (`user_id`),
   KEY `idx_project_users_granted_by` (`granted_by`),
-  KEY `idx_project_users_deleted_at` (`deleted_at`),
-  KEY `idx_project_users_user_access` (`user_id`,`project_id`,`deleted_at`),
-  KEY `idx_project_users_access_lookup` (`user_id`,`project_id`,`deleted_at`),
-  KEY `idx_project_users_access` (`project_id`,`user_id`,`deleted_at`),
+  KEY `idx_project_users_user_access` (`user_id`,`project_id`),
+  KEY `idx_project_users_access_lookup` (`user_id`,`project_id`),
+  KEY `idx_project_users_access` (`project_id`,`user_id`),
   CONSTRAINT `fk_project_users_granted_by` FOREIGN KEY (`granted_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_project_users_granted_by_user` FOREIGN KEY (`granted_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_project_users_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`),
   CONSTRAINT `fk_project_users_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=549 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1214,7 +1192,6 @@ CREATE TABLE `projects` (
   `pending_payable_vnd` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT '''Pending payment to employees to date''',
   `pending_receivable_vnd` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT '''Pending payment from the partner (staffing company) to date''',
   `total_received_vnd` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT '''Total received from the partner to date''',
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
@@ -1234,12 +1211,11 @@ CREATE TABLE `projects` (
   KEY `idx_projects_search_code` (`code`),
   KEY `idx_projects_search_client` (`client_name`),
   KEY `idx_projects_created_by_dates` (`created_by`,`created_at`,`updated_at`),
-  KEY `idx_projects_deleted_at` (`deleted_at`),
-  KEY `idx_projects_access_user_lookup` (`deleted_at`,`created_by`,`created_at` DESC),
+  KEY `idx_projects_access_user_lookup` (`created_by`,`created_at` DESC),
   CONSTRAINT `fk_projects_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `chk_salary_period_from_range` CHECK (((`salary_period_from` >= 0) and (`salary_period_from` <= 31))),
   CONSTRAINT `chk_salary_period_to_range` CHECK (((`salary_period_to` >= 0) and (`salary_period_to` <= 31)))
-) ENGINE=InnoDB AUTO_INCREMENT=85 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1261,7 +1237,7 @@ CREATE TABLE `push_subscriptions` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_push_sub_user_endpoint` (`user_id`,`endpoint`(191)),
   KEY `idx_push_sub_user_id` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3991 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1291,13 +1267,9 @@ CREATE TABLE `settings` (
   `key` varchar(100) NOT NULL,
   `value` text,
   `value_type` enum('string','number','boolean','json') DEFAULT 'string',
-  `deleted_at` datetime(3) DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `active_key` varchar(100) GENERATED ALWAYS AS (if((`deleted_at` is null),`key`,NULL)) STORED,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uniq_settings_active_key` (`active_key`),
-  KEY `idx_settings_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1337,23 +1309,20 @@ CREATE TABLE `settlements` (
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
-  `deleted_at` datetime(3) DEFAULT NULL,
   `settlement_uuid` varchar(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL COMMENT '''Idempotency key for async processing''',
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_settlements_settlement_uuid` (`settlement_uuid`),
   KEY `idx_transaction_id` (`transaction_id`),
   KEY `idx_settlement_date` (`settlement_date`),
-  KEY `idx_deleted_at` (`deleted_at`),
   KEY `idx_created_by` (`created_by`),
   KEY `fk_settlements_proof_asset` (`proof_asset_id`),
-  KEY `idx_settlements_deleted_at` (`deleted_at`),
   CONSTRAINT `fk_settlements_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_settlements_proof_asset` FOREIGN KEY (`proof_asset_id`) REFERENCES `assets` (`id`),
   CONSTRAINT `fk_transactions_settlements` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`),
   CONSTRAINT `settlements_ibfk_1` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `settlements_ibfk_2` FOREIGN KEY (`proof_asset_id`) REFERENCES `assets` (`id`) ON DELETE SET NULL,
   CONSTRAINT `settlements_ibfk_3` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE RESTRICT
-) ENGINE=InnoDB AUTO_INCREMENT=337 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1370,7 +1339,6 @@ CREATE TABLE `timesheet_edit_requests` (
   `requested_by` bigint unsigned NOT NULL COMMENT '''User ID who requested the edit''',
   `approved_by` bigint unsigned DEFAULT NULL COMMENT '''Admin user ID who approved the request''',
   `rejected_by` bigint unsigned DEFAULT NULL COMMENT '''Admin user ID who rejected the request''',
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -1378,10 +1346,8 @@ CREATE TABLE `timesheet_edit_requests` (
   KEY `idx_ter_status` (`status`),
   KEY `idx_ter_requested_by` (`requested_by`),
   KEY `idx_ter_created_at` (`created_at` DESC),
-  KEY `idx_ter_deleted_at` (`deleted_at`),
   KEY `fk_timesheet_edit_requests_rejected_user` (`rejected_by`),
   KEY `fk_timesheet_edit_requests_approved_user` (`approved_by`),
-  KEY `idx_timesheet_edit_requests_deleted_at` (`deleted_at`),
   CONSTRAINT `fk_ter_approved_by` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_ter_rejected_by` FOREIGN KEY (`rejected_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_ter_requested_by` FOREIGN KEY (`requested_by`) REFERENCES `users` (`id`),
@@ -1390,7 +1356,7 @@ CREATE TABLE `timesheet_edit_requests` (
   CONSTRAINT `fk_timesheet_edit_requests_rejected_user` FOREIGN KEY (`rejected_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_timesheet_edit_requests_requested_user` FOREIGN KEY (`requested_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_timesheet_edit_requests_timesheet` FOREIGN KEY (`timesheet_id`) REFERENCES `timesheets` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tracks requests to edit approved timesheets';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tracks requests to edit approved timesheets';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1456,7 +1422,6 @@ CREATE TABLE `timesheets` (
   `payment_date` date DEFAULT NULL,
   `paid_amount` bigint DEFAULT '0' COMMENT '''Total amount paid for this timesheet''',
   `paid_at` datetime(3) DEFAULT NULL,
-  `deleted_at` datetime(3) DEFAULT NULL,
   `created_by` bigint unsigned NOT NULL,
   `approved_by` bigint unsigned DEFAULT NULL COMMENT '''Admin who approved the timesheet''',
   `approved_at` datetime(3) DEFAULT NULL,
@@ -1468,7 +1433,6 @@ CREATE TABLE `timesheets` (
   `revenue_paid` tinyint(1) DEFAULT '0' COMMENT '''Whether revenue has been received from client''',
   `transaction_id` bigint unsigned DEFAULT NULL COMMENT '''Linked revenue transaction for this timesheet''',
   PRIMARY KEY (`id`),
-  KEY `idx_timesheets_deleted_at` (`deleted_at`),
   KEY `fk_timesheets_payrate` (`payrate_id`),
   KEY `idx_timesheets_project_employee_date` (`project_id`,`employee_id`,`date`),
   KEY `idx_timesheets_created_by` (`created_by`),
@@ -1479,27 +1443,27 @@ CREATE TABLE `timesheets` (
   KEY `idx_timesheets_project_created` (`project_id`,`created_at`),
   KEY `idx_timesheets_payment_paid_at` (`payment_status`,`paid_at`),
   KEY `idx_timesheets_employee_payment_paid` (`employee_id`,`payment_status`,`paid_at`),
-  KEY `idx_timesheets_employee_date_deleted` (`employee_id`,`date`,`deleted_at`),
-  KEY `idx_timesheets_access_control_edit` (`deleted_at`,`allowed_edit`,`request_edit_id`,`updated_at` DESC),
-  KEY `idx_timesheets_date_status` (`deleted_at`,`date`,`timesheet_status`,`payment_status`),
-  KEY `idx_timesheets_updated_at_filter` (`deleted_at`,`updated_at` DESC,`allowed_edit`,`request_edit_id`),
-  KEY `idx_timesheets_access_complex` (`deleted_at`,`employee_id`,`created_by`,`date`,`timesheet_status`,`payment_status`,`updated_at` DESC),
-  KEY `idx_timesheets_date_access_control` (`date`,`deleted_at`,`employee_id`,`created_by`,`timesheet_status`,`payment_status`),
-  KEY `idx_timesheets_payment_history` (`payment_status`,`deleted_at`,`paid_at`,`project_id`,`employee_id`),
-  KEY `idx_timesheets_employee_project_date` (`employee_id`,`project_id`,`date`,`deleted_at`),
-  KEY `idx_timesheets_employee_date_status` (`employee_id`,`date`,`deleted_at`,`timesheet_status`),
-  KEY `idx_timesheets_created_by_date_status` (`created_by`,`date`,`payment_status`,`deleted_at`),
-  KEY `idx_timesheets_employee_payment_date` (`employee_id`,`payment_status`,`payment_date`,`deleted_at`),
-  KEY `idx_timesheets_payment_status_paid_at` (`payment_status`,`paid_at`,`deleted_at`),
-  KEY `idx_timesheets_project_id_date_deleted` (`project_id`,`date`,`deleted_at`),
-  KEY `idx_timesheets_paid_date_cover` (`payment_status`,`deleted_at`,`date`,`employee_id`,`paid_amount`),
+  KEY `idx_timesheets_employee_date_deleted` (`employee_id`,`date`),
+  KEY `idx_timesheets_access_control_edit` (`allowed_edit`,`request_edit_id`,`updated_at` DESC),
+  KEY `idx_timesheets_date_status` (`date`,`timesheet_status`,`payment_status`),
+  KEY `idx_timesheets_updated_at_filter` (`updated_at` DESC,`allowed_edit`,`request_edit_id`),
+  KEY `idx_timesheets_access_complex` (`employee_id`,`created_by`,`date`,`timesheet_status`,`payment_status`,`updated_at` DESC),
+  KEY `idx_timesheets_date_access_control` (`date`,`employee_id`,`created_by`,`timesheet_status`,`payment_status`),
+  KEY `idx_timesheets_payment_history` (`payment_status`,`paid_at`,`project_id`,`employee_id`),
+  KEY `idx_timesheets_employee_project_date` (`employee_id`,`project_id`,`date`),
+  KEY `idx_timesheets_employee_date_status` (`employee_id`,`date`,`timesheet_status`),
+  KEY `idx_timesheets_created_by_date_status` (`created_by`,`date`,`payment_status`),
+  KEY `idx_timesheets_employee_payment_date` (`employee_id`,`payment_status`,`payment_date`),
+  KEY `idx_timesheets_payment_status_paid_at` (`payment_status`,`paid_at`),
+  KEY `idx_timesheets_project_id_date_deleted` (`project_id`,`date`),
+  KEY `idx_timesheets_paid_date_cover` (`payment_status`,`date`,`employee_id`,`paid_amount`),
   CONSTRAINT `fk_timesheets_approved_user` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_timesheets_created_user` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `fk_timesheets_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`),
   CONSTRAINT `fk_timesheets_payrate` FOREIGN KEY (`payrate_id`) REFERENCES `payrates` (`id`),
   CONSTRAINT `fk_timesheets_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`),
   CONSTRAINT `fk_timesheets_request_edit_id` FOREIGN KEY (`request_edit_id`) REFERENCES `timesheet_edit_requests` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=99187 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1517,7 +1481,7 @@ CREATE TABLE `transaction_codes` (
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_code` (`code`)
-) ENGINE=InnoDB AUTO_INCREMENT=9666 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1544,7 +1508,6 @@ CREATE TABLE `transactions` (
   `created_by` bigint unsigned NOT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
-  `deleted_at` datetime(3) DEFAULT NULL,
   `settled_amount` bigint NOT NULL DEFAULT '0',
   `transaction_code` varchar(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -1553,13 +1516,11 @@ CREATE TABLE `transactions` (
   KEY `idx_created_by` (`created_by`),
   KEY `idx_party` (`party`),
   KEY `idx_created_at` (`created_at`),
-  KEY `idx_deleted_at` (`deleted_at`),
   KEY `idx_settled_amount` (`settled_amount`),
   KEY `fk_transactions_user` (`user_id`),
   KEY `idx_transactions_loan_id` (`loan_id`),
   KEY `fk_transactions_asset` (`asset_id`),
   KEY `fk_transactions_reversed_by_transaction` (`reversed_transaction_id`),
-  KEY `idx_transactions_deleted_at` (`deleted_at`),
   KEY `idx_transactions_reversed_txn_id` (`reversed_transaction_id`),
   KEY `idx_transactions_status_created` (`status`,`created_at`),
   CONSTRAINT `fk_transactions_asset` FOREIGN KEY (`asset_id`) REFERENCES `assets` (`id`),
@@ -1569,7 +1530,7 @@ CREATE TABLE `transactions` (
   CONSTRAINT `fk_transactions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `transactions_ibfk_2` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `transactions_ibfk_3` FOREIGN KEY (`asset_id`) REFERENCES `assets` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=405 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1602,7 +1563,7 @@ CREATE TABLE `transfer_uploads` (
   KEY `fk_transfer_uploads_uploader` (`uploaded_by`),
   CONSTRAINT `fk_transfer_uploads_asset` FOREIGN KEY (`asset_id`) REFERENCES `assets` (`id`),
   CONSTRAINT `fk_transfer_uploads_uploader` FOREIGN KEY (`uploaded_by`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1619,7 +1580,6 @@ CREATE TABLE `users` (
   `password` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
   `fullname` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
   `role` enum('admin','quanly','ketoan','giamdoc','nhanvien') NOT NULL DEFAULT 'nhanvien',
-  `deleted_at` datetime(3) DEFAULT NULL,
   `last_login` datetime(3) DEFAULT NULL,
   `tokens_invalid_before` datetime(3) DEFAULT NULL COMMENT 'when set, any JWT issued before this instant is rejected on validate; used by RevokeUserTokens',
   `created_at` datetime(3) DEFAULT NULL,
@@ -1629,14 +1589,13 @@ CREATE TABLE `users` (
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_users_username` (`username`),
-  UNIQUE KEY `unique_user_cccd_deleted_at` (`cccd`,`deleted_at`),
-  UNIQUE KEY `unique_user_mobile_deleted_at` (`mobile`,`deleted_at`),
-  KEY `idx_users_deleted_at` (`deleted_at`),
-  KEY `idx_users_role` (`role`,`deleted_at`),
+  UNIQUE KEY `unique_user_cccd` (`cccd`),
+  UNIQUE KEY `unique_user_mobile` (`mobile`),
+  KEY `idx_users_role` (`role`),
   KEY `idx_users_email_nonunique` (`email`),
   KEY `idx_users_email` (`email`),
   KEY `idx_users_last_login` (`last_login`)
-) ENGINE=InnoDB AUTO_INCREMENT=2039 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1653,7 +1612,7 @@ CREATE TABLE `wallet_balance_alert_states` (
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1683,7 +1642,7 @@ CREATE TABLE `wallet_ipn` (
   KEY `idx_wi_request_id` (`request_id`),
   KEY `idx_wi_status_created` (`processing_status`,`created_at`),
   KEY `idx_wi_wallet_payment_id` (`wallet_payment_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=1439 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1736,7 +1695,7 @@ CREATE TABLE `wallet_payments` (
   KEY `idx_wp_provider_status_updated` (`provider`,`status`,`updated_at`),
   KEY `idx_wp_bulk_batch` (`bulk_transfer_batch_id`),
   KEY `idx_wp_vfic_code` (`vfic_code`)
-) ENGINE=InnoDB AUTO_INCREMENT=1594 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1762,7 +1721,7 @@ CREATE TABLE `wallet_topups` (
   KEY `idx_wt_occurred_at` (`occurred_at`),
   KEY `idx_wt_created_by` (`created_by`),
   KEY `idx_wt_provider_created` (`provider`,`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=428 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1788,7 +1747,7 @@ CREATE TABLE `zns_messages` (
   KEY `idx_zns_messages_feature` (`feature`),
   KEY `idx_zns_messages_status` (`status`),
   KEY `idx_zns_messages_phone` (`phone`)
-) ENGINE=InnoDB AUTO_INCREMENT=2610 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 

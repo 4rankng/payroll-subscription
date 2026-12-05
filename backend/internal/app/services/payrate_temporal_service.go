@@ -9,6 +9,7 @@ import (
 	"api-server/internal/constants"
 	"api-server/internal/domain"
 	"api-server/internal/infra/observability"
+	"api-server/internal/infra/persistence"
 	dbhelper "api-server/internal/pkg/db"
 	"api-server/internal/pkg/retry"
 
@@ -119,6 +120,9 @@ func (s *PayrateTemporalService) UpdateEffectiveDatedPayrate(ctx context.Context
 		if err := tx.WithContext(ctx).First(&existing, targetID).Error; err != nil {
 			return s.dbHelper.WrapDatabaseError(fmt.Errorf("failed to load existing payrate: %w", err))
 		}
+		if err := persistence.UnmarshalPayrateConfig(&existing); err != nil {
+			return s.dbHelper.WrapDatabaseError(fmt.Errorf("failed to decode existing payrate config: %w", err))
+		}
 
 		if err := s.ensureRowIsLatestTx(ctx, tx, &existing); err != nil {
 			return err
@@ -144,6 +148,16 @@ func (s *PayrateTemporalService) UpdateEffectiveDatedPayrate(ctx context.Context
 
 		if err := s.ensureLatestConfigTx(ctx, tx, payrate); err != nil {
 			return err
+		}
+
+		// Encode the caller's configuration into payrate_json before the raw
+		// Save. The domain no longer carries GORM hooks, so nothing marshals
+		// this row for us: without it the save persists the stale payrate_json
+		// loaded from the row and silently discards the rate edit, while
+		// recalculateMutableTimesheets below re-prices timesheets from the new
+		// in-memory configuration.
+		if err := persistence.MarshalPayrateConfig(payrate); err != nil {
+			return s.dbHelper.WrapDatabaseError(fmt.Errorf("failed to encode payrate config: %w", err))
 		}
 
 		if err := tx.Save(payrate).Error; err != nil {
@@ -182,6 +196,9 @@ func (s *PayrateTemporalService) DeleteEffectiveDatedPayrate(ctx context.Context
 		var payrate domain.Payrate
 		if err := tx.WithContext(ctx).First(&payrate, payrateID).Error; err != nil {
 			return s.dbHelper.WrapDatabaseError(fmt.Errorf("failed to load payrate: %w", err))
+		}
+		if err := persistence.UnmarshalPayrateConfig(&payrate); err != nil {
+			return s.dbHelper.WrapDatabaseError(fmt.Errorf("failed to decode payrate config: %w", err))
 		}
 
 		var linked int64

@@ -185,7 +185,6 @@ func (r *AssetRepository) FindByUploadTypeOlderThan(ctx context.Context, uploadT
 // file first (or accept it becoming orphaned in storage).
 func (r *AssetRepository) Delete(ctx context.Context, id uint) error {
 	err := r.DB.WithContext(ctx).
-		Unscoped().
 		Delete(&domain.Asset{}, id).Error
 	if err != nil {
 		return domain.NewInternalError("failed to delete asset", err)

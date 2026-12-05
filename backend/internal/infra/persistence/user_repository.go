@@ -121,15 +121,6 @@ func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*d
 	return &user, nil
 }
 
-func (r *UserRepository) GetByUsernameIncludingDeleted(ctx context.Context, username string) (*domain.User, error) {
-	var user domain.User
-	if err := r.DB.WithContext(ctx).Unscoped().Where("username = ?", username).First(&user).Error; err != nil {
-		return nil, common.GetWithError(err, "user not found", "failed to get user by username")
-	}
-
-	return &user, nil
-}
-
 // GetUsernamesByPrefix returns all usernames (including soft-deleted) that start with the given prefix.
 // Used to find existing username variants in a single query instead of N sequential lookups.
 // Must resolve the transaction from ctx: employees auto-created inside one
@@ -138,7 +129,6 @@ func (r *UserRepository) GetByUsernameIncludingDeleted(ctx context.Context, user
 func (r *UserRepository) GetUsernamesByPrefix(ctx context.Context, prefix string) ([]string, error) {
 	var usernames []string
 	err := r.dbForContext(ctx).
-		Unscoped().
 		Model(&domain.User{}).
 		Where("username LIKE ?", prefix+"%").
 		Pluck("username", &usernames).Error
@@ -360,10 +350,6 @@ func (r *UserRepository) deleteUserWithReferences(tx *gorm.DB, id, actorID uint)
 	}
 
 	return nil
-}
-
-func (r *UserRepository) Restore(ctx context.Context, id uint) error {
-	return r.DB.WithContext(ctx).Unscoped().Model(&domain.User{}).Where("id = ?", id).Update("deleted_at", nil).Error
 }
 
 func (r *UserRepository) List(ctx context.Context, limit, offset int) ([]*domain.User, error) {
