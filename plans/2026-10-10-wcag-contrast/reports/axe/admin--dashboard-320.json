@@ -11,13 +11,13 @@
       "name": "axe"
     },
     "testEnvironment": {
-      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:151.0) Gecko/20100101 Firefox/151.0",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15",
       "windowWidth": 320,
       "windowHeight": 568,
       "orientationAngle": 0,
       "orientationType": "landscape-primary"
     },
-    "timestamp": "2026-12-06T07:46:07.602Z",
+    "timestamp": "2026-12-06T08:09:24.264Z",
     "url": "http://localhost:3000/login?redirect=%2Fdashboard",
     "toolOptions": {
       "runOnly": {
