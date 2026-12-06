@@ -14,7 +14,7 @@ function employeeToken(): string {
     exp: now + 3600,
     user_id: 77,
     username: "employee.mobile",
-    role: "employee",
+    role: "nhanvien",
     sub: "77",
     nbf: now - 1,
     iat: now,
@@ -22,12 +22,32 @@ function employeeToken(): string {
   })}.test-signature`;
 }
 
+const paymentSetting = json({ id: 1, key: 'bulk_transfer_payment_percentage', value: '0.70' });
+
+const regularTimesheets = {
+  ...json([{
+    id: 81,
+    date: '2026-07-09',
+    project: { id: 10, name: 'Dự án kiểm thử', code: 'QA', client_name: 'Khách hàng kiểm thử' },
+    hours_worked: 8,
+    amount: 12_345_678,
+    paid_amount: 2_345_678,
+    timesheet_status: 'approved',
+    payment_status: 'pending',
+    payment_date: null,
+    approved_at: null,
+    approved_by: null,
+    created_at: '2026-07-09T00:00:00+07:00',
+  }]),
+  pagination: { page: 1, pageSize: 50, totalPages: 1, totalRecords: 1 },
+};
+
 async function mockEmployeePortal(page: Page) {
   // Keep July payroll fixtures deterministic while allowing time-based UI to run.
   await page.clock.install({ time: EMPLOYEE_TEST_DATE });
   await page.addInitScript((token) => {
     localStorage.setItem("auth_token", token);
-    localStorage.setItem("userRole", "employee");
+    localStorage.setItem("userRole", "nhanvien");
     localStorage.setItem("userName", "Nguyễn Thị Nhân Viên Có Tên Rất Dài");
   }, employeeToken());
 
@@ -38,9 +58,31 @@ async function mockEmployeePortal(page: Page) {
   });
 
   await page.route("**/api/v1/auth/me", (route) => route.fulfill({
-    json: json({ id: 77, username: "employee.mobile", fullname: "Nguyễn Thị Nhân Viên Có Tên Rất Dài", role: "employee", must_change_password: false }),
+    json: json({ id: 77, username: "employee.mobile", fullname: "Nguyễn Thị Nhân Viên Có Tên Rất Dài", role: "nhanvien", must_change_password: false }),
   }));
   await page.route("**/api/v1/me/ad-banner", (route) => route.fulfill({ json: json(null) }));
+
+  // The advance-payment hint reads the bulk-transfer percentage setting.
+  await page.route("**/api/v1/settings/key/bulk_transfer_payment_percentage", (route) => route.fulfill({ json: paymentSetting }));
+
+  // Flexible-schedule advance quota: drives the "Có thể ứng" wallet card the
+  // dashboard suite asserts on every test.
+  await page.route("**/api/v1/me/check-in-advance", (route) => route.fulfill({
+    json: json({
+      forMonth: "2026-07",
+      maxAdvanceAmount: 5_000_000,
+      completedAmount: 1_000_000,
+      pendingAmount: 0,
+      remainingAmount: 4_000_000,
+      canRequest: true,
+      feePercentage: 2,
+      minFee: 10_000,
+      hasFlexible: true,
+      advancePercentage: 70,
+    }),
+  }));
+  // Monthly payroll dashboard payload (weekly/flexible variants override it).
+  await page.route("**/api/v1/me/timesheet*", (route) => route.fulfill({ json: regularTimesheets }));
 
   await page.route("**/api/v1/me", (route) => route.fulfill({
     json: json({
@@ -462,25 +504,6 @@ test.describe("mobile employee payroll dashboard", () => {
     expect(layout.labelOverflow).toBe(false);
   });
 });
-
-const regularTimesheets = {
-  ...json([{
-    id: 81,
-    date: '2026-07-09',
-    project: { id: 10, name: 'Dự án kiểm thử', code: 'QA', client_name: 'Khách hàng kiểm thử' },
-    hours_worked: 8,
-    amount: 12_345_678,
-    paid_amount: 2_345_678,
-    timesheet_status: 'approved',
-    payment_status: 'pending',
-    payment_date: null,
-    approved_at: null,
-    approved_by: null,
-    created_at: '2026-07-09T00:00:00+07:00',
-  }]),
-  pagination: { page: 1, pageSize: 50, totalPages: 1, totalRecords: 1 },
-};
-const paymentSetting = json({ id: 1, key: 'bulk_transfer_payment_percentage', value: '0.70' });
 
 async function mockRegularEmployee(page: Page) {
   await mockEmployeePortal(page);

@@ -128,8 +128,9 @@ for (const width of [320, 390, 768, 1023, 1024, 1280]) {
     await expect(page.getByText(fixtureRow.employeeName)).toBeVisible({ timeout: 15_000 });
     await expectNoPageOverflow(page);
 
-    if (width < 1024) {
-      // Mobile/tablet: flat grouped cards with pending filter chips.
+    if (width < 768) {
+      // Phone: flat grouped cards with pending filter chips. The approval
+      // table and transfer workflow switch over at the md breakpoint.
       await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toBeVisible();
       await expect(page.getByRole('button', { name: /1 Chờ duyệt/ })).toBeVisible();
       await expect(page.getByRole('button', { name: new RegExp(fixtureRow.employeeName) })).toBeVisible();
