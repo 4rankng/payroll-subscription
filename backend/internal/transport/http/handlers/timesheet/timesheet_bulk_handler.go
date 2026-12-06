@@ -385,8 +385,17 @@ func (h *Handler) BulkApproveByProject(c *gin.Context) {
 		return
 	}
 
-	userID, _, ok := h.getUserContext(c)
+	userID, userRole, ok := h.getUserContext(c)
 	if !ok {
+		return
+	}
+
+	// Separation of duties: approval belongs to giamdoc (and admin). The casbin
+	// policy denies quanly every /timesheets/... approval route, but this handler
+	// lives under /projects/*, where quanly holds a wildcard — so without this
+	// check a quanly self-approves all pending timesheets in their own projects.
+	if userRole != string(domain.RoleAdmin) && userRole != string(domain.RoleGiamdoc) {
+		response.Forbidden(c, constants.MsgForbiddenVN)
 		return
 	}
 

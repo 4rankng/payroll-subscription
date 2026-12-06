@@ -283,6 +283,15 @@ func (h *Handler) ListSettings(c *gin.Context) {
 	// Parse query parameters
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	// Clamp before use: the pagination arithmetic below divides by limit, so
+	// ?limit=0 panicked on integer divide-by-zero (recovered as a 500), and an
+	// unbounded limit pulled an arbitrary result set into memory.
+	if limit < 1 || limit > 100 {
+		limit = 20
+	}
+	if offset < 0 {
+		offset = 0
+	}
 	search := c.Query("search")
 	valueType := c.Query("value_type")
 	sortBy := c.DefaultQuery("sort_by", "updated_at")

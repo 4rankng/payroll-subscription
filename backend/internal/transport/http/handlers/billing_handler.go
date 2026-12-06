@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"fmt"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -12,6 +10,7 @@ import (
 	"api-server/internal/constants"
 	"api-server/internal/pkg/clock"
 	"api-server/internal/transport/http/response"
+	"api-server/internal/transport/http/uploadguard"
 
 	"github.com/gin-gonic/gin"
 )
@@ -33,7 +32,19 @@ func NewBillingHandler(uploads *billing.TransferUploadService, reports *billing.
 // Per-row outcomes are returned inline; a whole-file rejection (no
 // processable rows) already fired the D10 all-admin push inside the service.
 func (h *BillingHandler) Upload(c *gin.Context) {
-	cycle, err := strconv.Atoi(c.PostForm("cycle"))
+	// Read the file through the shared guard BEFORE touching any other form
+	// field: it caps the request body (MaxBytesReader) before the multipart
+	// stream is parsed, then gates extension, declared size and Excel magic.
+	// Reading PostForm first would parse the body uncapped and defeat the cap,
+	// which let an authenticated uploader buffer an arbitrarily large body in
+	// memory. The parser is Excel-only (ParseTransferResultExcel), so accepting
+	// .xlsx and .xls matches what the endpoint can actually ingest.
+	data, filename, ok := uploadguard.Receive(c, true)
+	if !ok {
+		return
+	}
+
+	cycle, err := strconv.Atoi(strings.TrimSpace(c.PostForm("cycle")))
 	if err != nil || cycle < 1 || cycle > 4 {
 		response.BadRequest(c, "cycle phải là số 1..4")
 		return
@@ -43,25 +54,9 @@ func (h *BillingHandler) Upload(c *gin.Context) {
 		response.BadRequest(c, "work_month phải có dạng YYYY-MM")
 		return
 	}
-	fileHeader, err := c.FormFile("file")
-	if err != nil {
-		response.BadRequest(c, "thiếu file kết quả chuyển khoản")
-		return
-	}
-	f, err := fileHeader.Open()
-	if err != nil {
-		response.BadRequest(c, fmt.Sprintf("mở file thất bại: %v", err))
-		return
-	}
-	defer f.Close()
-	data, err := io.ReadAll(f)
-	if err != nil {
-		response.BadRequest(c, fmt.Sprintf("đọc file thất bại: %v", err))
-		return
-	}
 
 	uploaderID := c.GetUint(constants.CtxUserID)
-	result, err := h.uploads.ProcessUpload(c.Request.Context(), cycle, workMonth, fileHeader.Filename, data, uploaderID)
+	result, err := h.uploads.ProcessUpload(c.Request.Context(), cycle, workMonth, filename, data, uploaderID)
 	if err != nil {
 		response.HandleDomainError(c, err)
 		return
@@ -77,6 +72,9 @@ func (h *BillingHandler) ListUploads(c *gin.Context) {
 		return
 	}
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "100"))
+	if limit < 1 || limit > 1000 {
+		limit = 100
+	}
 	rows, err := h.uploads.ListUploads(c.Request.Context(), workMonth, limit)
 	if err != nil {
 		response.HandleDomainError(c, err)

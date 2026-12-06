@@ -154,6 +154,15 @@ func (h *Handler) UpdateTimesheet(c *gin.Context) {
 		return
 	}
 
+	// IDOR guard: the middleware scopes by URL substring, which cannot reach an
+	// id-only route like /timesheets/:id — CanAccessTimesheet only rejects
+	// approved records. Without this, a quanly edits any project's timesheet by
+	// id. Mirrors the read path in GetTimesheet.
+	if !h.canPartnerAccessTimesheet(c, timesheet) {
+		response.Forbidden(c, constants.MsgTimesheetAccessDeniedVN)
+		return
+	}
+
 	// Check if timesheet has been paid - nobody can edit paid timesheets
 	if timesheet.IsPaid() {
 		response.Forbidden(c, constants.MsgCannotEditPaidTimesheetVN)
@@ -242,6 +251,14 @@ func (h *Handler) DeleteTimesheet(c *gin.Context) {
 	timesheet, err := h.timesheetService.GetTimesheet(c.Request.Context(), id)
 	if err != nil {
 		response.HandleDomainError(c, err)
+		return
+	}
+
+	// IDOR guard: see UpdateTimesheet — an id-only route is not scoped by the
+	// middleware, so without this a quanly deletes any project's pending or
+	// rejected timesheet by id, destroying pay evidence before billing.
+	if !h.canPartnerAccessTimesheet(c, timesheet) {
+		response.Forbidden(c, constants.MsgTimesheetAccessDeniedVN)
 		return
 	}
 

@@ -545,6 +545,30 @@ func (h *Handler) GetEmployeeByCCCD(c *gin.Context) {
 	}
 
 	employeeResponse := h.buildEmployeeResponse(c.Request.Context(), employee)
+
+	// Partner preview masking, identical to GetEmployee: the middleware
+	// deliberately excludes /employees/cccd/ from employee scoping (it is a
+	// value lookup, not an id lookup), so without this block a quanly harvests
+	// unmasked address, date of birth and bank account details for any employee
+	// in the global pool by enumerating CCCDs — exactly the fields the detail
+	// endpoint withholds.
+	userRole := c.GetString(constants.CtxUserRole)
+	if userRole == string(domain.RoleQuanly) {
+		accessible := false
+		if h.employeePermissionService != nil {
+			userID := c.GetUint(constants.CtxUserID)
+			accessible, _ = h.employeePermissionService.CanUserAccessEmployee(c.Request.Context(), employee.ID, userID)
+		}
+		employeeResponse.IsAccessible = &accessible
+		if !accessible {
+			employeeResponse.Address = ""
+			employeeResponse.DateOfBirth = nil
+			employeeResponse.Bank = nil
+			employeeResponse.BankAccountNumber = ""
+			employeeResponse.BankAccountName = ""
+		}
+	}
+
 	response.Success(c, employeeResponse, constants.MsgEmployeeRetrievedSuccessfullyVN)
 }
 

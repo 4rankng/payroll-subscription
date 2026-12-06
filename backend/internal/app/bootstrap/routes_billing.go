@@ -14,8 +14,13 @@ func setupBillingRoutes(v1 *gin.RouterGroup, container *Container) {
 	}
 	billing := v1.Group("/billing")
 	billing.Use(container.Middleware.Auth.Authenticate())
+	// Authorize() belongs on the group, not on selected routes: it was attached
+	// only to POST /uploads, which left every billing GET reachable by ANY
+	// authenticated user (including nhanvien) because casbin was never
+	// consulted. The policy already restricts these reads to giamdoc/ketoan/admin.
+	billing.Use(container.Middleware.Authorization.Authorize())
 	{
-		billing.POST("/uploads", container.Middleware.Authorization.Authorize(), container.Handlers.Billing.Upload)
+		billing.POST("/uploads", container.Handlers.Billing.Upload)
 		billing.GET("/uploads", container.Handlers.Billing.ListUploads)
 		billing.GET("/ky-paid-records", container.Handlers.Billing.KyPaidRecords)
 		billing.GET("/dashboard/paid-series", container.Handlers.Billing.PaidSeries)
@@ -24,8 +29,9 @@ func setupBillingRoutes(v1 *gin.RouterGroup, container *Container) {
 	}
 	reports := v1.Group("/billing/reports")
 	reports.Use(container.Middleware.Auth.Authenticate())
+	reports.Use(container.Middleware.Authorization.Authorize())
 	{
-		reports.POST("/generate", container.Middleware.Authorization.Authorize(), container.Handlers.Billing.GenerateReport)
+		reports.POST("/generate", container.Handlers.Billing.GenerateReport)
 		reports.GET("", container.Handlers.Billing.GetReport)
 	}
 

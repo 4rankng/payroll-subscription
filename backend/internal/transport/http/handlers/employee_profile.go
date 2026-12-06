@@ -343,6 +343,17 @@ func (h *EmployeeProfileHandler) GetMySummary(c *gin.Context) {
 // @Router /api/v1/employees/init-users [post]
 // @Security BearerAuth
 func (h *EmployeeProfileHandler) InitializeEmployeeUsers(c *gin.Context) {
+	// Admin-only, as the route comment and the OpenAPI @Failure 403 declare. The
+	// route sits in the `protected` group, but casbin grants quanly a wildcard on
+	// /api/v1/employees/* and the middleware excludes /employees/init-users from
+	// employee scoping — so without this gate a quanly provisions login accounts
+	// for every employee globally and reads their default password in the
+	// response. Account creation is not a partner capability.
+	if c.GetString(constants.CtxUserRole) != string(domain.RoleAdmin) {
+		response.Forbidden(c, constants.MsgForbiddenVN)
+		return
+	}
+
 	result, err := h.EmployeeUserService.InitializeEmployeeUsers(c.Request.Context())
 	if err != nil {
 		response.InternalServerError(c, constants.MsgFailedToInitEmployeeUsersVN)

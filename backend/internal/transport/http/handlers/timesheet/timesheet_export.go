@@ -62,6 +62,25 @@ func (h *Handler) ExportTimesheets(c *gin.Context) {
 		SortOrder:       "asc",
 	}
 
+	// Partner scope: every sibling read surface (list, grouped, summary) applies
+	// setPartnerTimesheetScope; this one did not, so a quanly could export up to
+	// 10,000 rows of every project's timesheets — fullname, CCCD, pay rate and
+	// amounts — in a single request. The middleware cannot help: the path holds
+	// neither /projects/ nor /employees/.
+	if userRole := c.GetString(constants.CtxUserRole); userRole == string(domain.RoleQuanly) {
+		userID, ok := c.Get(constants.CtxUserID)
+		if !ok {
+			response.Forbidden(c, constants.MsgUserIDNotFoundInContextVN)
+			return
+		}
+		uid, ok := userID.(uint)
+		if !ok {
+			response.Forbidden(c, constants.MsgInvalidUserIDVN)
+			return
+		}
+		setPartnerTimesheetScope(&filters, uid)
+	}
+
 	timesheets, err := h.timesheetService.ListTimesheets(c.Request.Context(), filters)
 	if err != nil {
 		response.InternalServerError(c, constants.MsgFailedToGetTimesheetsVN)
