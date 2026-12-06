@@ -11,13 +11,13 @@
       "name": "axe"
     },
     "testEnvironment": {
-      "userAgent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Mobile Safari/537.36",
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 14_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1",
       "windowWidth": 390,
       "windowHeight": 844,
-      "orientationAngle": 0,
+      "orientationAngle": 90,
       "orientationType": "portrait-primary"
     },
-    "timestamp": "2026-12-06T08:39:36.644Z",
+    "timestamp": "2026-12-06T09:03:13.673Z",
     "url": "http://localhost:3000/login?redirect=%2Fledger",
     "toolOptions": {
       "runOnly": {
@@ -280,15 +280,15 @@
                 "id": "color-contrast",
                 "data": {
                   "fgColor": "#ffffff",
-                  "bgColor": "#066632",
-                  "contrastRatio": 7.1,
+                  "bgColor": "#08783e",
+                  "contrastRatio": 5.57,
                   "fontSize": "9.0pt (12px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "4.5:1"
                 },
                 "relatedNodes": [],
                 "impact": "serious",
-                "message": "Element has sufficient color contrast of 7.1"
+                "message": "Element has sufficient color contrast of 5.57"
               }
             ],
             "all": [],
