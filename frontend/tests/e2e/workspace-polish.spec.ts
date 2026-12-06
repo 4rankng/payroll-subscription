@@ -9,18 +9,22 @@ const fixtureRow = {
   date: '2026-09-17', hours_worked: 8, amount: 123456789,
 };
 
-async function mockAccountant(page: Page) {
+async function mockKetoan(page: Page) {
   const now = Math.floor(Date.now() / 1000);
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const token = `${encode({ alg: 'HS256' })}.${encode({ exp: now + 3600, user_id: 41, username: 'qa.accountant', role: 'accountant', sub: '41', nbf: now - 1, iat: now, jti: 'ui-qa' })}.fixture`;
+  const token = `${encode({ alg: 'HS256' })}.${encode({ exp: now + 3600, user_id: 41, username: 'qa.ketoan', role: 'ketoan', sub: '41', nbf: now - 1, iat: now, jti: 'ui-qa' })}.fixture`;
   await page.addInitScript((value) => {
     localStorage.setItem('auth_token', value);
-    localStorage.setItem('userRole', 'accountant');
+    localStorage.setItem('userRole', 'ketoan');
     localStorage.setItem('userName', 'Kế toán kiểm thử');
     localStorage.setItem('userEmail', 'qa@example.test');
   }, token);
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === '/api/v1/notifications') {
+      await route.fulfill({ json: { status: 'success', data: { notifications: [], count: 0 } } });
+      return;
+    }
     if (path === '/api/v1/notifications/unread') {
       await route.fulfill({ json: { status: 'success', data: { notifications: [], count: 0 } } });
       return;
@@ -28,14 +32,86 @@ async function mockAccountant(page: Page) {
     // The auth layer re-syncs the cached profile from /auth/me on load
     // (PAYR-55); the fixture user carries the same accountant role.
     if (path === '/api/v1/auth/me') {
-      await route.fulfill({ json: { status: 'success', data: { id: 41, username: 'qa.accountant', fullname: 'Kế toán kiểm thử', email: 'qa@example.test', role: 'accountant' } } });
+      await route.fulfill({ json: { status: 'success', data: { id: 41, username: 'qa.ketoan', fullname: 'Kế toán kiểm thử', email: 'qa@example.test', role: 'ketoan' } } });
       return;
     }
     if (path === '/api/v1/timesheets' && route.request().method() === 'GET') {
       await route.fulfill({ json: { status: 'success', data: [fixtureRow], pagination: { page: 1, pageSize: 500, totalPages: 1, totalRecords: 1 } } });
       return;
     }
-    throw new Error(`Unexpected accountant fixture request: ${route.request().method()} ${path}`);
+    // The ketoan workspace reads the per-employee grouped list (server-side
+    // grouping, one group per employee) — serve the fixture row inside it.
+    // Project filter dropdown.
+    if (path === '/api/v1/projects' && route.request().method() === 'GET') {
+      await route.fulfill({
+        json: {
+          status: 'success',
+          data: [{ id: 7, name: fixtureRow.projectName, project_name: fixtureRow.projectName, status: 'active' }],
+          message: 'ok',
+        },
+      });
+      return;
+    }
+    // Employee filter dropdown.
+    if (path === '/api/v1/employees' && route.request().method() === 'GET') {
+      await route.fulfill({
+        json: {
+          status: 'success',
+          data: [{ id: 41, fullname: fixtureRow.employeeName, employee_name: fixtureRow.employeeName, cccd: fixtureRow.employeeCCCD, status: 'active' }],
+          message: 'ok',
+        },
+      });
+      return;
+    }
+    // Summary strip counts.
+    if (path === '/api/v1/timesheets/summary' && route.request().method() === 'GET') {
+      await route.fulfill({
+        json: {
+          status: 'success',
+          data: { totalEntries: 1, totalEmployees: 1, pendingApproval: 1, pendingEmployees: 1, pendingPaymentAmount: fixtureRow.amount, approvedEntries: 0, paidEntries: 0, paidAmount: 0, paidEmployees: 0, rejectedEntries: 0 },
+          message: 'ok',
+        },
+      });
+      return;
+    }
+    // Bank-transfer export streams a file download.
+    if (path === '/api/v1/payrolls/bank-transfer-histories/export') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers: { 'Content-Disposition': 'attachment; filename="chuyen-khoan.xlsx"' },
+        body: 'fixture-xlsx-bytes',
+      });
+      return;
+    }
+    if (path === '/api/v1/timesheets/grouped' && route.request().method() === 'GET') {
+      await route.fulfill({
+        json: {
+          status: 'success',
+          data: {
+            groups: [{
+              employee_id: 41,
+              employee_name: fixtureRow.employeeName,
+              employee_code: 'EMP041',
+              entries: [{
+                ...fixtureRow,
+                status: 'pending_approval',
+                project_id: 7,
+                paytype: 'Ca ngày',
+                employee_id: 41,
+              }],
+              total_hours: fixtureRow.hours_worked,
+              total_amount: fixtureRow.amount,
+              aggregated_status: 'pending_approval',
+            }],
+          },
+          message: 'ok',
+          pagination: { page: 1, pageSize: 50, totalPages: 1, totalRecords: 1 },
+        },
+      });
+      return;
+    }
+    throw new Error(`Unexpected ketoan fixture request: ${route.request().method()} ${path}`);
   });
 }
 
@@ -44,77 +120,42 @@ async function expectNoPageOverflow(page: Page) {
 }
 
 for (const width of [320, 390, 768, 1023, 1024, 1280]) {
-  test(`accountant controls and payment dialogs remain usable at ${width}px`, async ({ page }) => {
+  test(`ketoan workspace controls and transfer export remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await mockAccountant(page);
+    await mockKetoan(page);
     await page.route(/https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
-    await page.goto('/accountant', { waitUntil: 'domcontentloaded' });
+    await page.goto('/timesheet', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText(fixtureRow.employeeName)).toBeVisible({ timeout: 15_000 });
     await expectNoPageOverflow(page);
-    const tableRegion = page.getByRole('region', { name: 'Chấm công chờ duyệt' });
-    await expect(tableRegion).toBeVisible();
-    if (width < 640) {
-      for (const control of [page.getByLabel('Từ ngày'), page.getByLabel('Đến ngày'), page.getByRole('checkbox', { name: 'Chọn tất cả' }).locator('..')]) {
-        const box = await control.boundingBox();
-        expect(box?.height).toBeGreaterThanOrEqual(44);
-        expect(box?.width).toBeGreaterThanOrEqual(44);
-      }
-    }
-    const approve = page.getByRole('button', { name: 'Duyệt (0)' });
-    await expect(approve).toBeDisabled();
-    if (width < 640) {
-      // The surrounding label supplies the touch target while retaining the
-      // familiar compact checkbox. Its outer edge must also select the row.
-      const selectAll = page.getByRole('checkbox', { name: 'Chọn tất cả' });
-      await selectAll.locator('..').click({ position: { x: 2, y: 2 } });
-      await expect(page.getByRole('button', { name: 'Duyệt (1)' })).toBeEnabled();
-      await selectAll.uncheck();
-    }
-    await page.getByRole('checkbox', { name: `Chọn ${fixtureRow.employeeName}` }).check();
-    await expect(page.getByRole('button', { name: 'Duyệt (1)' })).toBeEnabled();
-    await page.getByLabel('Từ ngày').fill('2026-09-16');
-    await expect(page.getByRole('button', { name: 'Duyệt (0)' })).toBeDisabled();
 
-    await page.getByRole('tab', { name: 'Nhập KQ chuyển lô' }).click();
-    const uploadTrigger = page.getByRole('button', { name: 'Tải lên file kết quả' });
-    // Safari does not focus buttons on pointer click. Exercise the keyboard
-    // contract explicitly so Escape returns to the user's actual opener.
-    await uploadTrigger.focus();
+    if (width < 1024) {
+      // Mobile/tablet: flat grouped cards with pending filter chips.
+      await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /1 Chờ duyệt/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: new RegExp(fixtureRow.employeeName) })).toBeVisible();
+      await expectNoPageOverflow(page);
+      return;
+    }
+
+    // Desktop: the approval table plus the ketoan transfer workflow.
+    const table = page.getByRole('table');
+    await expect(table).toBeVisible();
+    await expect(table.getByText(fixtureRow.employeeName)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Chờ duyệt 1/ })).toBeVisible();
+
+    // Transfer-result upload panel: Kỳ select and the reconcile trigger.
+    await expect(page.getByRole('heading', { name: 'Tải lên kết quả chuyển khoản' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tải lên và đối soát' })).toBeVisible();
+
+    // Bank-transfer export streams the file directly (no dialog). Exercising
+    // the keyboard contract proves the trigger works and the workspace stays
+    // free of overflow through the download handoff.
+    const exportTrigger = page.getByRole('button', { name: 'Xuất file chuyển khoản' });
+    await exportTrigger.focus();
+    const downloadPromise = page.waitForEvent('download');
     await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Kết quả chuyển tiền' });
-    await expect(dialog).toBeVisible();
-    await dialog.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
-    const box = await dialog.boundingBox();
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-    if (width < 1024) {
-      expect(box!.x).toBeCloseTo(0, 0);
-      expect(box!.x + box!.width).toBeCloseTo(width, 0);
-    }
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBeTruthy();
     await expectNoPageOverflow(page);
-    await page.keyboard.press('Escape');
-    await expect(dialog).not.toBeVisible();
-    await expect(uploadTrigger).toBeFocused();
-
-    await page.getByRole('tab', { name: 'Xuất sao kê' }).click();
-    await page.getByRole('button', { name: 'Mở hộp thoại xuất sao kê' }).click();
-    const reportDialog = page.getByRole('dialog', { name: 'Xuất sao kê thanh toán' });
-    await expect(reportDialog).toBeVisible();
-    await reportDialog.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
-    if (width < 1024) {
-      const reportBox = await reportDialog.boundingBox();
-      expect(reportBox!.x).toBeCloseTo(0, 0);
-      expect(reportBox!.x + reportBox!.width).toBeCloseTo(width, 0);
-    }
-    const visibleTitle = reportDialog.getByRole('heading', { name: 'Xuất sao kê thanh toán' }).filter({ visible: true });
-    // The final close control is the header icon; the footer also has Đóng.
-    const closeBox = await reportDialog.getByRole('button', { name: 'Đóng', exact: true }).last().boundingBox();
-    const titleBox = await visibleTitle.boundingBox();
-    const headerBox = await visibleTitle.locator('..').boundingBox();
-    expect(closeBox!.y + closeBox!.height).toBeLessThanOrEqual(headerBox!.y + headerBox!.height);
-    expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(closeBox!.x);
-    expect(await reportDialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    await expectNoPageOverflow(page);
-    await page.keyboard.press('Escape');
   });
 }

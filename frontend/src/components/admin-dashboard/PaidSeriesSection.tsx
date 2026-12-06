@@ -67,6 +67,13 @@ export function PaidSeriesSection({ month, layout = 'split' }: PaidSeriesSection
     [paidRows, labels],
   );
 
+  // No paid series for the window → no panel at all: an empty chart section
+  // rendered as a full-width "Chưa có dữ liệu thanh toán" strip reads as a
+  // broken widget and leaves a dead band on the dashboard.
+  if (!isLoading && paidRows.length === 0) {
+    return null;
+  }
+
   return (
     <ConsolePanel className="flex flex-col gap-3">
       {isLoading ? (

@@ -23,7 +23,6 @@ import { WorkforceOverviewCard } from '@/components/partner-dashboard/WorkforceO
 import { ApprovalRequestsCard } from '@/components/partner-dashboard/ApprovalRequestsCard';
 import { ROLE_EYEBROW, rankBadgeClass } from '@/components/partner-dashboard/leaderboard';
 import { cn } from '@/lib/utils';
-import { EmptyState } from '@/components/shared/EmptyState';
 import type { TopPaidEmployeeItem } from '@/types/api/dashboard.types';
 import { monthOptions, formatVND } from './utils';
 
@@ -263,55 +262,53 @@ const PartnerDashboardPage = () => {
               <WorkforceOverviewCard month={apiMonth} />
             </div>
             <div className="flex lg:col-span-7">
-              <KyFeeSummaryTable className="h-full w-full" />
+              {/* 6 months, not the component's 12: the dashboard table sits
+                  beside the workforce card, and a year of mostly-zero rows
+                  stretches this column ~2× taller than its neighbour, dead
+                  space all down the left. The 12/24-month window with the
+                  period toggle stays on the Tổng quan fee-insights page. */}
+              <KyFeeSummaryTable months={6} className="h-full w-full" />
             </div>
           </div>
           <PaidSeriesSection month={apiMonth} layout="segmented" />
         </section>
 
-        {/* ── Leaderboard ── */}
-        <ConsolePanel
-          kicker="Chi trả"
-          title="Nhân viên thu nhập cao nhất"
-          description={periodLabel}
-          isFlush
-          bodyClassName="flex flex-1 flex-col"
-          actions={
-            !isTopLoading && topEmployees.length > 0 ? (
-              <span className="console-kicker">{topEmployees.length} nhân viên</span>
-            ) : undefined
-          }
-        >
-          <div
-            className={cn(
-              'px-3 py-2',
-              !isTopLoading && topEmployees.length === 0 && 'flex flex-1 items-center justify-center',
-            )}
+        {/* ── Leaderboard (hidden entirely while there is nothing to rank —
+               a title + empty line for data that does not exist yet only
+               burns vertical space; MissingMobileSection uses the same
+               render-nothing-when-clean pattern). ── */}
+        {(isTopLoading || topEmployees.length > 0) && (
+          <ConsolePanel
+            kicker="Chi trả"
+            title="Nhân viên thu nhập cao nhất"
+            description={periodLabel}
+            isFlush
+            bodyClassName="flex flex-1 flex-col"
+            actions={
+              !isTopLoading ? (
+                <span className="console-kicker">{topEmployees.length} nhân viên</span>
+              ) : undefined
+            }
           >
-            {isTopLoading ? (
-              <LeaderboardSkeleton />
-            ) : topEmployees.length === 0 ? (
-              <EmptyState
-                showIllustration={false}
-                title="Chưa có dữ liệu thanh toán"
-                description={`Chưa có chi trả trong ${periodLabel}.`}
-                size="sm"
-              />
-            ) : (
-              <div className="grid grid-cols-1 gap-x-4 gap-y-0.5 min-[1120px]:grid-cols-2">
-                {topEmployees.map((item, idx) => (
-                  <LeaderRow
-                    key={item.employee_id}
-                    item={item}
-                    rank={idx + 1}
-                    maxAmount={maxPaid}
-                    onOpen={handleEmployeeIdClick}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </ConsolePanel>
+            <div className={cn('px-3 py-2', isTopLoading && 'flex flex-1 items-center justify-center')}>
+              {isTopLoading ? (
+                <LeaderboardSkeleton />
+              ) : (
+                <div className="grid grid-cols-1 gap-x-4 gap-y-0.5 min-[1120px]:grid-cols-2">
+                  {topEmployees.map((item, idx) => (
+                    <LeaderRow
+                      key={item.employee_id}
+                      item={item}
+                      rank={idx + 1}
+                      maxAmount={maxPaid}
+                      onOpen={handleEmployeeIdClick}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </ConsolePanel>
+        )}
       </div>
     </div>
   );

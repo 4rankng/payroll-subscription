@@ -129,8 +129,8 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
   }, [rows]);
   const hasAnyRecord = rows.some((row) => row.employeeKy > 0);
 
-  const cellSize = isMobile ? 'px-1 py-1.5 text-xs whitespace-nowrap' : 'px-2.5 py-2 text-[12px]';
-  const headSize = isMobile ? 'px-1 py-1.5 text-[11px] whitespace-nowrap' : 'px-2.5 py-2 text-[11px] font-semibold leading-[1.35] tracking-[0.03em]';
+  const cellSize = isMobile ? 'px-1 py-1.5 text-xs whitespace-nowrap' : 'px-2.5 py-1.5 text-[12px]';
+  const headSize = isMobile ? 'px-1 py-1.5 text-[11px] whitespace-nowrap' : 'px-2.5 py-1.5 text-[11px] font-semibold leading-[1.35] tracking-[0.03em]';
 
   return (
     /* DASH-03: desktop variant fills the grid row height so both

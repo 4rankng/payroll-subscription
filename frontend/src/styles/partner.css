@@ -363,8 +363,12 @@
  * Matches admin-daisy.css:393-409 pattern.
  * ======================================================================== */
 
+/* Buttons, links and list options get the theme ring in portaled overlays.
+   Form controls (input/textarea) are excluded, matching base.css's global
+   rule and admin-daisy's dialog rule: they own their focus treatment, and a
+   blanket outline paints boxes on borderless inputs like date pickers. */
 html.partner-route-active :is([role="dialog"], [role="menu"], [role="listbox"])
-  :is(button, a, input, textarea, [role="button"], [role="option"]):focus-visible {
+  :is(button, a, [role="button"], [role="option"]):focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
