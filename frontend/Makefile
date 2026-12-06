@@ -54,18 +54,26 @@ push:
 		.
 	@echo "Successfully pushed $(FULL_IMAGE_NAME)"
 
-# Deploy to production droplet
+# Build the amd64 production image locally and load it into the daemon for
+# the root Makefile's deploy targets to ship. IMAGE overrides the tag.
+IMAGE ?= payroll-frontend:prod
+.PHONY: image
+image:
+	docker buildx inspect $(BUILDER) >/dev/null 2>&1 || docker buildx create --name $(BUILDER) --driver docker-container
+	docker buildx use $(BUILDER)
+	docker buildx build \
+		--platform linux/amd64 \
+		--build-arg VITE_API_BASE_URL=https://pay.tingtingsoft.vn \
+		--build-arg VITE_API_VERSION=/api/v1 \
+		--build-arg VITE_API_TIMEOUT=30000 \
+		--tag $(IMAGE) \
+		--load \
+		.
+
+# Deploy the frontend service on the production droplet (root Makefile owns
+# the transfer + recreate + health-wait flow).
 deploy:
-	@echo "🚀 Deploying frontend and backend on production droplet..."
-	@echo "📡 Pulling latest frontend/backend images..."
-	ssh root@$(PROD_SERVER) "cd /opt/payroll && docker compose pull frontend backend"
-	@echo "🔄 Restarting frontend and backend services..."
-	ssh root@$(PROD_SERVER) "cd /opt/payroll && docker compose up -d --force-recreate --no-deps frontend backend"
-	@echo "🧹 Cleaning up unused images..."
-	ssh root@$(PROD_SERVER) "docker image prune -f"
-	@echo "✅ Frontend/backend deployment complete!"
-	@echo "🌐 Frontend: https://pay.tingtingsoft.vn"
-	@echo "🔧 Backend API: https://pay.tingtingsoft.vn/api"
+	@$(MAKE) --no-print-directory -C .. deploy-frontend
 
 # Run unit tests
 .PHONY: test

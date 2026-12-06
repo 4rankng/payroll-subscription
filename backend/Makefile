@@ -1,4 +1,4 @@
-.PHONY: backend db dev seed push deploy backup restore adminer-on adminer-off test api-test db-bootstrap-test sync clean frontend sandbox sandbox-logs sandbox-rebuild onepay-topup
+.PHONY: backend db dev image seed push deploy backup restore adminer-on adminer-off test api-test db-bootstrap-test sync clean frontend sandbox sandbox-logs sandbox-rebuild onepay-topup
 
 # Load environment variables from .env file (optional — local dev only;
 # push/deploy must run without it: GHCR_OWNER has a ?= fallback below and the
@@ -10,8 +10,8 @@ export
 
 COMPOSE_FILE := docker-compose.dev.yml
 # Production = the pay.tingtingsoft.vn droplet (139.59.121.152) — the same
-# box deploy-staging targets. Every deploy/backup/adminer/sync target in this
-# repo SSHes there and nowhere else.
+# box the root `make deploy*` targets ship to. Every deploy/backup/adminer/sync
+# target in this repo SSHes there and nowhere else.
 PROD_SERVER := 139.59.121.152
 
 define check-docker
@@ -122,17 +122,17 @@ push:
 
 	@echo "✅ Push complete: $(IMAGE_NAME):latest ($(GIT_SHA))"
 
+# Build the amd64 production image locally and load it into the daemon for
+# the root Makefile's deploy targets to ship. IMAGE overrides the tag.
+IMAGE ?= payroll-backend:prod
+.PHONY: image
+image:
+	docker buildx inspect $(BUILDER) >/dev/null 2>&1 || docker buildx create --name $(BUILDER) --driver docker-container
+	docker buildx use $(BUILDER)
+	docker buildx build --platform linux/amd64 --tag $(IMAGE) --load .
+
 deploy:
-	@echo "🚀 Deploying frontend and backend on production droplet..."
-	@echo "📡 Pulling latest frontend/backend images..."
-	ssh root@$(PROD_SERVER) "cd /opt/payroll && docker compose pull frontend backend"
-	@echo "🔄 Restarting frontend and backend services..."
-	ssh root@$(PROD_SERVER) "cd /opt/payroll && docker compose up -d --force-recreate --no-deps frontend backend"
-	@echo "🧹 Cleaning up unused images..."
-	ssh root@$(PROD_SERVER) "docker image prune -f"
-	@echo "✅ Frontend/backend deployment complete!"
-	@echo "🌐 Frontend: https://$(PROD_SERVER)"
-	@echo "🔧 Backend API: https://$(PROD_SERVER)/api"
+	@$(MAKE) --no-print-directory -C .. deploy-backend
 
 # Backup production database
 backup:

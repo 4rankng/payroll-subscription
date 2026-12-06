@@ -1,7 +1,11 @@
-.PHONY: deploy deploy-staging dev db seed api-test backup restore sandbox mirror-bases
+.PHONY: deploy deploy-backend deploy-frontend release dev db seed api-test backup restore sandbox mirror-bases
 
-# Staging droplet (pay.tingtingsoft.vn) — see deploy-staging below.
-STAGING_SERVER := 139.59.121.152
+# Production server: pay.tingtingsoft.vn — the ONLY deploy target (no staging).
+PROD_SERVER := 139.59.121.152
+SSH_PROD := ssh root@$(PROD_SERVER)
+IMAGE_BACKEND ?= payroll-backend:prod
+IMAGE_FRONTEND ?= payroll-frontend:prod
+BUILDER ?= bb
 
 # ─────────────────────────────────────────────────────────────────────────────
 # GHCR base-image mirroring
@@ -33,36 +37,47 @@ mirror-bases:
 	done
 	@echo "✅ Done. Pin the digests above into the Dockerfiles' FROM lines."
 
-# Build & push all images, then deploy to the pay.tingtingsoft.vn droplet.
-# The box has no GHCR creds, so the release rides the deploy-staging transfer
-# (docker save | ssh docker load); the ghcr :latest push is the release record.
-deploy:
-	@echo "=== Building & pushing frontend ==="
-	cd frontend && make push
-	@echo "=== Building & pushing backend ==="
-	cd backend && make push
-	@echo "=== Deploying to production ==="
-	$(MAKE) deploy-staging
+# ─────────────────────────────────────────────────────────────────────────────
+# Production deploy
+#
+#   make deploy            build + ship BOTH services (backend first).
+#   make deploy-backend    one service only — build from the working tree
+#   make deploy-frontend   (linux/amd64), stream to the droplet as
+#                          `docker save | zstd | ssh docker load` (the box has
+#                          no GHCR creds), then `compose up -d --no-deps`:
+#                          the container is recreated ONLY when its image or
+#                          config actually changed. Backend waits for its
+#                          Docker healthcheck, frontend for a loopback HTTP
+#                          probe — no blind sleep.
+#   make release           push the ghcr :latest release record. Deliberately
+#                          NOT part of deploy: the registry push uploads the
+#                          full image again and is bookkeeping, not shipping.
+# ─────────────────────────────────────────────────────────────────────────────
+deploy: deploy-backend deploy-frontend
+	@echo "✅ Deployed $$(git rev-parse --short HEAD) to production — https://pay.tingtingsoft.vn"
 
-# Build both images from the working tree (linux/amd64), load them onto the
-# staging droplet and recreate backend+frontend. Staging tracks HEAD, not
-# ghcr :latest — that tag belongs to production. No GHCR creds on the box:
-# images travel as `docker save | ssh … docker load`.
-deploy-staging:
-	@echo "=== Building staging images (linux/amd64) ==="
-	docker buildx inspect bb >/dev/null 2>&1 || docker buildx create --name bb --driver docker-container
-	docker buildx use bb
-	cd backend && docker buildx build --platform linux/amd64 --tag payroll-backend:staging --load .
-	cd frontend && docker buildx build --platform linux/amd64 \
-		--build-arg VITE_API_BASE_URL=https://pay.tingtingsoft.vn \
-		--build-arg VITE_API_VERSION=/api/v1 \
-		--build-arg VITE_API_TIMEOUT=30000 \
-		--tag payroll-frontend:staging --load .
-	@echo "=== Transferring images to staging ($(STAGING_SERVER)) ==="
-	docker save payroll-backend:staging | gzip -1 | ssh root@$(STAGING_SERVER) 'gunzip | docker load'
-	docker save payroll-frontend:staging | gzip -1 | ssh root@$(STAGING_SERVER) 'gunzip | docker load'
-	@echo "=== Recreating staging containers ==="
-	ssh root@$(STAGING_SERVER) 'cd /opt/payroll && docker compose up -d --force-recreate --no-deps backend frontend && sleep 8 && docker ps --format "{{.Names}} {{.Status}}" | grep payroll'
+deploy-backend:
+	@$(MAKE) --no-print-directory -C backend image IMAGE=$(IMAGE_BACKEND)
+	@echo "=== Shipping backend to $(PROD_SERVER) ==="
+	docker save $(IMAGE_BACKEND) | zstd -3 -T0 | $(SSH_PROD) 'zstd -d | docker load'
+	@echo "=== Recreating backend container ==="
+	$(SSH_PROD) 'cd /opt/payroll && docker compose up -d --no-deps backend'
+	@echo "=== Waiting for backend healthcheck ==="
+	@$(SSH_PROD) 'i=0; while [ $$i -lt 30 ]; do s=$$(docker inspect -f "{{.State.Health.Status}}" payroll-backend 2>/dev/null); [ "$$s" = "healthy" ] && echo "✅ backend healthy" && exit 0; i=$$((i+1)); sleep 2; done; echo "❌ backend not healthy after 60s"; docker ps --format "{{.Names}} {{.Status}}" | grep payroll-backend; exit 1'
+
+deploy-frontend:
+	@$(MAKE) --no-print-directory -C frontend image IMAGE=$(IMAGE_FRONTEND)
+	@echo "=== Shipping frontend to $(PROD_SERVER) ==="
+	docker save $(IMAGE_FRONTEND) | zstd -3 -T0 | $(SSH_PROD) 'zstd -d | docker load'
+	@echo "=== Recreating frontend container ==="
+	$(SSH_PROD) 'cd /opt/payroll && docker compose up -d --no-deps frontend'
+	@echo "=== Waiting for frontend to serve ==="
+	@$(SSH_PROD) 'i=0; while [ $$i -lt 15 ]; do curl -sf -o /dev/null http://127.0.0.1:3000/ && echo "✅ frontend serving" && exit 0; i=$$((i+1)); sleep 2; done; echo "❌ frontend not serving after 30s"; exit 1'
+
+release:
+	@$(MAKE) --no-print-directory -C backend push
+	@$(MAKE) --no-print-directory -C frontend push
+	@echo "✅ ghcr release record updated"
 
 # Start both frontend and backend dev servers
 dev:

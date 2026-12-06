@@ -34,8 +34,7 @@ Payroll **subscription** platform for Vietnamese companies. Monorepo with a Go b
 - When routes or responsive wrappers render separate desktop and mobile components, trace and update both paths; never assume a desktop change automatically reaches mobile
 - Commit format: `<type>(<scope>): <subject>` — e.g. `feat(timesheet): add bulk export`
 - `make dev` starts backend (air hot-reload on :8080) and frontend (vite dev on :5173)
-- `make deploy` builds and deploys to production server via SSH
-- `make deploy-staging` builds HEAD images (amd64) and deploys them to staging — pay.tingtingsoft.vn / 139.59.121.152 (staging tracks the working tree; ghcr `:latest` belongs to production)
+- `make deploy` builds HEAD images (amd64) and ships them to production — pay.tingtingsoft.vn / 139.59.121.152; `make deploy-backend` / `make deploy-frontend` ship one service each; `make release` pushes the ghcr `:latest` release record (not part of deploy)
 - Frontend is data-dense: 11px/12px for data, labels and toolbars; `EmployeesPage` (partner) is the reference pattern — match its density, avoid decorative toolbar labels, and nest tables in panels with `ResponsiveTable … embedded` to avoid double borders
 
 ### Testing Requirements
