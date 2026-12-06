@@ -61,6 +61,11 @@ p, quanly, /api/v1/settings/*, GET, allow
 p, quanly, /api/v1/billing/uploads, POST, allow
 p, quanly, /api/v1/billing/uploads, GET, allow
 p, quanly, /api/v1/billing/ky-paid-records, GET, allow
+# FR-6 dashboard aggregates: quanly's Tổng quan page renders the kỳ-fee table
+# and the paid-series charts from /billing/dashboard/* GETs — read-only, same
+# family as the uploads/ky-paid-records grants above. Without this row the
+# group-level Authorize gate 403s both widgets.
+p, quanly, /api/v1/billing/dashboard/*, GET, allow
 p, quanly, /api/v1/billing/reports, GET, allow
 
 # Giamdoc — director: duyệt công and the billing-report pipeline (D19)

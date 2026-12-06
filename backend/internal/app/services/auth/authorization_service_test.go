@@ -463,6 +463,30 @@ func TestKetoanRole_BankTransferUpload(t *testing.T) {
 		"nhanvien should be DENIED GET /billing/uploads")
 }
 
+// TestQuanlyRole_DashboardBillingReads asserts quanly can read the
+// /billing/dashboard aggregates its Tổng quan page renders — the kỳ-fee
+// summary table (ky-summary) and the paid-series charts. The group-level
+// Authorize gate on /billing would otherwise 403 both widgets before their
+// handlers run. Reads stay read-only: the dashboard group has no quanly
+// write, and nhanvien keeps no billing read access.
+func TestQuanlyRole_DashboardBillingReads(t *testing.T) {
+	svc := newTestAuthorizationService(t)
+
+	assert.True(t, svc.CanAccess("quanly", "/api/v1/billing/dashboard/ky-summary", "GET"),
+		"quanly should be allowed GET /billing/dashboard/ky-summary (kỳ-fee table)")
+	assert.True(t, svc.CanAccess("quanly", "/api/v1/billing/dashboard/paid-series", "GET"),
+		"quanly should be allowed GET /billing/dashboard/paid-series (paid-series charts)")
+	assert.True(t, svc.CanAccess("quanly", "/api/v1/billing/dashboard/recon-status", "GET"),
+		"quanly should be allowed GET /billing/dashboard/recon-status")
+
+	assert.False(t, svc.CanAccess("quanly", "/api/v1/billing/dashboard/ky-summary", "POST"),
+		"quanly should be DENIED POST /billing/dashboard/ky-summary")
+	assert.False(t, svc.CanAccess("nhanvien", "/api/v1/billing/dashboard/ky-summary", "GET"),
+		"nhanvien should be DENIED GET /billing/dashboard/ky-summary")
+	assert.False(t, svc.CanAccess("nhanvien", "/api/v1/billing/dashboard/paid-series", "GET"),
+		"nhanvien should be DENIED GET /billing/dashboard/paid-series")
+}
+
 // TestStaffRoles_NotificationMarkRead asserts every role that can read its
 // notifications can also clear them. PUT /notifications/:id/read and
 // /read-all are self-service — the service layer 404s foreign notifications
