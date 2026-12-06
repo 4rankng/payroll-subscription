@@ -635,7 +635,11 @@ func runEmployeeCRUDTests(client *APIClient, data *TestData, reporter *Reporter,
 					continue
 				}
 				projID := p.ID
-				var firstClaimed int
+				// Release removes every grant the quanly holds on the project,
+				// not only the freshly claimed rows — grants from earlier runs
+				// (or a restored database) surface as already_managed at claim
+				// time and are released too. Track the full managed total.
+				var firstClaimTotal int
 
 				reporter.RunTest(flowEmployee, "Project claim: quanly claims project team instantly", func() error {
 					var first struct {
@@ -648,7 +652,7 @@ func runEmployeeCRUDTests(client *APIClient, data *TestData, reporter *Reporter,
 					if first.Claimed+first.AlreadyManaged == 0 {
 						return fmt.Errorf("claim touched no employees")
 					}
-					firstClaimed = first.Claimed
+					firstClaimTotal = first.Claimed + first.AlreadyManaged
 
 					// The claimed employees are visible in the scoped view.
 					var mine []struct {
@@ -746,8 +750,8 @@ func runEmployeeCRUDTests(client *APIClient, data *TestData, reporter *Reporter,
 							return fmt.Errorf("decode release result: %w", err)
 						}
 					}
-					if result.Released != firstClaimed {
-						return fmt.Errorf("released %d, want %d (the rows claim created)", result.Released, firstClaimed)
+					if result.Released != firstClaimTotal {
+						return fmt.Errorf("released %d, want %d (every grant row the quanly held on the project)", result.Released, firstClaimTotal)
 					}
 					return nil
 				})

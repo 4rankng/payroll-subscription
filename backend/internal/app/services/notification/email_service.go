@@ -131,7 +131,9 @@ func (s *EmailService) GetEmailHistory(ctx context.Context, limit, offset int) (
 		if sender, ok := senders[notification.SenderID]; ok && sender != nil {
 			senderName = sender.Fullname
 			senderUsername = sender.Username
-		} else if notification.SenderID == constants.SystemUserID {
+		} else {
+			// Sender user no longer resolvable (deleted account, legacy row):
+			// present the system sender identity instead of a blank name.
 			senderName = constants.DefaultEmailSenderName
 			senderUsername = constants.DefaultEmailSenderAddress
 		}

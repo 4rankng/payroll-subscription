@@ -27,9 +27,9 @@ const (
 	CtxOpsKeyScope = "ops_key_scope"
 )
 
-// System User ID - used for automated/system operations
-const SystemUserID uint = 49
-
 // AdminUserID is the primary admin user used for system-initiated operations
-// that require an admin context (e.g., reconciliation, wallet sync).
+// that require an admin context (e.g., reconciliation, wallet sync, and as the
+// sender attribution for system emails and push notifications — the
+// notifications.sender_id column carries a FK to users, so the id must exist
+// in every environment).
 const AdminUserID uint = 1

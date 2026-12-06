@@ -63,7 +63,7 @@ func (s *NotificationService) CreateNotification(ctx context.Context, userID uin
 // CreateNotificationWithContentType creates a notification with specified content type
 func (s *NotificationService) CreateNotificationWithContentType(ctx context.Context, userID uint, notificationType domain.NotificationType, title, message string, contentType domain.NotificationContentType) error {
 	notification := &domain.Notification{
-		SenderID:    constants.SystemUserID, // System-initiated push notifications
+		SenderID:    constants.AdminUserID, // System-initiated push notifications
 		RecipientID: &userID,
 		Type:        notificationType,
 		Channel:     domain.NotificationChannelPush,

@@ -56,9 +56,11 @@ func (p *EmailNotificationPublisher) PublishEmailSent(ctx context.Context, event
 	}
 
 	// Create notification record with email channel
-	// SenderID: who initiated the email send (user or system)
-	// RecipientID: nil for emails to external recipients
-	senderID := constants.SystemUserID
+	// SenderID: who initiated the email send (user or system). System sends
+	// (no request context, no explicit initiator) are attributed to the
+	// primary admin: sender_id carries a FK to users, so a magic id that no
+	// seed or backup guarantees would make every history insert fail.
+	senderID := constants.AdminUserID
 	if ctxUserID := auditctx.GetUserID(ctx); ctxUserID != nil && *ctxUserID > 0 {
 		senderID = *ctxUserID
 	} else if event.InitiatedBy != nil && *event.InitiatedBy > 0 {

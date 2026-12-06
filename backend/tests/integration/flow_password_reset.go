@@ -31,13 +31,28 @@ func runPasswordResetTests(client *APIClient, data *TestData, reporter *Reporter
 	var adminProfile struct {
 		Email string `json:"email"`
 	}
-	if _, err := admin.GetInto("/api/v1/auth/me", &adminProfile); err != nil {
-		reporter.RunTest(flowPasswordReset, "Setup: resolve admin email", func() error {
+	reporter.RunTest(flowPasswordReset, "Setup: resolve admin email", func() error {
+		if _, err := admin.GetInto("/api/v1/auth/me", &adminProfile); err != nil {
 			return fmt.Errorf("get admin profile for email: %w", err)
-		})
-		// Without the email we still run the contract tests that don't need it.
-		adminProfile.Email = ""
-	}
+		}
+		// A database restored from production (make restore) can hold an admin
+		// account without an email address. Self-heal by setting a unique one
+		// so the known-email reset tests exercise a real address instead of
+		// degrading into a permanent failure on every rerun.
+		if adminProfile.Email == "" {
+			heal := map[string]interface{}{"email": cfg.UniquePrefix() + "-admin@example.com"}
+			if _, status, err := admin.Put("/api/v1/auth/me", heal); err != nil || status != 200 {
+				return fmt.Errorf("self-heal admin email: status=%d err=%v", status, err)
+			}
+			if _, err := admin.GetInto("/api/v1/auth/me", &adminProfile); err != nil {
+				return fmt.Errorf("re-read admin profile after heal: %w", err)
+			}
+			if adminProfile.Email == "" {
+				return fmt.Errorf("admin email still empty after self-heal")
+			}
+		}
+		return nil
+	})
 
 	// Anti-enumeration: known email returns 200 on a fresh limiter bucket. On
 	// repeated integration runs the shared per-email bucket may already be

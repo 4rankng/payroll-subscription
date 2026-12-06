@@ -129,7 +129,7 @@ func runTimesheetExtendedTests(client *APIClient, data *TestData, reporter *Repo
 			// global fixture pairing can fall back to a pair holding none of
 			// those, which the create validation rejects.
 			var existing []TimesheetResponse
-			if _, err := admin.GetInto("/api/v1/timesheets?pageSize=5", &existing); err != nil || len(existing) == 0 {
+			if _, err := admin.GetInto("/api/v1/timesheets?pageSize=50", &existing); err != nil || len(existing) == 0 {
 				return fmt.Errorf("no existing timesheets to clone from: err=%v count=%d", err, len(existing))
 			}
 			var (
@@ -139,19 +139,78 @@ func runTimesheetExtendedTests(client *APIClient, data *TestData, reporter *Repo
 				dayType  string
 				hourType string
 			)
+			// A cloned row carries its hour type, but the project's payrate
+			// config is temporal and its leaf keys are the app's Vietnamese
+			// hour types ("Ca ngày", "Làm thêm", …) — a row priced by an older
+			// window may carry a type ("ot200") no current window defines, and
+			// the create would 400 with "Dự án không có cấu hình cho loại giờ".
+			// Probe candidates through /timesheets/preview first, trying both
+			// the row's own hour type and every hour type the project's current
+			// config actually defines, and seed only a combination the backend
+			// accepts.
+			currentHourTypes := func(projectID uint) [][2]string {
+				var current struct {
+					Rates map[string]map[string]map[string]float64 `json:"rates"`
+				}
+				out := [][2]string{}
+				if _, err := admin.GetInto(fmt.Sprintf("/api/v1/projects/%d/payrate", projectID), &current); err != nil {
+					return out
+				}
+				for _, days := range current.Rates {
+					for day, hours := range days {
+						for hour, rate := range hours {
+							if rate > 0 {
+								out = append(out, [2]string{day, hour})
+							}
+						}
+					}
+				}
+				return out
+			}
+			probed := 0
 			for _, row := range existing {
-				projID = row.ProjectID
-				empID = row.EmployeeID
-				candidate := findAvailableDateWithMin(admin, projID, empID, time.Now().AddDate(0, 0, -1), assignmentStartDateFor(admin, empID, projID))
-				if candidate != "" {
-					seedDate = candidate
-					dayType = row.DayType
-					hourType = row.HourType
+				candidate := findAvailableDateWithMin(admin, row.ProjectID, row.EmployeeID, time.Now().AddDate(0, 0, -1), assignmentStartDateFor(admin, row.EmployeeID, row.ProjectID))
+				if candidate == "" {
+					continue
+				}
+				combos := [][2]string{{row.DayType, row.HourType}}
+				combos = append(combos, currentHourTypes(row.ProjectID)...)
+				probed++
+				for _, combo := range combos {
+					probe := []BulkCreateTimesheetEntry{
+						{
+							ProjectID:   row.ProjectID,
+							EmployeeID:  row.EmployeeID,
+							Date:        candidate,
+							HoursWorked: 8,
+							HourType:    combo[1],
+							DayType:     &combo[0],
+						},
+					}
+					var preview struct {
+						Errors []struct {
+							EmployeeID uint   `json:"employee_id"`
+							Message    string `json:"message"`
+						} `json:"errors"`
+					}
+					if _, err := quanly.PostInto("/api/v1/timesheets/preview", probe, &preview); err != nil {
+						continue
+					}
+					if len(preview.Errors) == 0 {
+						projID = row.ProjectID
+						empID = row.EmployeeID
+						seedDate = candidate
+						dayType = combo[0]
+						hourType = combo[1]
+						break
+					}
+				}
+				if seedDate != "" {
 					break
 				}
 			}
 			if seedDate == "" {
-				return fmt.Errorf("no available seed date")
+				return fmt.Errorf("no seedable candidate: %d rows probed, every combination rejected by preview (stale payrate windows)", probed)
 			}
 			seed := []BulkCreateTimesheetEntry{{
 				ProjectID:   projID,
