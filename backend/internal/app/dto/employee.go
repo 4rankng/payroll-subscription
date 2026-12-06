@@ -40,22 +40,22 @@ type EmployeeBankInfo struct {
 }
 
 type EmployeeResponse struct {
-	ID                uint              `json:"id"`
-	Username          *string           `json:"username,omitempty"`
-	Fullname          string            `json:"fullname"`
-	Email             *string           `json:"email"`
-	CCCD              string            `json:"cccd"`
-	Address           string            `json:"address"`
-	Mobile            string            `json:"mobile"`
-	Bank              *EmployeeBankInfo `json:"bank,omitempty"`
-	BankAccountNumber string            `json:"bank_account_number"`
-	BankAccountName   string            `json:"bank_account_name"`
-	DateOfBirth       *string           `json:"date_of_birth,omitempty"`
-	CreatedBy         uint              `json:"created_by"`
-	CreatedAt         time.Time         `json:"created_at"`
-	UpdatedAt         time.Time         `json:"updated_at"`
-	CanDelete       bool                  `json:"can_delete"`
-	CurrentProjects []EmployeeProjectInfo `json:"current_projects"`
+	ID                uint                  `json:"id"`
+	Username          *string               `json:"username,omitempty"`
+	Fullname          string                `json:"fullname"`
+	Email             *string               `json:"email"`
+	CCCD              string                `json:"cccd"`
+	Address           string                `json:"address"`
+	Mobile            string                `json:"mobile"`
+	Bank              *EmployeeBankInfo     `json:"bank,omitempty"`
+	BankAccountNumber string                `json:"bank_account_number"`
+	BankAccountName   string                `json:"bank_account_name"`
+	DateOfBirth       *string               `json:"date_of_birth,omitempty"`
+	CreatedBy         uint                  `json:"created_by"`
+	CreatedAt         time.Time             `json:"created_at"`
+	UpdatedAt         time.Time             `json:"updated_at"`
+	CanDelete         bool                  `json:"can_delete"`
+	CurrentProjects   []EmployeeProjectInfo `json:"current_projects"`
 	// IsAccessible indicates whether the requesting partner already manages this
 	// employee (created/shared/project-assigned). Only set on global-pool listings
 	// (scope=global, partner role); omitted elsewhere.
@@ -227,20 +227,20 @@ type EmployeeCurrentProjectsResponse []EmployeeCurrentProjectWithTimesheets
 // EmployeeDetailedResponse represents comprehensive employee information
 type EmployeeDetailedResponse struct {
 	// Basic employee information
-	ID        uint      `json:"id"`
-	Username  *string   `json:"username,omitempty"`
-	Fullname  string    `json:"fullname"`
-	Email     *string   `json:"email"`
-	CCCD      string    `json:"cccd"`
-	Address   string    `json:"address"`
-	Mobile    string    `json:"mobile"`
+	ID                uint              `json:"id"`
+	Username          *string           `json:"username,omitempty"`
+	Fullname          string            `json:"fullname"`
+	Email             *string           `json:"email"`
+	CCCD              string            `json:"cccd"`
+	Address           string            `json:"address"`
+	Mobile            string            `json:"mobile"`
 	Bank              *EmployeeBankInfo `json:"bank,omitempty"`
 	BankAccountNumber string            `json:"bank_account_number"`
 	BankAccountName   string            `json:"bank_account_name"`
 	DateOfBirth       *string           `json:"date_of_birth,omitempty"`
-	CreatedBy uint      `json:"created_by"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	CreatedBy         uint              `json:"created_by"`
+	CreatedAt         time.Time         `json:"created_at"`
+	UpdatedAt         time.Time         `json:"updated_at"`
 
 	// Current project assignments
 	CurrentProjects []EmployeeCurrentProject `json:"current_projects"`

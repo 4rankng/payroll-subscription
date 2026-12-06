@@ -23,10 +23,10 @@ type BillingNotifier interface {
 // row (founder decision: process whatever the file contains — failed rows
 // never block other rows).
 type RowFailure struct {
-	Row    int    `json:"row"`
-	CCCD   string `json:"cccd,omitempty"`
+	Row     int    `json:"row"`
+	CCCD    string `json:"cccd,omitempty"`
 	Account string `json:"account_number,omitempty"`
-	Reason string `json:"reason"`
+	Reason  string `json:"reason"`
 }
 
 // UploadResult is the outcome of processing one transfer result upload.

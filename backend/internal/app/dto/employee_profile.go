@@ -28,19 +28,19 @@ type UpdateEmployeePasswordRequest struct {
 
 // EmployeeTimesheetEntryResponse represents a single timesheet entry for employee
 type EmployeeTimesheetEntryResponse struct {
-	ID            uint                       `json:"id"`
-	Date          time.Time                  `json:"date"`
-	Project       *EmployeeTimesheetProject  `json:"project"`
-	HoursWorked   float64                    `json:"hours_worked"`
-	Amount        int64                      `json:"amount"`
-	Status        string                     `json:"timesheet_status"`
-	RejectionReason string                   `json:"rejection_reason,omitempty"`
-	PaymentStatus string                     `json:"payment_status"`
-	PaidAmount    int64                      `json:"paid_amount"`
-	PaymentDate   *time.Time                 `json:"payment_date"`
-	ApprovedAt    *time.Time                 `json:"approved_at"`
-	ApprovedBy    *EmployeeTimesheetApprover `json:"approved_by"`
-	CreatedAt     time.Time                  `json:"created_at"`
+	ID              uint                       `json:"id"`
+	Date            time.Time                  `json:"date"`
+	Project         *EmployeeTimesheetProject  `json:"project"`
+	HoursWorked     float64                    `json:"hours_worked"`
+	Amount          int64                      `json:"amount"`
+	Status          string                     `json:"timesheet_status"`
+	RejectionReason string                     `json:"rejection_reason,omitempty"`
+	PaymentStatus   string                     `json:"payment_status"`
+	PaidAmount      int64                      `json:"paid_amount"`
+	PaymentDate     *time.Time                 `json:"payment_date"`
+	ApprovedAt      *time.Time                 `json:"approved_at"`
+	ApprovedBy      *EmployeeTimesheetApprover `json:"approved_by"`
+	CreatedAt       time.Time                  `json:"created_at"`
 }
 
 type EmployeeTimesheetProject struct {
