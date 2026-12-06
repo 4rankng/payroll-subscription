@@ -11,13 +11,13 @@
       "name": "axe"
     },
     "testEnvironment": {
-      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15",
+      "userAgent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Mobile Safari/537.36",
       "windowWidth": 1280,
       "windowHeight": 800,
-      "orientationAngle": 0,
+      "orientationAngle": 90,
       "orientationType": "landscape-primary"
     },
-    "timestamp": "2026-12-06T08:16:40.218Z",
+    "timestamp": "2026-12-06T08:40:42.830Z",
     "url": "http://localhost:3000/login?redirect=%2Fsettings",
     "toolOptions": {
       "runOnly": {
@@ -280,15 +280,15 @@
                 "id": "color-contrast",
                 "data": {
                   "fgColor": "#ffffff",
-                  "bgColor": "#08783e",
-                  "contrastRatio": 5.57,
+                  "bgColor": "#066632",
+                  "contrastRatio": 7.1,
                   "fontSize": "9.0pt (12px)",
                   "fontWeight": "normal",
                   "expectedContrastRatio": "4.5:1"
                 },
                 "relatedNodes": [],
                 "impact": "serious",
-                "message": "Element has sufficient color contrast of 5.57"
+                "message": "Element has sufficient color contrast of 7.1"
               }
             ],
             "all": [],
@@ -385,7 +385,7 @@
                 "id": "color-contrast",
                 "data": {
                   "contrastRatio": 0,
-                  "fontSize": "36.5pt (48.639999px)",
+                  "fontSize": "36.5pt (48.64px)",
                   "fontWeight": "bold",
                   "messageKey": "bgGradient",
                   "expectedContrastRatio": "3:1"
@@ -417,7 +417,7 @@
                 "id": "color-contrast",
                 "data": {
                   "contrastRatio": 0,
-                  "fontSize": "36.5pt (48.639999px)",
+                  "fontSize": "36.5pt (48.64px)",
                   "fontWeight": "bold",
                   "messageKey": "bgGradient",
                   "expectedContrastRatio": "3:1"
