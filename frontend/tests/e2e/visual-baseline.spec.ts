@@ -149,6 +149,14 @@ test.describe("visual baselines", () => {
       ["**/api/v1/dashboard/salary-distribution*", "admin--dashboard-salary-distribution.json"],
       ["**/api/v1/dashboard/project-weekly-profit*", "admin--dashboard-project-weekly-profit.json"],
       ["**/api/v1/dashboard/project-profitability*", "admin--dashboard-project-profitability.json"],
+      // The fee-insights dashboard (KyFeeExportButton/KyPeriodToggle/ReportPanel)
+      // reads billing endpoints the overview pins never covered.
+      ["**/api/v1/billing/dashboard/ky-summary*", "admin--billing-ky-summary.json"],
+      ["**/api/v1/billing/reports*", "admin--billing-report-2026-11.json"],
+      // Avatar images resolve through the live asset store and race the
+      // capture window — a stable empty payload keeps every portrait in its
+      // placeholder state so row layout cannot shift between runs.
+      ["**/api/v1/assets*", "admin--assets-empty.json"],
       ["**/api/v1/timesheets/grouped*", "admin--timesheets-grouped.json"],
       ["**/api/v1/timesheets/summary*", "admin--timesheets-summary.json"],
       ["**/api/v1/timesheets/edit-requests*", "admin--timesheets-edit-requests.json"],
@@ -177,6 +185,8 @@ test.describe("visual baselines", () => {
       // the captured error body is deterministic, so the baseline certifies
       // the route's error-state rendering.
       ["**/api/v1/payrolls/bank-transfer-histories*", "partner--bank-transfer-histories.json"],
+      // Same avatar-determinism pin as the admin scope.
+      ["**/api/v1/assets*", "admin--assets-empty.json"],
     ],
   };
 
@@ -359,9 +369,17 @@ test.describe("visual baselines", () => {
     test.describe(`viewport ${viewport.label}`, () => {
       test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
+      // Wall-clock freeze: relative labels ("x phút trước") recompute from
+      // the pinned fixtures' fixed timestamps and drift between the baseline
+      // capture and every later verify run. EmployeePage's portal suite uses
+      // the same mechanism; Playwright keeps the fake clock ticking in real
+      // time so live timers still fire.
+      const CAPTURE_CLOCK = new Date("2026-12-06T12:00:00+07:00");
+
       for (const surface of [...ADMIN_SURFACES, ...PARTNER_SURFACES]) {
         test(`${surface.title}@${viewport.label}`, async ({ page }) => {
           const role = surface.title.startsWith("admin") ? ("admin" as const) : ("partner" as const);
+          await page.clock.install({ time: CAPTURE_CLOCK });
           await login(page, LOGINS[role]);
           await pinChromeData(page);
           await pinVolatileData(page, role);

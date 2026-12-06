@@ -11,13 +11,13 @@
       "name": "axe"
     },
     "testEnvironment": {
-      "userAgent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Mobile Safari/537.36",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:151.0) Gecko/20100101 Firefox/151.0",
       "windowWidth": 1280,
       "windowHeight": 800,
-      "orientationAngle": 90,
+      "orientationAngle": 0,
       "orientationType": "landscape-primary"
     },
-    "timestamp": "2026-12-06T06:09:12.468Z",
+    "timestamp": "2026-12-06T07:45:00.943Z",
     "url": "http://localhost:3000/login?redirect=%2Fdashboard",
     "toolOptions": {
       "runOnly": {
@@ -385,7 +385,7 @@
                 "id": "color-contrast",
                 "data": {
                   "contrastRatio": 0,
-                  "fontSize": "36.5pt (48.64px)",
+                  "fontSize": "36.5pt (48.6333px)",
                   "fontWeight": "bold",
                   "messageKey": "bgGradient",
                   "expectedContrastRatio": "3:1"
@@ -417,7 +417,7 @@
                 "id": "color-contrast",
                 "data": {
                   "contrastRatio": 0,
-                  "fontSize": "36.5pt (48.64px)",
+                  "fontSize": "36.5pt (48.6333px)",
                   "fontWeight": "bold",
                   "messageKey": "bgGradient",
                   "expectedContrastRatio": "3:1"

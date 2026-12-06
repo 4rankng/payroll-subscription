@@ -110,8 +110,14 @@ export default defineConfig({
   /* Output directory for test results */
   outputDir: 'test-results/',
 
-  /* Test match patterns */
+  /* Test match patterns. visual-baseline is excluded: it captures live
+   * logged-in admin/partner sessions against a seeded QA database and keeps
+   * chromium-only committed snapshots — it runs through its own config:
+   *   pnpm exec playwright test visual-baseline --config playwright.visual.config.ts
+   * Under CI=true a missing snapshot is a failure, so letting the default
+   * suite loose on it across all five browsers mass-fails 4/5 of the runs. */
   testMatch: '**/*.spec.ts',
+  testIgnore: '**/visual-baseline.spec.ts',
 
   /* Global setup and teardown */
   globalSetup: './tests/fixtures/global-setup.ts',
