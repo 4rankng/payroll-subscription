@@ -78,8 +78,6 @@ export function PaidSeriesSection({ month, layout = 'split' }: PaidSeriesSection
     <ConsolePanel className="flex flex-col gap-3">
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Đang tải...</p>
-      ) : paidRows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Chưa có dữ liệu thanh toán</p>
       ) : (
         <>
           <PaidSeriesLegend series={series} />
