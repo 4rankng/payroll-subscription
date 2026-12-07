@@ -3,7 +3,7 @@ import { DataTable } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { RotateCw, Upload } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { formatDateVn, formatDateTimeVn, formatFullCurrency } from '@/utils/formatters';
 import type { ColumnDef, SortingState, OnChangeFn } from '@tanstack/react-table';
 import type { PaymentHistory } from '@/types/api/payroll.types';
@@ -15,8 +15,6 @@ interface PaymentHistoryTableProps {
   slowLoading?: boolean;
   error?: Error | null;
   onRetry?: () => void;
-  onPickDateRange?: () => void;
-  onUploadStatement?: () => void;
   pagination?: {
     page: number;
     pageSize: number;
@@ -65,8 +63,6 @@ export function PaymentHistoryTable({
   slowLoading,
   error,
   onRetry,
-  onPickDateRange,
-  onUploadStatement,
   pagination,
   sorting,
   onSortingChange,
@@ -256,31 +252,14 @@ export function PaymentHistoryTable({
     );
   }
 
-  // Empty state with quick actions.
+  // Empty state.
   if (data.length === 0) {
     return (
       <EmptyState
         title="Không tìm thấy lịch sử thanh toán"
         description="Chưa có bút toán nào được đối chiếu trong tháng này."
         size="sm"
-        action={
-          onPickDateRange
-            ? { label: 'Chọn tháng khác', onClick: onPickDateRange }
-            : undefined
-        }
-      >
-        {onUploadStatement && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-2"
-            onClick={onUploadStatement}
-          >
-            <Upload className="mr-1.5 size-3.5" />
-            Tải lên kết quả chuyển khoản
-          </Button>
-        )}
-      </EmptyState>
+      />
     );
   }
 

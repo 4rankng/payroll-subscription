@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { SearchBar } from '@/components/shared/SearchBar';
 import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getCurrentMonthValue } from '@/utils/bankTransferHistoryHelpers';
 import type { PaymentHistoryFilters as FiltersType } from '@/types/api/payroll.types';
 
-/** PRD §5.7 cycle windows — labels mirror the Kỳ payment windows, trimmed so
- * the selected option stays fully visible in the narrowest select (320px). */
+/** PRD §5.7 cycle windows — labels mirror the Kỳ payment windows. */
 const KY_OPTIONS = [
   { value: 0, label: 'Tất cả kỳ' },
   { value: 1, label: 'Kỳ 1 · 1–7' },
@@ -13,9 +13,6 @@ const KY_OPTIONS = [
   { value: 3, label: 'Kỳ 3 · 15–21' },
   { value: 4, label: 'Kỳ 4 · 22–cuối tháng' },
 ] as const;
-
-const SELECT_CLASS =
-  'h-11 sm:h-8 rounded-lg border border-input bg-card px-2.5 text-[12px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 interface PaymentHistoryFiltersProps {
   filters: FiltersType;
@@ -56,21 +53,30 @@ export const PaymentHistoryFilters = memo(function PaymentHistoryFilters({
 
       <label className="flex min-h-[36px] w-[calc(50%-3px)] shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted-foreground max-[359px]:w-full sm:w-auto">
         Kỳ
-        <select
-          value={filters.ky ?? 0}
-          onChange={(event) => {
-            const ky = Number(event.target.value);
+        {/* Radix Select: the popover renders in-app (white surface, ring,
+            shadow, hover states) instead of the OS-drawn native <select>
+            menu, which CSS cannot style. */}
+        <Select
+          value={String(filters.ky ?? 0)}
+          onValueChange={(value) => {
+            const ky = Number(value);
             set({ ky: ky > 0 ? ky : undefined });
           }}
-          className={`${SELECT_CLASS} min-w-0 flex-1 sm:flex-none`}
-          aria-label="Lọc theo kỳ thanh toán"
         >
-          {KY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label="Lọc theo kỳ thanh toán"
+            className="min-w-0 flex-1 sm:w-40"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {KY_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={String(option.value)}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
 
       <div className="flex w-full items-center gap-2 sm:contents">

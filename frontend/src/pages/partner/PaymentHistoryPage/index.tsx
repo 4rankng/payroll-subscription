@@ -40,7 +40,7 @@ export default function PaymentHistoryPage() {
   const {
     filters, data, isLoading, isError, refetch, exportMutation, slowLoading,
     queryError, hasFilters, handleFiltersChange, handleClearFilters, handleExport,
-    handlePageChange, handlePageSizeChange, handlePickMonth, handleUploadStatement,
+    handlePageChange, handlePageSizeChange,
   } = usePaymentHistoryPage();
   const [sorting, setSorting] = useState<SortingState>([{ id: 'processed_at', desc: true }]);
 
@@ -72,8 +72,6 @@ export default function PaymentHistoryPage() {
         slowLoading={slowLoading}
         error={queryError}
         onRetry={() => void refetch()}
-        onPickDateRange={handlePickMonth}
-        onUploadStatement={handleUploadStatement}
         pagination={{
           page: data?.page ?? 1,
           pageSize: data?.page_size ?? 50,
