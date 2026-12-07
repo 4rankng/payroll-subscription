@@ -50,7 +50,11 @@ export class DashboardPage {
   // Assertions
   async expectToBeOnDashboard() {
     // Role landing pages: admin → /admin, partner → /partner/dashboard.
-    await expect(this.page).toHaveURL(/\/admin(\/|$)|\/dashboard(\/|$)/);
+    // After a reload the auth layer re-syncs the session from /auth/me and
+    // the protected-route guard can flash /login for one tick before the
+    // session heals — wait for the dashboard to be the final settled
+    // location instead of racing the first URL observed.
+    await expect(this.page).toHaveURL(/\/admin(\/|$)|\/dashboard(\/|$)/, { timeout: 15_000 });
     await expect(this.page.locator(this.sidebar).first()).toBeVisible();
     await expect(this.page.locator(this.userMenu).first()).toBeVisible();
   }

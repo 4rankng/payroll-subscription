@@ -81,9 +81,22 @@ test.describe('WCAG 2.2 AA contrast smoke', () => {
 
         // Run axe with the AA color-contrast rule (4.5:1 normal text).
         // color-contrast-enhanced (AAA, 7:1) is out of scope for AA conformance.
-        const results = await new AxeBuilder({ page })
-          .withRules(['color-contrast'])
-          .analyze();
+        // A late SPA redirect mid-scan destroys the execution context
+        // ("Execution context was destroyed") — that is a scan race, not a
+        // contrast violation: let the route settle and retry once.
+        let results;
+        for (let attempt = 1; ; attempt++) {
+          try {
+            results = await new AxeBuilder({ page })
+              .withRules(['color-contrast'])
+              .analyze();
+            break;
+          } catch (error) {
+            if (attempt >= 2) throw error;
+            await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
+            await page.waitForTimeout(2_000);
+          }
+        }
 
         // Persist evidence.
         mkdirSync(REPORT_DIR, { recursive: true });
