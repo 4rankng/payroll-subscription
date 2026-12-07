@@ -70,6 +70,11 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
   );
 
   if (grouped.length === 0) {
+    // Admin pages already render the role's empty state above the grid
+    // (no-data / no-filter-results with the entry CTA); rendering this
+    // generic fallback too shows the same "empty" message twice. Non-admin
+    // roles have no page-level empty state, so they keep this one.
+    if (userRole === "admin") return null;
     return (
       <div className="rounded-2xl border border-border/60 bg-utility-gray-100 p-20 text-center">
         <EmptyState icon={Clock} title="Không có dữ liệu bảng công" />
