@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -89,11 +89,11 @@ describe("TimesheetPage header employee count", () => {
   });
 });
 
-// PAYSUB-145: "Nhập KQ chuyển lô" must never appear for Giám đốc — casbin
+// PAYSUB-145: the "Nhập KQ" button must never appear for Giám đốc — casbin
 // denies POST /billing/uploads for giamdoc and the entry point used to submit
 // into a silent 403. Kế toán/quản lý keep the action.
-describe("TimesheetPage Nhập KQ chuyển lô gate", () => {
-  const renderPageAndOpenActions = () => {
+describe("TimesheetPage Nhập KQ gate", () => {
+  const renderPage = () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
@@ -101,20 +101,19 @@ describe("TimesheetPage Nhập KQ chuyển lô gate", () => {
         </MemoryRouter>
       </QueryClientProvider>
     );
-    fireEvent.keyDown(screen.getByRole("button", { name: "Tác vụ khác" }), { key: "Enter" });
   };
 
   it("hides the upload action from Giám đốc", () => {
     mocks.auth.role = "giamdoc";
-    renderPageAndOpenActions();
+    renderPage();
 
-    expect(screen.queryByText("Nhập KQ chuyển lô")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Nhập KQ" })).not.toBeInTheDocument();
   });
 
   it("keeps the upload action for Kế toán", () => {
     mocks.auth.role = "ketoan";
-    renderPageAndOpenActions();
+    renderPage();
 
-    expect(screen.getByText("Nhập KQ chuyển lô")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nhập KQ" })).toBeInTheDocument();
   });
 });

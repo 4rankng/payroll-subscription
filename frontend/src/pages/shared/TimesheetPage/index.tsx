@@ -318,70 +318,88 @@ export default function TimesheetPage() {
                 </Button>
               </>
             )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Tác vụ khác"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
-                >
-                  <DotsVertical className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="z-40 w-52 rounded-lg border-border bg-card shadow-lg">
-                {(isQuanly || isAdmin) && (
+            {/* PAYSUB-145 ruling 01/12: upload = quanly/ketoan (casbin
+                POST /billing/uploads); giamdoc is GET-only, admin uses its
+                own console dialogs here. */}
+            {canUploadTransferResult(user?.role) && !isAdmin && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setNhapKQOpen(true)}
+                className="h-8 gap-1.5 rounded-md px-3 text-xs font-medium"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                Nhập KQ
+              </Button>
+            )}
+            {!isAdmin && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setChuyenLoOpen(true)}
+                className="h-8 gap-1.5 rounded-md px-3 text-xs font-medium"
+              >
+                <BankNote01 className="h-3.5 w-3.5" aria-hidden="true" />
+                Chuyển lô
+              </Button>
+            )}
+            {!isAdmin && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void timesheetManagement.handleExportExcel()}
+                disabled={timesheetManagement.isLoading}
+                className="h-8 gap-1.5 rounded-md px-3 text-xs font-medium"
+              >
+                <Download01 className="h-3.5 w-3.5" aria-hidden="true" />
+                Xuất báo cáo
+              </Button>
+            )}
+            {/* Overflow menu keeps only quanly/admin extras (Lịch sử BCC and
+                the admin console actions); ketoan/giamdoc see plain buttons. */}
+            {(isQuanly || isAdmin) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Tác vụ khác"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+                  >
+                    <DotsVertical className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="z-40 w-52 rounded-lg border-border bg-card shadow-lg">
                   <DropdownMenuItem onClick={() => setBccHistoryOpen(true)}>
                     <Clock className="h-4 w-4 mr-2" aria-hidden="true" />
                     Lịch sử BCC
                   </DropdownMenuItem>
-                )}
-                {/* PAYSUB-145 ruling 01/12: upload = quanly/ketoan (casbin
-                    POST /billing/uploads); giamdoc is GET-only, admin uses its
-                    own console dialogs here. */}
-                {canUploadTransferResult(user?.role) && !isAdmin && (
-                  <DropdownMenuItem onClick={() => setNhapKQOpen(true)}>
-                    <FileSpreadsheet className="h-4 w-4 mr-2" aria-hidden="true" />
-                    Nhập KQ chuyển lô
-                  </DropdownMenuItem>
-                )}
-                {!isAdmin && (
-                  <DropdownMenuItem onClick={() => setChuyenLoOpen(true)}>
-                    <BankNote01 className="h-4 w-4 mr-2" aria-hidden="true" />
-                    Chuyển lô
-                  </DropdownMenuItem>
-                )}
-                {!isAdmin && (
-                  <DropdownMenuItem
-                    onClick={() => void timesheetManagement.handleExportExcel()}
-                    disabled={timesheetManagement.isLoading}
-                  >
-                    <Download01 className="h-4 w-4 mr-2" aria-hidden="true" />
-                    Xuất Excel
-                  </DropdownMenuItem>
-                )}
-                {isAdmin && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleGlobalApprove}>
-                      <Check className="h-4 w-4 mr-2" aria-hidden="true" />
-                      Duyệt hết
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleResetAll}>
-                      <X className="h-4 w-4 mr-2" aria-hidden="true" />
-                      Bỏ duyệt hết
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={() => setRejectUnpaidDialogOpen(true)}
-                      className="text-destructive focus:text-destructive"
-                    >
-                      <X className="h-4 w-4 mr-2" aria-hidden="true" />
-                      Loại công
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  {isAdmin && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={handleGlobalApprove}>
+                        <Check className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Duyệt hết
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleResetAll}>
+                        <X className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Bỏ duyệt hết
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() => setRejectUnpaidDialogOpen(true)}
+                        className="text-destructive focus:text-destructive"
+                      >
+                        <X className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Loại công
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
 
