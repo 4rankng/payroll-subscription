@@ -287,9 +287,11 @@
      text is under 16px. The app's type tokens map --text-sm/--text-base to
      12px and callers pass text-xs overrides, so per-component classes lose
      the merge — this element rule is the single choke point that keeps every
-     input/textarea/select at 16px below the 768px breakpoint. Desktop font
-     sizing is untouched. */
-  @media (max-width: 767.98px) {
+     input/textarea/select at 16px on touch pointers below the 768px
+     breakpoint (pointer: coarse). Desktop windows of any width keep the
+     console type scale — the forced 16px against a 32px control shifted
+     placeholder glyphs off center (vertical-align drift, 05/12). */
+  @media (max-width: 767.98px) and (pointer: coarse) {
     input,
     textarea,
     select {

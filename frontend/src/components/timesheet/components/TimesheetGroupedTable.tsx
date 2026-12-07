@@ -5,7 +5,6 @@ import {
   Star,
   ChevronRight,
   ChevronDown,
-  Clock,
   Building2,
   Moon,
   SunMedium,
@@ -35,7 +34,6 @@ import {
 } from "@/components/ui/table";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/lib/utils";
-import { EmptyState } from "@/components/shared/EmptyState";
 import { formatFullCurrency } from "@/utils/formatters";
 import { getPayrateUnit } from "./timesheet-pay-unit";
 
@@ -70,16 +68,9 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
   );
 
   if (grouped.length === 0) {
-    // Admin pages already render the role's empty state above the grid
-    // (no-data / no-filter-results with the entry CTA); rendering this
-    // generic fallback too shows the same "empty" message twice. Non-admin
-    // roles have no page-level empty state, so they keep this one.
-    if (userRole === "admin") return null;
-    return (
-      <div className="rounded-2xl border border-border/60 bg-utility-gray-100 p-20 text-center">
-        <EmptyState icon={Clock} title="Không có dữ liệu bảng công" />
-      </div>
-    );
+    // Empty states render once at page level for every role
+    // (TimesheetPage → TimesheetEmptyState); the grid draws rows only.
+    return null;
   }
 
   return (

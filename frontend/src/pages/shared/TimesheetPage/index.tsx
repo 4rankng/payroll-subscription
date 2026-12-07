@@ -466,12 +466,17 @@ export default function TimesheetPage() {
             )}
           </div>
 
-          {/* Admin-only empty states (previously in TimesheetDisplaySection) */}
-          {isAdmin && timesheetManagement.timesheets.length === 0 && hasActiveFilter && (
+          {/* One empty state per condition at page level, every role — the
+              grid renders none of its own. giamdoc is read-only (PRD §4) so
+              its no-data state carries no entry CTA. */}
+          {timesheetManagement.timesheets.length === 0 && hasActiveFilter && (
             <TimesheetEmptyState variant="no-filter-results" onClearFilters={handleClearFilters} />
           )}
-          {isAdmin && timesheetManagement.timesheets.length === 0 && !hasActiveFilter && (globalSummary?.totalEntries ?? 0) === 0 && (
-            <TimesheetEmptyState variant="no-data" onAddTimesheet={handleAddTimesheet} />
+          {timesheetManagement.timesheets.length === 0 && !hasActiveFilter && (
+            <TimesheetEmptyState
+              variant="no-data"
+              onAddTimesheet={userRole !== "giamdoc" ? handleAddTimesheet : undefined}
+            />
           )}
 
           {/* Grid — sticky header + frozen name column live in TimesheetGroupedTable.

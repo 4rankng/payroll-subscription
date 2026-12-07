@@ -20,7 +20,9 @@ export const TimesheetEmptyState = memo(function TimesheetEmptyState({
     return (
       <EmptyState
         title="Chưa có dữ liệu chấm công cho kỳ này"
-        description="Bắt đầu bằng cách nhập công cho nhân viên trong kỳ."
+        description={onAddTimesheet
+          ? "Bắt đầu bằng cách nhập công cho nhân viên trong kỳ."
+          : "Chưa có bảng công nào trong kỳ này."}
         className="rounded-xl border border-dashed border-border bg-muted/20 px-4"
       >
         {onAddTimesheet && (
