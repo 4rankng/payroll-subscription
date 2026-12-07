@@ -2,18 +2,10 @@ import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useBillingKySummary } from '@/hooks/api/useBillingDashboard';
-import { useBillingReport, useGenerateBillingReport } from '@/hooks/api/useBilling';
-import { authManager, type AppRole } from '@/lib/auth';
-import type {
-  BillingReport,
-  BillingReportLine,
-  DashboardKySummary,
-} from '@/services/api/billing.service';
+import type { DashboardKySummary } from '@/services/api/billing.service';
 import FeeInsightsPage from '.';
-
-type ReportData = BillingReport & { lines?: BillingReportLine[] };
 
 // Regression (staging report): a failing billing endpoint whose body carries
 // no message (proxy 502/504 HTML, empty panic JSON) rendered the alert as
@@ -22,15 +14,6 @@ type ReportData = BillingReport & { lines?: BillingReportLine[] };
 
 vi.mock('@/hooks/api/useBillingDashboard', () => ({
   useBillingKySummary: vi.fn(),
-}));
-
-vi.mock('@/hooks/api/useBilling', () => ({
-  useBillingReport: vi.fn(),
-  useGenerateBillingReport: vi.fn(),
-}));
-
-vi.mock('@/lib/auth', () => ({
-  authManager: { getUserRole: vi.fn() },
 }));
 
 const { xlsxMocks } = vi.hoisted(() => ({
@@ -122,9 +105,9 @@ describe('FeeInsightsPage error alert', () => {
   });
 });
 
-// PAYSUB-147: the fee trend chart and the monthly fee report panel are part
-// of the Tổng quan dashboard again — their removal in the slim-down was ruled
-// a regression. The per-Kỳ recon cards stay removed (PAYSUB-139).
+// The fee trend chart and the monthly fee report panel are removed from the
+// dashboard (product decision, 2026-12): the Kỳ table, period selector and
+// exports are the page's remaining blocks.
 const okMonths = Array.from({ length: 13 }, (_, i) => {
   const d = new Date(Date.UTC(2025, i)); // 2025-01 .. 2026-01
   const workMonth = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -134,24 +117,16 @@ const okMonths = Array.from({ length: 13 }, (_, i) => {
   };
 });
 
-const mockLoadedSummary = (options?: { role?: AppRole; report?: ReportData | null }) => {
+const mockLoadedSummary = () => {
   vi.mocked(useBillingKySummary).mockReturnValue({
     data: { months: okMonths, fee_per_employee_per_ky_vnd: 10000 },
     isLoading: false,
     isError: false,
   } as unknown as UseQueryResult<DashboardKySummary>);
-  vi.mocked(useBillingReport).mockReturnValue({
-    data: options?.report ?? null,
-  } as unknown as UseQueryResult<ReportData>);
-  vi.mocked(useGenerateBillingReport).mockReturnValue({
-    mutate: vi.fn(),
-    isPending: false,
-  } as unknown as UseMutationResult<{ report: BillingReport; lines: BillingReportLine[] }, Error, void>);
-  vi.mocked(authManager.getUserRole).mockReturnValue(options?.role ?? 'giamdoc');
 };
 
 describe('FeeInsightsPage dashboard blocks', () => {
-  it('renders the Kỳ table with the period selector and the fee report blocks', () => {
+  it('renders the Kỳ table with the period selector', () => {
     mockLoadedSummary();
     render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
 
@@ -162,10 +137,10 @@ describe('FeeInsightsPage dashboard blocks', () => {
     // Period selector reachable as a radiogroup with the default selected.
     expect(screen.getByRole('radiogroup', { name: 'Chọn kỳ xem' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '12 tháng gần nhất' })).toHaveAttribute('data-state', 'on');
-    // Fee trend chart and fee report panel restored (PAYSUB-147).
-    expect(screen.getByText(/Xu hướng phí theo tháng/)).toBeInTheDocument();
-    expect(screen.getByText(/Báo cáo phí tháng/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tạo / cập nhật báo cáo' })).toBeInTheDocument();
+    // Fee trend chart and fee report panel stay removed (product decision).
+    expect(screen.queryByText(/Xu hướng phí theo tháng/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Báo cáo phí tháng/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tạo / cập nhật báo cáo' })).not.toBeInTheDocument();
     // Recon cards stay removed (PAYSUB-139).
     expect(screen.queryByText(/Chờ file/)).not.toBeInTheDocument();
   });
@@ -183,30 +158,6 @@ describe('FeeInsightsPage dashboard blocks', () => {
     // Tổng cộng aggregates only the visible months (20 NV×kỳ in 2026-01):
     // the amount shows in the T01/2026 row and again in the footer.
     expect(screen.getAllByText('200.000')).toHaveLength(2);
-  });
-
-  it('offers the Excel download when a report file exists', () => {
-    mockLoadedSummary({
-      report: {
-        id: 1,
-        work_month: '2026-11',
-        fee_per_employee_per_ky_vnd: 10000,
-        total_distinct: 20,
-        total_vnd: 200000,
-        excel_path: 'bao-cao-phi-2026-11.xlsx',
-        asset_id: 7,
-        generated_at: '2026-12-01T09:00:00+07:00',
-      },
-    });
-    render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
-
-    const links = screen.getAllByRole('link', { name: 'Tải Excel' });
-    // PAYSUB-156: only the header button remains — the duplicate beside
-    // "Tạo lúc …" was removed.
-    expect(links).toHaveLength(1);
-    for (const link of links) {
-      expect(link.getAttribute('href')).toContain('/api/v1/assets/7/download');
-    }
   });
 
   it('exports the visible fee table to Excel (PAYSUB-156)', async () => {
@@ -251,13 +202,5 @@ describe('FeeInsightsPage dashboard blocks', () => {
     render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
 
     expect(screen.queryByRole('button', { name: 'Xuất Excel' })).not.toBeInTheDocument();
-  });
-
-  it('hides the generate button from ketoan (PRD §3.5)', () => {
-    mockLoadedSummary({ role: 'ketoan' });
-    render(<MemoryRouter><FeeInsightsPage /></MemoryRouter>);
-
-    expect(screen.getByText(/Báo cáo phí tháng/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Tạo / cập nhật báo cáo' })).not.toBeInTheDocument();
   });
 });
