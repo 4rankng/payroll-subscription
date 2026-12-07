@@ -64,9 +64,11 @@ describe('Input contract', () => {
     );
   });
 
-  it('keeps the data-dense control heights (compact desktop)', () => {
+  it('renders at one height on every device size', () => {
     render(<Input aria-label="Ô nhập" />);
 
-    expect(screen.getByLabelText('Ô nhập')).toHaveClass('sm:h-8');
+    // Owner directive: same h-8 for all device sizes, no breakpoint variant.
+    expect(screen.getByLabelText('Ô nhập')).toHaveClass('h-8');
+    expect(screen.getByLabelText('Ô nhập').className.split(/\s+/).filter((c) => /(^|:)h-/.test(c))).toEqual(['h-8']);
   });
 });

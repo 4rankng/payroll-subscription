@@ -25,7 +25,9 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-11 w-full items-center justify-between rounded-lg border border-input bg-card px-3 py-2 typography-body-small sm:typography-body-medium shadow-xs placeholder:text-muted-foreground outline-brand transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:px-2.5 sm:py-1 [&>span]:line-clamp-1",
+      // One height at every device size, matching Button/Input density; the
+      // tap-target-44 base keeps a 44px hit area on touch widths.
+      "flex h-8 w-full items-center justify-between rounded-lg tap-target-44 border border-input bg-card px-3 py-1 typography-body-small sm:typography-body-medium shadow-xs placeholder:text-muted-foreground outline-brand transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:px-2.5 [&>span]:line-clamp-1",
       className
     )}
     {...props}

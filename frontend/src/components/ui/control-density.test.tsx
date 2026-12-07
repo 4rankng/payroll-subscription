@@ -58,10 +58,11 @@ describe('shared control density', () => {
       </>,
     );
 
-    expect(screen.getByLabelText('Ô nhập chung')).toHaveClass('sm:h-8');
-    expect(screen.getByRole('combobox', { name: 'Bộ chọn chung' })).toHaveClass('sm:h-8');
+    // One height at every device size (owner directive): h-8, no breakpoint.
+    expect(screen.getByLabelText('Ô nhập chung')).toHaveClass('h-8');
+    expect(screen.getByRole('combobox', { name: 'Bộ chọn chung' })).toHaveClass('h-8');
     expect(screen.getByRole('textbox', { name: 'Tìm kiếm chung' }).parentElement).toHaveClass(
-      'sm:h-8',
+      'h-8',
     );
     // FilterPill renders a non-modal menu trigger (Radix DropdownMenu) rather
     // than a combobox, so outside clicks are never swallowed while it is open.
@@ -113,7 +114,7 @@ describe('shared control density', () => {
 
     expect(screen.getByRole('button', { name: 'Trang trước' })).toHaveClass('sm:h-8');
     expect(screen.getByRole('combobox', { name: 'Số dòng mỗi trang' })).toHaveClass('sm:h-8');
-    expect(screen.getByRole('button', { name: 'Bộ chuyển chung' })).toHaveClass('sm:h-8');
+    expect(screen.getByRole('button', { name: 'Bộ chuyển chung' })).toHaveClass('h-8');
     expect(screen.getByRole('tab', { name: 'Thẻ chung' })).toHaveClass('sm:min-h-8');
     expect(screen.getByRole('combobox', { name: 'Ô lệnh chung' })).toHaveClass('sm:h-8');
     expect(screen.getByRole('combobox', { name: 'Bộ chọn tìm chung' })).toHaveClass('sm:h-8');

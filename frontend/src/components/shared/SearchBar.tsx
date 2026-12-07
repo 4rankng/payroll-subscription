@@ -65,8 +65,9 @@ export const SearchBar = React.memo(function SearchBar({
       className={cn(
         // Exact heights, never min-height: an inner input at the same height
         // as a min-height box plus the 1px borders inflates the control 2px
-        // past its siblings (PAYSUB-100).
-        'inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm sm:h-8 sm:px-2.5',
+        // past its siblings (PAYSUB-100). One height at every device size —
+        // h-8 fixed like Button; tap-target-44 restores the touch hit area.
+        'inline-flex h-8 items-center gap-2 rounded-lg tap-target-44 px-3 text-sm sm:px-2.5',
         'border border-border/60 bg-card text-muted-foreground',
         'hover:border-border hover:text-foreground transition-colors duration-100',
         'focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20',
@@ -88,7 +89,7 @@ export const SearchBar = React.memo(function SearchBar({
         <button
           type="button"
           onClick={handleClear}
-          className="-mr-2 flex w-11 shrink-0 self-stretch items-center justify-center rounded-lg opacity-50 transition-all hover:bg-muted hover:opacity-100 sm:-mr-1.5 sm:w-8"
+          className="-mr-1.5 flex w-8 shrink-0 self-stretch items-center justify-center rounded-lg tap-target-44 opacity-50 transition-all hover:bg-muted hover:opacity-100"
           aria-label="Xóa tìm kiếm"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />

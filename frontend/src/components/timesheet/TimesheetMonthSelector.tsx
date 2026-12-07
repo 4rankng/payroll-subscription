@@ -63,7 +63,10 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
       className={cn(
         isPill
           ? 'inline-flex'
-          : 'grid w-full grid-cols-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm sm:w-auto',
+          // No overflow-hidden: it would clip the children's tap-target-44 hit
+          // areas (see tap-target-44 in utilities.css). Each edge control
+          // carries its own rounding instead.
+          : 'grid w-full grid-cols-[auto_minmax(0,1fr)_auto] rounded-xl border border-border/80 bg-card shadow-sm sm:w-auto',
         className,
       )}
     >
@@ -72,7 +75,7 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
           type="button"
           onClick={handlePreviousMonth}
           aria-label="Tháng trước"
-          className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-l-xl tap-target-44 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>
@@ -85,7 +88,7 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
             className={
               isPill
                 ? 'flex h-8 shrink-0 items-center gap-1 rounded-full border border-border/80 bg-card px-2.5 text-foreground transition-colors hover:bg-muted'
-                : '-ml-px flex h-11 min-w-0 items-center justify-center bg-muted/35 px-2.5 transition-colors hover:bg-muted sm:h-8'
+                : '-ml-px flex h-8 min-w-0 items-center justify-center bg-muted/35 px-2.5 tap-target-44 transition-colors hover:bg-muted'
             }
             aria-label="Chọn tháng"
           >
@@ -109,7 +112,7 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
                 type="button"
                 onClick={() => { handleShowAll(); setIsCalendarOpen(false); }}
                 className={cn(
-                  'flex min-h-11 w-full items-center justify-center rounded-md px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0',
+                  'flex w-full items-center justify-center rounded-md px-3 py-2 tap-target-44 text-xs font-semibold transition-colors',
                   value === 'all'
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -127,7 +130,7 @@ export const TimesheetMonthSelector: React.FC<TimesheetMonthSelectorProps> = ({
           type="button"
           onClick={handleNextMonth}
           aria-label="Tháng sau"
-          className="-ml-px flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
+          className="-ml-px flex h-8 w-8 shrink-0 items-center justify-center rounded-r-xl tap-target-44 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <ChevronRight className="h-3.5 w-3.5" />
         </button>

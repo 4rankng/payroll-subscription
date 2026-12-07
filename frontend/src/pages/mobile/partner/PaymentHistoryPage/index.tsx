@@ -45,7 +45,7 @@ export default function PaymentHistoryMobilePage() {
           allowAll: false,
         }}
         actions={
-          <Button variant="outline" size="sm" onClick={handleExport} disabled={exportMutation.isPending} className="min-h-[44px]">
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={exportMutation.isPending}>
             <Download className="mr-1 size-3.5" />
             Excel
           </Button>

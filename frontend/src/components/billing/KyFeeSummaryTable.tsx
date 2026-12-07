@@ -129,6 +129,32 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
   }, [rows]);
   const hasAnyRecord = rows.some((row) => row.employeeKy > 0);
 
+  const exportButton = withExport ? (
+    <KyFeeExportButton
+      period={period}
+      rows={rows.map((row) => ({
+        label: row.label,
+        kyCounts: row.counts,
+        employeeKyTotal: row.employeeKy,
+        feeVnd: row.feeVnd,
+      }))}
+      total={{
+        kyCounts: totals.kyTotals,
+        employeeKyTotal: totals.employeeKy,
+        feeVnd: totals.feeVnd,
+      }}
+    />
+  ) : null;
+  const periodToggle = withPeriod ? (
+    <KyPeriodToggle period={period} periods={periods} onPeriodChange={setPeriod} />
+  ) : null;
+  const feeNote = data !== undefined && (
+    <p className="text-xs text-muted-foreground">
+      Phí: <span className="font-semibold text-foreground">{formatVND(data.fee_per_employee_per_ky_vnd)}</span>
+      /NV/kỳ
+    </p>
+  );
+
   const cellSize = isMobile ? 'px-1 py-1.5 text-xs whitespace-nowrap' : 'px-2.5 py-1.5 text-[12px]';
   const headSize = isMobile ? 'px-1 py-1.5 text-[11px] whitespace-nowrap' : 'px-2.5 py-1.5 text-[11px] font-semibold leading-[1.35] tracking-[0.03em]';
 
@@ -143,38 +169,29 @@ export const KyFeeSummaryTable = memo(function KyFeeSummaryTable({
       className={cn('flex flex-col gap-3', !isMobile && 'h-full', className)}
       bodyClassName={isMobile ? 'pb-0' : undefined}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={cn('font-bold text-foreground', isMobile ? 'text-[13px]' : 'text-sm')}>
-          NV theo kỳ trả và phí
-        </p>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {withExport && (
-            <KyFeeExportButton
-              period={period}
-              rows={rows.map((row) => ({
-                label: row.label,
-                kyCounts: row.counts,
-                employeeKyTotal: row.employeeKy,
-                feeVnd: row.feeVnd,
-              }))}
-              total={{
-                kyCounts: totals.kyTotals,
-                employeeKyTotal: totals.employeeKy,
-                feeVnd: totals.feeVnd,
-              }}
-            />
-          )}
-          {withPeriod && (
-            <KyPeriodToggle period={period} periods={periods} onPeriodChange={setPeriod} />
-          )}
-          {data !== undefined && (
-            <p className="text-xs text-muted-foreground">
-              Phí: <span className="font-semibold text-foreground">{formatVND(data.fee_per_employee_per_ky_vnd)}</span>
-              /NV/kỳ
-            </p>
-          )}
+      {isMobile ? (
+        /* Mobile: title + fee share one row, controls sit on one compact
+           row beneath — no full-width controls band or orphaned fee line. */
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <p className="text-[13px] font-bold text-foreground">NV theo kỳ trả và phí</p>
+            {feeNote}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {exportButton}
+            {periodToggle}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-bold text-foreground">NV theo kỳ trả và phí</p>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {exportButton}
+            {periodToggle}
+            {feeNote}
+          </div>
+        </div>
+      )}
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Đang tải số liệu kỳ…</p>

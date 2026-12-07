@@ -94,7 +94,7 @@ export function PaymentHistoryMobileList({
           <Button
             variant="outline"
             size="sm"
-            className="mt-2 min-h-[44px] text-[12px]"
+            className="mt-2"
             onClick={onUploadStatement}
           >
             <Upload className="mr-1.5 size-3.5" />
