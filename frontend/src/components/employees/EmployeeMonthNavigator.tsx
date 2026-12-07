@@ -9,6 +9,7 @@ import {
 import { vi } from "date-fns/locale";
 import { Calendar, ChevronLeft, ChevronRight } from "@untitledui/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { EmployeeMonth } from "@/hooks/useEmployeeMonth";
 import { cn } from "@/lib/utils";
 
@@ -135,19 +136,25 @@ export function EmployeeMonthNavigator({
                 <p className="employee-type-card-title text-[var(--employee-text)]">Chọn tháng</p>
                 <p className="employee-type-body-sm mt-0.5 text-[var(--employee-text-secondary)]">Xem lịch sử lương và yêu cầu</p>
               </div>
-              <label className="text-[0.8125rem] font-medium text-fg-secondary">
-                <span className="sr-only">Chọn năm</span>
-                <select
-                  value={pickerYear}
-                  onChange={(event) => setPickerYear(Number(event.target.value))}
-                  className="employee-type-action h-11 rounded-xl border border-[var(--employee-border-strong)] bg-[var(--employee-surface)] px-3 text-[var(--employee-text)] outline-none transition-colors focus:border-[var(--employee-accent)] focus:ring-2 focus:ring-[var(--employee-accent-ring)]"
+              {/* Radix Select: styled in-app popover instead of the unstyleable
+                  OS-drawn native <select> menu. Employee theme vars are
+                  root-level (variables.css), so the portal resolves them. */}
+              <Select
+                value={String(pickerYear)}
+                onValueChange={(value) => setPickerYear(Number(value))}
+              >
+                <SelectTrigger
                   aria-label="Chọn năm"
+                  className="h-11 w-[5.5rem] rounded-xl border-[var(--employee-border-strong)] bg-[var(--employee-surface)] px-3 text-[var(--employee-text)] outline-brand focus-visible:outline focus-visible:outline-[var(--employee-accent-ring)]"
                 >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
                   {years.map((year) => (
-                    <option key={year} value={year}>{year}</option>
+                    <SelectItem key={year} value={String(year)}>{year}</SelectItem>
                   ))}
-                </select>
-              </label>
+                </SelectContent>
+              </Select>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {Array.from({ length: 12 }, (_, monthIndex) => {

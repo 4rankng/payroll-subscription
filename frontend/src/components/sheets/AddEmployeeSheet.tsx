@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { X, User, UserPlus, Plus, Loader2, AlertTriangle, Search, HandHeart, Landmark } from 'lucide-react';
 import { toast } from '@/components/ui/sonner';
@@ -446,11 +447,12 @@ function AddEmployeeSheetComponent({
           </p>
 
           <Field id="bank_id" label="Ngân hàng">
-            <select
-              id="bank_id"
-              value={formData.bank_id ?? ''}
-              onChange={(e) => {
-                const value = e.target.value;
+            {/* Radix Select: styled in-app popover instead of the unstyleable
+                OS-drawn native <select> menu. Root value '' renders the
+                SelectValue placeholder (repo pattern, EntryRow dayType). */}
+            <Select
+              value={formData.bank_id ? String(formData.bank_id) : ''}
+              onValueChange={(value) => {
                 setFormData(prev => ({
                   ...prev,
                   bank_id: value === '' ? undefined : Number(value)
@@ -459,17 +461,22 @@ function AddEmployeeSheetComponent({
                   setErrors(prev => ({ ...prev, bank_id: '' }));
                 }
               }}
-              className={cn(
-                "h-11 w-full rounded-md border border-input bg-background px-3 typography-body-medium",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                errors.bank_id && "border-destructive"
-              )}
             >
-              <option value="">— Chọn ngân hàng —</option>
-              {(banksQuery.data ?? []).map((bank) => (
-                <option key={bank.id} value={bank.id}>{bank.branch_name}</option>
-              ))}
-            </select>
+              <SelectTrigger
+                id="bank_id"
+                className={cn(
+                  "h-11 w-full typography-body-medium",
+                  errors.bank_id && "border-destructive"
+                )}
+              >
+                <SelectValue placeholder="— Chọn ngân hàng —" />
+              </SelectTrigger>
+              <SelectContent>
+                {(banksQuery.data ?? []).map((bank) => (
+                  <SelectItem key={bank.id} value={String(bank.id)}>{bank.branch_name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {errors.bank_id && <p role="alert" className="typography-body-small text-financial-negative">{errors.bank_id}</p>}
           </Field>
 
