@@ -65,7 +65,7 @@ const ProjectsPageMobile = () => {
           <Skeleton className="h-7 w-24" />
           <Skeleton className="h-9 w-24" />
         </div>
-        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-8 w-full rounded-xl" />
         <div className="console-panel p-3">
           <div className="space-y-2">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
         </div>
@@ -83,7 +83,7 @@ const ProjectsPageMobile = () => {
         actions={
           <Button
             size="sm"
-            className="h-11 min-h-11 shrink-0 rounded-xl px-3 shadow-sm"
+            className="h-8 min-h-8 shrink-0 rounded-xl px-3 shadow-sm"
             onClick={() => openCreateProject()}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -99,7 +99,7 @@ const ProjectsPageMobile = () => {
           onSearch={filterControls.setSearchTerm}
           placeholder="Tìm kiếm dự án..."
         />
-        <Button variant="outline" size="icon" className="h-11 w-11 rounded-xl border-border bg-card shrink-0 relative" onClick={() => setFilterSheetOpen(true)} aria-label="Bộ lọc">
+        <Button variant="outline" size="icon" className="h-8 w-8 rounded-xl border-border bg-card shrink-0 relative" onClick={() => setFilterSheetOpen(true)} aria-label="Bộ lọc">
           <FilterLines className="h-4 w-4" aria-hidden="true" />
           {activeFilterCount > 0 && (
             <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-xs text-white flex items-center justify-center font-bold">{activeFilterCount}</span>
@@ -111,11 +111,11 @@ const ProjectsPageMobile = () => {
       {activeFilterCount > 0 && (
         <div className="px-4 pb-3 flex gap-2 flex-wrap">
           {currentMonthLabel && (
-            <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground" onClick={() => filterControls.setMonthFilter(undefined)} aria-label={`Xóa lọc tháng ${currentMonthLabel}`}>
+            <button type="button" className="inline-flex min-h-8 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground" onClick={() => filterControls.setMonthFilter(undefined)} aria-label={`Xóa lọc tháng ${currentMonthLabel}`}>
               {currentMonthLabel}<XClose className="h-3 w-3" aria-hidden="true" />
             </button>
           )}
-          <button onClick={filterControls.clearFilters} className="min-h-11 px-1 text-xs text-muted-foreground underline underline-offset-2">Xóa tất cả</button>
+          <button onClick={filterControls.clearFilters} className="min-h-8 px-1 text-xs text-muted-foreground underline underline-offset-2">Xóa tất cả</button>
         </div>
       )}
 
@@ -148,7 +148,7 @@ const ProjectsPageMobile = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-11 min-w-11 rounded-xl px-3"
+              className="h-8 min-w-8 rounded-xl px-3"
               onClick={() => filterControls.setPage(Math.max(1, currentPage - 1))}
               disabled={currentPage <= 1 || isFetching}
               aria-label="Trang dự án trước"
@@ -163,7 +163,7 @@ const ProjectsPageMobile = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-11 min-w-11 rounded-xl px-3"
+              className="h-8 min-w-8 rounded-xl px-3"
               onClick={() => filterControls.setPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage >= totalPages || isFetching}
               aria-label="Trang dự án sau"
@@ -189,7 +189,7 @@ const ProjectsPageMobile = () => {
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Tháng</label>
               <Select value={filterControls.monthFilter ?? "all"} onValueChange={(v) => filterControls.setMonthFilter(v === "all" ? undefined : v)}>
-                <SelectTrigger className="h-11"><SelectValue placeholder="Tất cả tháng" /></SelectTrigger>
+                <SelectTrigger className="h-8"><SelectValue placeholder="Tất cả tháng" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả tháng</SelectItem>
                   {monthOptions.map((opt) => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
@@ -203,7 +203,7 @@ const ProjectsPageMobile = () => {
                   value={filterControls.sortBy}
                   onValueChange={filterControls.setSortBy}
                 >
-                  <SelectTrigger className="h-11 min-w-0">
+                  <SelectTrigger className="h-8 min-w-0">
                     <SelectValue placeholder="Sắp xếp theo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -215,7 +215,7 @@ const ProjectsPageMobile = () => {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11 min-w-20"
+                  className="h-8 min-w-20"
                   onClick={() =>
                     filterControls.setSortOrder(
                       filterControls.sortOrder === "asc" ? "desc" : "asc",
@@ -227,8 +227,8 @@ const ProjectsPageMobile = () => {
               </div>
             </div>
             <div className="grid grid-cols-1 gap-3 pt-2 min-[380px]:grid-cols-2">
-              <Button variant="outline" className="flex-1 h-11" onClick={() => { filterControls.clearFilters(); setFilterSheetOpen(false); }}>Xóa bộ lọc</Button>
-              <Button className="flex-1 h-11 btn-admin-primary" onClick={() => setFilterSheetOpen(false)}>Áp dụng</Button>
+              <Button variant="outline" className="flex-1 h-8" onClick={() => { filterControls.clearFilters(); setFilterSheetOpen(false); }}>Xóa bộ lọc</Button>
+              <Button className="flex-1 h-8 btn-admin-primary" onClick={() => setFilterSheetOpen(false)}>Áp dụng</Button>
             </div>
           </div>
         </SheetContent>

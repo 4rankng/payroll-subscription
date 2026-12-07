@@ -41,7 +41,7 @@ const SettingsPageMobile = () => {
       <div className="settings-mobile-page min-h-[100dvh] bg-background">
         <MobilePageHeader kicker="Hệ thống" title="Cài đặt" />
         <div className="space-y-3 px-3 pt-3">
-          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-8 w-full" />
           <div className="console-panel space-y-3 p-3">
             <Skeleton className="h-40 w-full" />
             <Skeleton className="h-40 w-full" />
@@ -70,7 +70,7 @@ const SettingsPageMobile = () => {
               type="button"
               variant="outline"
               onClick={form.retryLoading}
-              className="h-11 w-full gap-2"
+              className="h-8 w-full gap-2"
             >
               <RefreshCw05 aria-hidden="true" className="h-4 w-4" />
               Thử lại

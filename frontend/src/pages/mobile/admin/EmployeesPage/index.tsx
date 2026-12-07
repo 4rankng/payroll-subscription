@@ -139,7 +139,7 @@ const EmployeesPageMobile = () => {
             <Skeleton className="h-9 w-16" />
           </div>
         </div>
-        <Skeleton className="h-11 w-full rounded-lg" />
+        <Skeleton className="h-8 w-full rounded-lg" />
         <div className="space-y-2">
           {[...Array(6)].map((_, i) => (
             <Skeleton key={i} className="h-14 w-full rounded-lg" />
@@ -160,7 +160,7 @@ const EmployeesPageMobile = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-11 px-3"
+              className="h-8 px-3"
               onClick={() => setExportModalOpen(true)}
               aria-label="Xuất danh sách nhân viên"
               disabled={isExporting}
@@ -170,7 +170,7 @@ const EmployeesPageMobile = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-11 w-11 px-0"
+              className="h-8 w-8 px-0"
               onClick={() => setMoreActionsOpen(true)}
               aria-label="Thao tác khác"
             >
@@ -178,7 +178,7 @@ const EmployeesPageMobile = () => {
             </Button>
             <Button
               size="sm"
-              className="h-11 px-3 btn-admin-primary"
+              className="h-8 px-3 btn-admin-primary"
               onClick={() => openAddEmployee()}
             >
               <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
@@ -203,7 +203,7 @@ const EmployeesPageMobile = () => {
         <Button
           variant="outline"
           size="icon"
-          className="relative h-11 w-11 shrink-0 rounded-lg border-border bg-card"
+          className="relative h-8 w-8 shrink-0 rounded-lg border-border bg-card"
           onClick={() => setFilterSheetOpen(true)}
           aria-label="Bộ lọc"
         >
@@ -254,7 +254,7 @@ const EmployeesPageMobile = () => {
               clearFilters();
               searchEmployees("");
             }}
-            className="min-h-11 px-1 text-xs text-muted-foreground underline underline-offset-2"
+            className="min-h-8 px-1 text-xs text-muted-foreground underline underline-offset-2"
           >
             Xóa tất cả
           </button>
@@ -338,7 +338,7 @@ const EmployeesPageMobile = () => {
                   })
                 }
               >
-                <SelectTrigger aria-label="Lọc trạng thái nhân viên" className="h-11">
+                <SelectTrigger aria-label="Lọc trạng thái nhân viên" className="h-8">
                   <SelectValue placeholder="Tất cả trạng thái" />
                 </SelectTrigger>
                 <SelectContent>
@@ -356,7 +356,7 @@ const EmployeesPageMobile = () => {
                   updateFilters({ month: v === "all" ? undefined : v })
                 }
               >
-                <SelectTrigger aria-label="Lọc tháng nhân viên" className="h-11">
+                <SelectTrigger aria-label="Lọc tháng nhân viên" className="h-8">
                   <SelectValue placeholder="Tất cả tháng" />
                 </SelectTrigger>
                 <SelectContent>
@@ -401,7 +401,7 @@ const EmployeesPageMobile = () => {
                 >
                   <SelectTrigger
                     aria-label="Sắp xếp nhân viên"
-                    className="h-11 flex-1"
+                    className="h-8 flex-1"
                   >
                     <SelectValue placeholder="Sắp xếp" />
                   </SelectTrigger>
@@ -417,7 +417,7 @@ const EmployeesPageMobile = () => {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-11 w-11 shrink-0 rounded-lg border-border bg-card"
+                  className="h-8 w-8 shrink-0 rounded-lg border-border bg-card"
                   onClick={() =>
                     updateFilters({
                       sortOrder: sortOrder === "asc" ? "desc" : "asc",
@@ -449,7 +449,7 @@ const EmployeesPageMobile = () => {
                       fromDate: e.target.value || undefined,
                     })
                   }
-                  className="h-11 flex-1 text-sm"
+                  className="h-8 flex-1 text-sm"
                 />
                 <span className="hidden text-center text-xs text-muted-foreground min-[380px]:block">—</span>
                 <Input
@@ -460,14 +460,14 @@ const EmployeesPageMobile = () => {
                       toDate: e.target.value || undefined,
                     })
                   }
-                  className="h-11 flex-1 text-sm"
+                  className="h-8 flex-1 text-sm"
                 />
               </div>
             </div>
             <div className="grid grid-cols-1 gap-3 pt-2 min-[380px]:grid-cols-2">
               <Button
                 variant="outline"
-                className="flex-1 h-11"
+                className="flex-1 h-8"
                 onClick={() => {
                   clearFilters();
                   searchEmployees("");
@@ -477,7 +477,7 @@ const EmployeesPageMobile = () => {
                 Xóa bộ lọc
               </Button>
               <Button
-                className="flex-1 h-11 btn-admin-primary"
+                className="flex-1 h-8 btn-admin-primary"
                 onClick={() => setFilterSheetOpen(false)}
               >
                 Áp dụng

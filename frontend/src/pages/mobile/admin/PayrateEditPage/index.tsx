@@ -132,7 +132,7 @@ export default function PayrateEditPageMobile() {
                           clearServerField('effective_from');
                         }}
                         className={cn(
-                          'h-11 w-full text-sm',
+                          'h-8 w-full text-sm',
                           fromDateLocked && 'cursor-not-allowed bg-muted/50 opacity-60',
                           fieldBorderClass(sf?.effective_from),
                         )}
@@ -199,10 +199,10 @@ export default function PayrateEditPageMobile() {
                   )}
                 </ul>
                 <div className="grid grid-cols-2 gap-2 pt-1">
-                  <Button variant="outline" className="h-11 w-full" onClick={() => setSaveStep('idle')} disabled={isSaving}>
+                  <Button variant="outline" className="h-8 w-full" onClick={() => setSaveStep('idle')} disabled={isSaving}>
                     Quay lại sửa
                   </Button>
-                  <Button className="btn-admin-primary !h-11 w-full" onClick={handleConfirmSave} disabled={isSaving}>
+                  <Button className="btn-admin-primary !h-8 w-full" onClick={handleConfirmSave} disabled={isSaving}>
                     {isSaving ? 'Đang lưu...' : 'Xác nhận'}
                   </Button>
                 </div>
@@ -251,11 +251,11 @@ export default function PayrateEditPageMobile() {
 
       {/* Actions remain in document flow above the mobile navigation. */}
       <footer className="mt-4 grid grid-cols-1 gap-2 border-t border-border py-4 min-[380px]:grid-cols-2">
-        <Button variant="outline" className="h-11 w-full" onClick={goBack} disabled={isValidating || isSaving}>
+        <Button variant="outline" className="h-8 w-full" onClick={goBack} disabled={isValidating || isSaving}>
           Hủy
         </Button>
         <Button
-          className="btn-admin-primary !h-11 w-full"
+          className="btn-admin-primary !h-8 w-full"
           onClick={handleValidate}
           disabled={isValidating || isSaving || !canProceed || isEnded || !ratesInputValid}
         >

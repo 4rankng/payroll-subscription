@@ -156,7 +156,7 @@ const EmployeesPageMobile = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-11 w-11 p-0 shrink-0 rounded-xl border-border bg-card"
+              className="h-8 w-8 p-0 shrink-0 rounded-xl border-border bg-card"
               aria-label="Xuất danh sách nhân viên"
               onClick={() => setExportModalOpen(true)}
               disabled={isExporting}
@@ -170,7 +170,7 @@ const EmployeesPageMobile = () => {
               <Button
                 variant="outline"
                 size="sm"
-                className="h-11 w-11 p-0 shrink-0 rounded-xl border-border bg-card"
+                className="h-8 w-8 p-0 shrink-0 rounded-xl border-border bg-card"
                 aria-label="Nhập danh sách nhân viên từ Excel"
                 onClick={() => openModal(MODAL_IDS.EMPLOYEE_IMPORT)}
               >
@@ -181,7 +181,7 @@ const EmployeesPageMobile = () => {
             {canCreateEmployee && (
               <Button
                 size="sm"
-                className="h-11 px-3 shrink-0 rounded-xl"
+                className="h-8 px-3 shrink-0 rounded-xl"
                 onClick={() => openAddEmployee()}
               >
                 <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
@@ -236,7 +236,7 @@ const EmployeesPageMobile = () => {
               onClick={() => setProjectPickerOpen((open) => !open)}
               disabled={claimableProjects.length === 0}
               aria-expanded={projectPickerOpen}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-border bg-card px-3 text-xs font-semibold text-foreground disabled:opacity-50"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-dashed border-border bg-card px-3 text-xs font-semibold text-foreground disabled:opacity-50"
             >
               <Plus aria-hidden="true" className="h-3.5 w-3.5" />
               Thêm dự án

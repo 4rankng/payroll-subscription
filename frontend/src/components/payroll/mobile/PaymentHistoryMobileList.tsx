@@ -52,7 +52,7 @@ export function PaymentHistoryMobileList({
           <Button
             variant="outline"
             size="sm"
-            className="mt-3 min-h-[44px] text-[12px]"
+            className="mt-3"
             onClick={onRetry}
           >
             <RotateCw className="mr-1.5 size-3.5" />
@@ -179,7 +179,7 @@ export function PaymentHistoryMobileList({
             <Button
               variant="outline"
               size="sm"
-              className="min-h-[44px] min-w-[96px] text-[12px]"
+              className="min-w-[72px]"
               disabled={pagination.page <= 1}
               onClick={() => onPageChange?.(pagination.page - 1)}
             >
@@ -191,7 +191,7 @@ export function PaymentHistoryMobileList({
             <Button
               variant="outline"
               size="sm"
-              className="min-h-[44px] min-w-[96px] text-[12px]"
+              className="min-w-[72px]"
               disabled={pagination.page >= Math.max(pagination.totalPages, 1)}
               onClick={() => onPageChange?.(pagination.page + 1)}
             >

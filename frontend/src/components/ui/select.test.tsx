@@ -30,7 +30,9 @@ describe('Select contract', () => {
 
     const trigger = screen.getByRole('combobox', { name: 'Kỳ lương' });
     expect(ref.current).toBe(trigger);
-    expect(trigger).toHaveClass('h-11', 'sm:h-8');
+    // Owner directive: one height at every device size — h-8, no breakpoint.
+    expect(trigger).toHaveClass('h-8');
+    expect(trigger.className.split(/\s+/).filter((c) => /(^|:)h-/.test(c))).toEqual(['h-8']);
     expect(trigger).toHaveClass('rounded-lg', 'border-input', 'bg-card', 'shadow-xs');
   });
 

@@ -114,7 +114,7 @@ const UsersPageMobile = () => {
             </div>
           ))}
         </div>
-        <Skeleton className="h-11 w-full rounded-lg" />
+        <Skeleton className="h-8 w-full rounded-lg" />
         <div className="space-y-2">
           {[...Array(6)].map((_, i) => (
             <Skeleton key={i} className="h-14 w-full rounded-lg" />
@@ -136,7 +136,7 @@ const UsersPageMobile = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-11 w-9 px-0 shrink-0"
+              className="h-8 w-9 px-0 shrink-0"
               onClick={() => exportUsers(filterState.filters)}
               aria-label="Xuất danh sách người dùng"
               disabled={isExporting}
@@ -146,7 +146,7 @@ const UsersPageMobile = () => {
             {canAddUser && (
               <Button
                 size="sm"
-                className="h-11 w-9 px-0 btn-admin-primary shrink-0"
+                className="h-8 w-9 px-0 btn-admin-primary shrink-0"
                 onClick={() => openAddUser()}
                 aria-label="Thêm người dùng"
               >
@@ -203,7 +203,7 @@ const UsersPageMobile = () => {
         <Button
           variant="outline"
           size="icon"
-          className="h-11 w-11 rounded-lg border-border/60 bg-card shrink-0 relative"
+          className="h-8 w-8 rounded-lg border-border/60 bg-card shrink-0 relative"
           onClick={() => setFilterSheetOpen(true)}
           aria-label="Bộ lọc"
         >
@@ -223,7 +223,7 @@ const UsersPageMobile = () => {
             <button
               type="button"
               aria-label="Xóa lọc vai trò"
-              className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground"
+              className="inline-flex min-h-8 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground"
               onClick={() => filterState.setRole(undefined)}
             >
               {
@@ -242,7 +242,7 @@ const UsersPageMobile = () => {
             <button
               type="button"
               aria-label="Xóa lọc dự án"
-              className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground"
+              className="inline-flex min-h-8 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground"
               onClick={() => filterState.setProjectId(undefined)}
             >
               {projectsData?.find((p) => p.id === filterState.projectId)?.name ?? "Dự án"}
@@ -251,7 +251,7 @@ const UsersPageMobile = () => {
           )}
           <button
             onClick={filterState.clearFilters}
-            className="min-h-11 px-1 text-xs text-muted-foreground underline underline-offset-2"
+            className="min-h-8 px-1 text-xs text-muted-foreground underline underline-offset-2"
           >
             Xóa tất cả
           </button>
@@ -340,7 +340,7 @@ const UsersPageMobile = () => {
                   )
                 }
               >
-                <SelectTrigger aria-label="Lọc vai trò người dùng" className="h-11">
+                <SelectTrigger aria-label="Lọc vai trò người dùng" className="h-8">
                   <SelectValue placeholder="Tất cả vai trò" />
                 </SelectTrigger>
                 <SelectContent>
@@ -381,7 +381,7 @@ const UsersPageMobile = () => {
                     filterState.onSortChange(value, filterState.sortOrder)
                   }
                 >
-                  <SelectTrigger aria-label="Sắp xếp người dùng" className="h-11 min-w-0">
+                  <SelectTrigger aria-label="Sắp xếp người dùng" className="h-8 min-w-0">
                     <SelectValue placeholder="Sắp xếp theo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -394,7 +394,7 @@ const UsersPageMobile = () => {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11 min-w-20"
+                  className="h-8 min-w-20"
                   onClick={() =>
                     filterState.onSortChange(
                       filterState.sortBy,
@@ -409,7 +409,7 @@ const UsersPageMobile = () => {
             <div className="grid grid-cols-1 gap-3 pt-2 min-[380px]:grid-cols-2">
               <Button
                 variant="outline"
-                className="flex-1 h-11"
+                className="flex-1 h-8"
                 onClick={() => {
                   filterState.clearFilters();
                   setFilterSheetOpen(false);
@@ -418,7 +418,7 @@ const UsersPageMobile = () => {
                 Xóa bộ lọc
               </Button>
               <Button
-                className="flex-1 h-11 btn-admin-primary"
+                className="flex-1 h-8 btn-admin-primary"
                 onClick={() => setFilterSheetOpen(false)}
               >
                 Áp dụng

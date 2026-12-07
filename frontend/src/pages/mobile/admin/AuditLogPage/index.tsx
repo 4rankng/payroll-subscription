@@ -50,7 +50,7 @@ function FilterChipGroup({
             type="button"
             onClick={() => onToggle(opt)}
             className={cn(
-              'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors touch-manipulation active:scale-95',
+              'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors touch-manipulation active:scale-95',
               isActive
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-utility-gray-300 bg-card text-fg-secondary',
@@ -103,7 +103,7 @@ export default function AuditLogPageMobile() {
         actions={
           <button
             type="button"
-            className="inline-flex h-11 min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-utility-gray-300 bg-card px-3 text-xs font-semibold text-fg-secondary shadow-none"
+            className="inline-flex h-8 min-h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-utility-gray-300 bg-card px-3 text-xs font-semibold text-fg-secondary shadow-none"
             onClick={() => setIsFilterOpen(true)}
           >
             <FilterLines className="h-3.5 w-3.5" />
@@ -144,7 +144,7 @@ export default function AuditLogPageMobile() {
           ))}
           <button
             onClick={reset}
-            className="inline-flex min-h-11 items-center gap-1 px-1 text-xs font-semibold text-fg-error-primary active:opacity-70"
+            className="inline-flex min-h-8 items-center gap-1 px-1 text-xs font-semibold text-fg-error-primary active:opacity-70"
           >
             <XClose className="h-3 w-3" />
             Xóa lọc
@@ -237,7 +237,7 @@ export default function AuditLogPageMobile() {
                         fromDate: e.target.value || undefined,
                       })
                     }
-                    className="h-11 w-full text-sm"
+                    className="h-8 w-full text-sm"
                   />
                 </div>
                 <div className="min-w-0">
@@ -254,7 +254,7 @@ export default function AuditLogPageMobile() {
                         toDate: e.target.value || undefined,
                       })
                     }
-                    className="h-11 w-full text-sm"
+                    className="h-8 w-full text-sm"
                   />
                 </div>
               </div>
@@ -287,14 +287,14 @@ export default function AuditLogPageMobile() {
             <div className="grid grid-cols-1 gap-2 pt-2 min-[380px]:grid-cols-2">
               <Button
                 variant="outline"
-                className="h-11 w-full border-utility-gray-300"
+                className="h-8 w-full border-utility-gray-300"
                 onClick={reset}
                 disabled={activeCount === 0}
               >
                 Xóa bộ lọc
               </Button>
               <Button
-                className="btn-admin-primary h-11 w-full"
+                className="btn-admin-primary h-8 w-full"
                 onClick={() => setIsFilterOpen(false)}
               >
                 Xem {totalRecords > 0 ? `${totalRecords.toLocaleString('vi-VN')} kết quả` : 'kết quả'}

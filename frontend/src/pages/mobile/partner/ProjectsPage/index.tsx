@@ -92,7 +92,7 @@ const ProjectsPageMobile = () => {
             <Skeleton key={i} className="h-14 w-20 shrink-0 rounded-xl" />
           ))}
         </div>
-        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-8 w-full rounded-xl" />
         <div className="space-y-2">
           {[...Array(6)].map((_, i) => (
             <Skeleton key={i} className="h-14 w-full rounded-xl" />
@@ -112,7 +112,7 @@ const ProjectsPageMobile = () => {
           canCreateProject ? (
             <Button
               size="sm"
-              className="h-11 px-4 shrink-0 rounded-xl"
+              className="h-8 px-3 shrink-0 rounded-xl"
               onClick={() => openCreateProject()}
             >
               <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
@@ -186,7 +186,7 @@ const ProjectsPageMobile = () => {
           {currentMonthLabel && (
             <button
               type="button"
-              className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground touch-manipulation"
+              className="inline-flex min-h-8 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-semibold text-secondary-foreground touch-manipulation"
               onClick={() => filterControls.setMonthFilter(undefined)}
               aria-label={`Xóa lọc tháng ${currentMonthLabel}`}
             >
@@ -196,7 +196,7 @@ const ProjectsPageMobile = () => {
           )}
           <button
             onClick={filterControls.clearFilters}
-            className="min-h-11 px-1 text-xs text-muted-foreground underline underline-offset-2"
+            className="min-h-8 px-1 text-xs text-muted-foreground underline underline-offset-2"
           >
             Xóa tất cả
           </button>
@@ -240,7 +240,7 @@ const ProjectsPageMobile = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-11 min-w-11 rounded-xl px-3"
+              className="h-8 min-w-8 rounded-xl px-3"
               onClick={() => filterControls.setPage(Math.max(1, currentPage - 1))}
               disabled={currentPage <= 1 || isFetching}
               aria-label="Trang dự án trước"
@@ -255,7 +255,7 @@ const ProjectsPageMobile = () => {
             <Button
               variant="outline"
               size="sm"
-              className="h-11 min-w-11 rounded-xl px-3"
+              className="h-8 min-w-8 rounded-xl px-3"
               onClick={() => filterControls.setPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage >= totalPages || isFetching}
               aria-label="Trang dự án sau"
@@ -293,7 +293,7 @@ const ProjectsPageMobile = () => {
                   filterControls.setMonthFilter(v === "all" ? undefined : v)
                 }
               >
-                <SelectTrigger className="h-11 rounded-xl">
+                <SelectTrigger className="rounded-xl">
                   <SelectValue placeholder="Tất cả tháng" />
                 </SelectTrigger>
                 <SelectContent>
@@ -311,7 +311,7 @@ const ProjectsPageMobile = () => {
             <div className="grid grid-cols-1 gap-3 pt-4 min-[380px]:grid-cols-2">
               <Button
                 variant="outline"
-                className="flex-1 h-11 rounded-xl"
+                className="flex-1 rounded-xl"
                 onClick={() => {
                   filterControls.clearFilters();
                   setFilterSheetOpen(false);
@@ -320,7 +320,7 @@ const ProjectsPageMobile = () => {
                 Xóa bộ lọc
               </Button>
               <Button
-                className="flex-1 h-11 rounded-xl"
+                className="flex-1 rounded-xl"
                 onClick={() => setFilterSheetOpen(false)}
               >
                 Áp dụng
