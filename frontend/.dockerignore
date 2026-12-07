@@ -59,3 +59,7 @@ storybook-static
 .turbo
 turborepo.json
 graphify-out
+
+# Scratch/repro debris from local debugging sessions — never ship.
+__*
+repro-*
