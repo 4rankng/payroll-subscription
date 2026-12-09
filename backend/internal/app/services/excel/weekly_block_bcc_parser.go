@@ -79,9 +79,32 @@ type weeklyBlockLayout struct {
 //
 // Scans run to wbccMaxColScan (200), not dateRowBCCScanMax (96): real files
 // run the day region out to col EA (131) with the summary block at EB (132).
+// isDDFormattedCell reports whether the cell's number format shows only the
+// day of month ("d"/"dd", any case). Excel stores such cells as raw day
+// serials; anything month-shaped is a full date and parseExcelDate already
+// handled it. Built-in date styles carry a NumFmt, not a CustomNumFmt, so
+// they never count as dd anchors — a plain day-number grid (payment sheets
+// listing 1–31 in general-format cells) must not match this layout family.
+func isDDFormattedCell(f *excelize.File, sheet, cell string) bool {
+	styleID, err := f.GetCellStyle(sheet, cell)
+	if err != nil {
+		return false
+	}
+	style, err := f.GetStyle(styleID)
+	if err != nil || style == nil || style.CustomNumFmt == nil {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(*style.CustomNumFmt)) {
+	case "d", "dd":
+		return true
+	default:
+		return false
+	}
+}
+
 func findWeeklyBlockLayout(f *excelize.File, sheet string) (weeklyBlockLayout, error) {
 	for headerRow := 1; headerRow <= 12; headerRow++ {
-		var sttCol, empCodeCol, nameCol int
+		var sttCol, empCodeCol, cccdCol, nameCol int
 		for col := 1; col <= weeklyBlockHeaderScanMaxCol; col++ {
 			val := normHeader(bccCell(f, sheet, col, headerRow))
 			if val == "" {
@@ -93,9 +116,19 @@ func findWeeklyBlockLayout(f *excelize.File, sheet string) (weeklyBlockLayout, e
 			if empCodeCol == 0 && strings.Contains(val, "mã nhân viên") {
 				empCodeCol = col
 			}
+			if cccdCol == 0 && strings.Contains(val, "cccd") {
+				cccdCol = col
+			}
 			if nameCol == 0 && strings.Contains(val, "họ và tên") {
 				nameCol = col
 			}
+		}
+		// The identity column carries the citizen ID. Templates without a
+		// CCCD header ship it under "Mã nhân viên"; when a file has both,
+		// the explicit CCCD column wins — the employee code column then
+		// holds a real staff code, not the ID.
+		if cccdCol != 0 {
+			empCodeCol = cccdCol
 		}
 		if sttCol == 0 || empCodeCol == 0 || nameCol == 0 {
 			continue
@@ -114,6 +147,19 @@ func findWeeklyBlockLayout(f *excelize.File, sheet string) (weeklyBlockLayout, e
 			if t, ok := parseExcelDate(strings.TrimSpace(val)); ok {
 				anchors[col] = t
 			}
+		}
+		// dd-serial anchors are a WEEKLY flavor (EPE week files, CN→T7): a
+		// week plus an enhanced-Saturday spare fits 8 distinct days. A sheet
+		// carrying more distinct dd-formatted day numbers than that is a
+		// monthly day-number grid (weekly-payment templates list 01–31) and
+		// must keep routing to its own format family. Merge-tail columns
+		// repeat their block anchor's value, so dedupe by day, not by column.
+		distinctDays := make(map[int]bool, len(anchorDays))
+		for _, day := range anchorDays {
+			distinctDays[day] = true
+		}
+		if len(distinctDays) > 8 {
+			continue
 		}
 		if len(anchors) < 3 {
 			continue
