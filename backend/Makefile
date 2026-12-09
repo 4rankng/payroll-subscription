@@ -173,21 +173,21 @@ restore:
 	RESTORE_T0=$$(date +%s) && \
 	./scripts/restore-local-db.sh "$$LATEST_BACKUP" && \
 	echo "[$$(date +%H:%M:%S)] ✅ Database restored from backup in $$(( $$(date +%s) - $$RESTORE_T0 ))s!" && \
-	echo "🔐 Generating Argon2id hash for 'Admin123' (using app peppers)..." && \
-	HASH=$$(if [ -f .env ]; then HS=$$(grep -E '^HASH_SECRET=' .env | cut -d= -f2-); HSA=$$(grep -E '^HASH_SALT=' .env | cut -d= -f2-); else HS='dev-not-for-prod-hash-secret'; HSA='dev-not-for-prod-hash-salt'; fi; HASH_SECRET="$$HS" HASH_SALT="$$HSA" go run ./cmd/hashpw Admin123) && \
-	echo "🔐 Updating ALL user passwords to 'Admin123'..." && \
+	echo "🔐 Generating Argon2id hash for 'Abc123' (using app peppers)..." && \
+	HASH=$$(if [ -f .env ]; then HS=$$(grep -E '^HASH_SECRET=' .env | cut -d= -f2-); HSA=$$(grep -E '^HASH_SALT=' .env | cut -d= -f2-); else HS='dev-not-for-prod-hash-secret'; HSA='dev-not-for-prod-hash-salt'; fi; HASH_SECRET="$$HS" HASH_SALT="$$HSA" go run ./cmd/hashpw Abc123) && \
+	echo "🔐 Updating ALL user passwords to 'Abc123'..." && \
 	docker exec -e UPD="UPDATE users SET password='$$HASH';" payroll-mysql \
 		sh -c 'mysql -u "$$MYSQL_USER" -p"$$MYSQL_PASSWORD" "$$MYSQL_DATABASE" -e "$$UPD"' && \
-	echo "✅ All users now have password: Admin123"
+	echo "✅ All users now have password: Abc123"
 
-# Reset every user's password to "Admin123" without dropping the DB.
+# Reset every user's password to "Abc123" without dropping the DB.
 # Useful when you want a fresh login state but want to keep current dev data.
 reset-passwords:
-	@echo "🔐 Generating Argon2id hash for 'Admin123' (using app peppers)..."
-	@HASH=$$(if [ -f .env ]; then HS=$$(grep -E '^HASH_SECRET=' .env | cut -d= -f2-); HSA=$$(grep -E '^HASH_SALT=' .env | cut -d= -f2-); else HS='dev-not-for-prod-hash-secret'; HSA='dev-not-for-prod-hash-salt'; fi; HASH_SECRET="$$HS" HASH_SALT="$$HSA" go run ./cmd/hashpw Admin123) && \
+	@echo "🔐 Generating Argon2id hash for 'Abc123' (using app peppers)..."
+	@HASH=$$(if [ -f .env ]; then HS=$$(grep -E '^HASH_SECRET=' .env | cut -d= -f2-); HSA=$$(grep -E '^HASH_SALT=' .env | cut -d= -f2-); else HS='dev-not-for-prod-hash-secret'; HSA='dev-not-for-prod-hash-salt'; fi; HASH_SECRET="$$HS" HASH_SALT="$$HSA" go run ./cmd/hashpw Abc123) && \
 	docker exec -e UPD="UPDATE users SET password='$$HASH';" payroll-mysql \
 		sh -c 'mysql -u "$$MYSQL_USER" -p"$$MYSQL_PASSWORD" "$$MYSQL_DATABASE" -e "$$UPD"' && \
-	echo "✅ All users now have password: Admin123"
+	echo "✅ All users now have password: Abc123"
 
 # Lint command for code quality
 lint:

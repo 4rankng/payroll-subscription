@@ -161,10 +161,10 @@ localhost:3000
 
 admin login
 frankng
-Admin123
+Abc123
 
 partner login
 cuongnv
-Admin123
+Abc123
 
-all accounts have password Admin123
+all accounts have password Abc123
