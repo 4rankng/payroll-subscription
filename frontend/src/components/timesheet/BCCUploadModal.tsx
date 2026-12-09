@@ -267,7 +267,7 @@ const ResultErrorDetails = memo(function ResultErrorDetails({
         onClick={() => setShowErrors((value) => !value)}
         aria-expanded={showErrors}
         aria-controls="bcc-import-error-details"
-        className="flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-rose-700 transition-colors hover:text-rose-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-300 dark:hover:text-rose-200"
+        className="flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-slate-700 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 dark:text-slate-300 dark:hover:text-slate-100"
       >
         <span>
           {showErrors
@@ -283,7 +283,7 @@ const ResultErrorDetails = memo(function ResultErrorDetails({
       {showErrors && (
         <div
           id="bcc-import-error-details"
-          className="max-h-52 divide-y divide-rose-100 overflow-y-auto overscroll-contain rounded-lg border border-rose-200 bg-white dark:divide-rose-900/30 dark:border-rose-700/50 dark:bg-slate-800"
+          className="max-h-52 divide-y divide-slate-100 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white dark:divide-slate-700/50 dark:border-slate-700/50 dark:bg-slate-800"
         >
           {Array.from(groupedErrors.entries()).map(([employee, errors]) => (
             <div key={employee} className="px-4 py-3">
@@ -296,11 +296,11 @@ const ResultErrorDetails = memo(function ResultErrorDetails({
                   return (
                     <li
                       key={`${group.employee}-${group.reason}`}
-                      className="break-words border-l-2 border-rose-300 pl-3 text-sm leading-relaxed text-rose-700 dark:border-rose-700 dark:text-rose-300/80"
+                      className="break-words border-l-2 border-red-500 pl-3 text-sm leading-relaxed text-gray-600 dark:border-red-500/70 dark:text-gray-400"
                     >
                       {group.reason}
                       {detail && (
-                        <span className="font-normal text-rose-700 dark:text-rose-300/70">
+                        <span className="font-normal tabular-nums text-gray-900 dark:text-gray-200">
                           {detail}
                         </span>
                       )}
@@ -379,6 +379,8 @@ const ResultFailure = memo(function ResultFailure({ result, projectName }: Resul
     () => buildFailureSummary(parsedErrors, result.for_month),
     [parsedErrors, result.for_month],
   );
+  // Highlight only the failure count; the surrounding sentence stays neutral.
+  const countMatch = summaryText.match(/^Phát hiện (\d+) lỗi\b/);
 
   return (
     <div className="space-y-4" role="alert">
@@ -388,17 +390,29 @@ const ResultFailure = memo(function ResultFailure({ result, projectName }: Resul
             <XCircle className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="text-base font-semibold text-rose-900 dark:text-rose-200">
+            <h4 className="text-base font-semibold text-red-800 dark:text-red-200">
               Nhập dữ liệu thất bại
             </h4>
-            <p className="mt-0.5 text-sm text-rose-700 dark:text-rose-300/80">
+            <p className="mt-0.5 text-sm text-gray-700 dark:text-gray-300">
               Tháng {formatMonthLabel(result.for_month)}
               {projectName && <> · Dự án {projectName}</>}
             </p>
-            <p className="mt-0.5 truncate text-sm text-rose-700 dark:text-rose-300/80">
+            <p className="mt-0.5 truncate text-sm text-gray-700 dark:text-gray-300">
               Tệp: {result.original_name}
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-rose-700 dark:text-rose-300/80">{summaryText}</p>
+            <p className="mt-1 text-sm leading-relaxed text-gray-900 dark:text-gray-200">
+              {countMatch ? (
+                <>
+                  Phát hiện{' '}
+                  <span className="font-semibold text-red-600 dark:text-red-400">
+                    {countMatch[1]} lỗi
+                  </span>
+                  {summaryText.slice(countMatch[0].length)}
+                </>
+              ) : (
+                summaryText
+              )}
+            </p>
           </div>
         </div>
       </div>

@@ -199,8 +199,10 @@ describe('BCCUploadModal result states', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Nhập dữ liệu thất bại');
     expect(screen.queryByText('Nhập dữ liệu thành công')).not.toBeInTheDocument();
     expect(screen.queryByText('Nhập dữ liệu hoàn tất một phần')).not.toBeInTheDocument();
-    expect(
-      screen.getByText('Phát hiện 1 lỗi khi xử lý tệp. Vui lòng kiểm tra chi tiết bên dưới.'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Phát hiện 1 lỗi khi xử lý tệp. Vui lòng kiểm tra chi tiết bên dưới.',
+    );
+    // The count renders as its own highlighted span inside the sentence.
+    expect(screen.getByText('1 lỗi')).toBeInTheDocument();
   });
 });
