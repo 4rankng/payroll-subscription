@@ -38,7 +38,13 @@ interface SearchableSelectProps {
   contentClassName?: string;
   /** Alignment of the popover relative to the trigger. */
   contentAlign?: 'start' | 'center' | 'end';
-  /** Render the popover with modal focus trapping (sheets/dialogs). */
+  /**
+   * Keep the popover non-modal (default): a modal popover pointer-locks the
+   * page, so a click on the surrounding sheet's close button while the
+   * dropdown is open is swallowed — the drawer stays open behind a locked
+   * page, and the nested popover+sheet teardown can leave Radix's body lock
+   * stuck, freezing the whole page after the drawer finally closes.
+   */
   modal?: boolean;
 }
 
@@ -62,7 +68,7 @@ export function SearchableSelect({
   triggerClassName,
   contentClassName,
   contentAlign = 'start',
-  modal = true,
+  modal = false,
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');

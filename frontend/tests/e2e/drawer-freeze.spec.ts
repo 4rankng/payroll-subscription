@@ -197,7 +197,25 @@ async function probeAfterClose(page: Page, label: string) {
     console.log(`CLICK[${label}]: dispatched`);
     return true;
   } catch (e) {
-    console.log(`CLICK[${label}]: FAILED — ${(e as Error).message.split('\n')[0]}`);
+    const why = await page.evaluate(() => {
+      const btn = document.querySelector('button');
+      if (!btn) return { noButton: true };
+      const r = btn.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      const fixed = [...document.querySelectorAll('body *')].filter((el) => {
+        const s = getComputedStyle(el);
+        return (s.position === 'fixed' || s.position === 'absolute') && s.pointerEvents !== 'none' && el.closest('[data-radix-portal], [data-radix-popper-content-wrapper]');
+      }).map((el) => `${el.tagName}.${String(el.className).slice(0, 60)}@${el.getAttribute('data-state')}`);
+      return {
+        buttonRect: { x: r.x, y: r.y, w: r.width, h: r.height },
+        hitAtButton: hit ? `${hit.tagName}.${String(hit.className).slice(0, 60)}` : null,
+        bodyPointerEvents: document.body.style.pointerEvents,
+        overlayElements: fixed,
+        inertNodes: [...document.querySelectorAll('[inert]')].map((el) => `${el.tagName}#${el.id}.${String(el.className).slice(0, 40)}`),
+        ariaHiddenRoots: [...document.querySelectorAll('body > [aria-hidden="true"], [data-radix-portal] > [aria-hidden="true"]')].map((el) => `${el.tagName}#${el.id}.${String(el.className).slice(0, 40)}`),
+      };
+    });
+    console.log(`CLICK[${label}]: FAILED — DIAG: ${JSON.stringify(why)}\nFULL: ${(e as Error).message}`);
     return false;
   }
 }
@@ -295,3 +313,139 @@ test('stuck Radix lock and closed overlay are auto-released', async ({ page }) =
   const shellButton = page.getByRole('button').first();
   await expect(shellButton.click({ timeout: 3000 })).resolves.toBeUndefined();
 });
+
+// The exact drawer from the bug report: "Lịch sử tải lên BCC" on /timesheet,
+// closed via the header X button (SheetClose), not Escape.
+test('closing BCC upload history drawer via X leaves page clickable', async ({ page }) => {
+  page.on('pageerror', (e) => console.log('PAGEERROR:', e.message));
+  await mockApis(page);
+  await mockPartnerImportHistory(page);
+  await login(page);
+  await page.goto('/timesheet');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('button', { name: 'Tác vụ khác' }).click();
+  await page.getByRole('menuitem', { name: 'Lịch sử BCC' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.first()).toBeVisible({ timeout: 10000 });
+
+  await page.getByRole('button', { name: 'Đóng' }).click();
+  await expect(dialog).toHaveCount(0, { timeout: 10000 });
+  const ok = await probeAfterClose(page, 'bcc-history');
+  expect(ok).toBe(true);
+});
+
+// The user's likely gesture: the project-filter dropdown (modal Radix Popover,
+// role=dialog) is open and they click the drawer X — outside-click dismisses
+// the popover and closes the sheet in the same pointerdown. Nested layers
+// tear down simultaneously; the sentinel must still clear any leftover lock.
+test('closing BCC drawer with its filter dropdown open leaves page clickable', async ({ page }) => {
+  page.on('pageerror', (e) => console.log('PAGEERROR:', e.message));
+  await mockApis(page);
+  await mockPartnerImportHistory(page);
+  await login(page);
+  await page.goto('/timesheet');
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('button', { name: 'Tác vụ khác' }).click();
+  await page.getByRole('menuitem', { name: 'Lịch sử BCC' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.first()).toBeVisible({ timeout: 10000 });
+
+  // Open the drawer's own SearchableSelect filter, then hit the drawer X while
+  // it is open. The popover is non-modal now: the X click must still work and
+  // both layers must tear down without freezing the page.
+  await dialog.first().locator('[role="combobox"]').first().click();
+  await expect(page.getByRole('listbox').first()).toBeVisible({ timeout: 10000 });
+  await page.getByRole('button', { name: 'Đóng' }).click({ force: true });
+  // Radix keeps exiting layers mounted briefly (and a desynced layer forever);
+  // what must hold is that nothing stays OPEN.
+  await expect(page.locator('[role="dialog"][data-state="open"]')).toHaveCount(0, { timeout: 10000 });
+  const ok = await probeAfterClose(page, 'bcc-history+popover');
+  expect(ok).toBe(true);
+});
+
+async function mockPartnerImportHistory(page: Page) {
+  // Object-shaped reads the /timesheet page makes before it renders the
+  // "Tác vụ khác" menu (fail-open [] would crash on toLocaleString).
+  const summary = {
+    totalEntries: 0, totalEmployees: 0, pendingApproval: 0, pendingEmployees: 0,
+    pendingPaymentAmount: 0, approvedEntries: 0, paidEntries: 0, paidAmount: 0,
+    paidEmployees: 0, rejectedEntries: 0,
+  };
+  // The drawer renders its project filter only when the page has projects.
+  await page.route('**/api/v1/projects**', async (route) => {
+    const url = route.request().url();
+    if (url.includes('/projects/summary') || url.includes('/projects/partner-summary')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body: JSON.stringify({ status: 'success', data: {} }),
+      });
+      return;
+    }
+    const projects = Array.from({ length: 5 }, (_, i) => ({
+      id: 100 + i,
+      code: `P${100 + i}`,
+      name: `Dự án ${100 + i}`,
+      status: 'active',
+    }));
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({
+        status: 'success',
+        data: projects,
+        meta: { page: 1, page_size: 20, total: projects.length, total_pages: 1 },
+      }),
+    });
+  });
+
+  await page.route('**/api/v1/timesheets/summary**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ status: 'success', data: summary }),
+    });
+  });
+  await page.route('**/api/v1/projects/summary**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ status: 'success', data: summary }),
+    });
+  });
+
+  const now = '2026-12-09T00:00:00Z';
+  const rows = Array.from({ length: 24 }, (_, i) => ({
+    id: i + 1,
+    project_id: 100 + (i % 5),
+    uploaded_by: 1,
+    original_name: `Bangchamcongduan_${100 + (i % 5)}_2026-12.xlsx`,
+    for_month: '2026-12',
+    status: i % 4 === 0 ? 'completed' : 'failed',
+    total_rows: 120,
+    created_count: 90,
+    skipped_count: 6,
+    error_count: i % 4 === 0 ? 0 : 24,
+    error_detail: null,
+    processed_at: now,
+    created_at: now,
+  }));
+  await page.route('**/api/v1/timesheets/partner-import**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({
+        status: 'success',
+        data: rows,
+        pagination: { page: 1, pageSize: 20, total: rows.length, totalPages: 2 },
+      }),
+    });
+  });
+}
