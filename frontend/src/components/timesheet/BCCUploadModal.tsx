@@ -344,9 +344,10 @@ const ResultSuccess = memo(function ResultSuccess({ result, projectName }: Resul
 
 interface ResultFailureProps {
   result: PartnerImportFile;
+  projectName?: string;
 }
 
-const ResultPartial = memo(function ResultPartial({ result }: ResultFailureProps) {
+const ResultPartial = memo(function ResultPartial({ result, projectName }: ResultFailureProps) {
   return (
     <div className="space-y-4" role="status" aria-live="polite">
       <div className="flex items-start gap-3 rounded-lg border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 p-5 dark:border-amber-700/50 dark:border-l-amber-500 dark:bg-amber-900/20">
@@ -357,8 +358,12 @@ const ResultPartial = memo(function ResultPartial({ result }: ResultFailureProps
           <h4 className="text-base font-semibold text-amber-950 dark:text-amber-100">
             Nhập dữ liệu hoàn tất một phần
           </h4>
-          <p className="mt-1 text-sm leading-relaxed text-amber-800 dark:text-amber-200/90">
-            Dữ liệu hợp lệ đã được nhập. Kiểm tra các dòng lỗi để hoàn tất phần còn lại.
+          <p className="mt-0.5 text-sm text-amber-800 dark:text-amber-200/90">
+            Tháng {formatMonthLabel(result.for_month)}
+            {projectName && <> · Dự án {projectName}</>}
+          </p>
+          <p className="mt-0.5 truncate text-sm text-amber-800 dark:text-amber-200/90">
+            Tệp: {result.original_name} · Dữ liệu hợp lệ đã được nhập. Kiểm tra các dòng lỗi để hoàn tất phần còn lại.
           </p>
         </div>
       </div>
@@ -368,7 +373,7 @@ const ResultPartial = memo(function ResultPartial({ result }: ResultFailureProps
   );
 });
 
-const ResultFailure = memo(function ResultFailure({ result }: ResultFailureProps) {
+const ResultFailure = memo(function ResultFailure({ result, projectName }: ResultFailureProps) {
   const parsedErrors = useMemo(() => parseResultErrors(result.error_detail), [result.error_detail]);
   const summaryText = useMemo(
     () => buildFailureSummary(parsedErrors, result.for_month),
@@ -386,6 +391,13 @@ const ResultFailure = memo(function ResultFailure({ result }: ResultFailureProps
             <h4 className="text-base font-semibold text-rose-900 dark:text-rose-200">
               Nhập dữ liệu thất bại
             </h4>
+            <p className="mt-0.5 text-sm text-rose-700 dark:text-rose-300/80">
+              Tháng {formatMonthLabel(result.for_month)}
+              {projectName && <> · Dự án {projectName}</>}
+            </p>
+            <p className="mt-0.5 truncate text-sm text-rose-700 dark:text-rose-300/80">
+              Tệp: {result.original_name}
+            </p>
             <p className="mt-1 text-sm leading-relaxed text-rose-700 dark:text-rose-300/80">{summaryText}</p>
           </div>
         </div>
@@ -702,14 +714,14 @@ export const BCCUploadModal = memo(function BCCUploadModal({
           {result &&
             (result.status === 'completed' ? (
               result.error_count > 0 ? (
-                <ResultPartial result={result} />
+                <ResultPartial result={result} projectName={selectedProjectName} />
               ) : (
                 <ResultSuccess result={result} projectName={selectedProjectName} />
               )
             ) : result.status === 'pending' || result.status === 'processing' ? (
               <ImportProcessingState status={result.status} />
             ) : (
-              <ResultFailure result={result} />
+              <ResultFailure result={result} projectName={selectedProjectName} />
             ))}
         </div>
 
