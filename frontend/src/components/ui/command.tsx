@@ -47,7 +47,10 @@ const CommandInput = React.forwardRef<
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
-        "flex h-11 w-full rounded-md bg-transparent sm:h-8 py-3 typography-body-medium !outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        // leading matches the heights (h-11 / sm:h-8; no vertical padding —
+        // the wrapper owns spacing): font-relative line-height sinks input
+        // glyphs below center on hi-DPI screens.
+        "flex h-11 w-full rounded-md bg-transparent sm:h-8 leading-[44px] sm:leading-[32px] typography-body-medium !outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}

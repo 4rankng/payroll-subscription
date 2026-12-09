@@ -360,7 +360,7 @@ export const EntryRow = memo(({
                           disabled={isDisabled}
                           placeholder="0"
                           className={cn(
-                            'w-9 h-6 px-1 text-center text-xs tabular-nums rounded border',
+                            'w-9 h-6 px-1 leading-[22px] text-center text-xs tabular-nums rounded border',
                             'hover:border-input hover:bg-card',
                             'focus:border-primary focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary/30',
                             'transition-all duration-150 placeholder:text-muted-foreground',

@@ -34,7 +34,9 @@ export const MobileSearchInput = React.memo(function MobileSearchInput({
         onChange={handleChange}
         autoComplete="off"
         aria-label={placeholder}
-        className="h-11 rounded-lg border-border bg-card pl-9 pr-11 sm:pl-9 sm:pr-11"
+        // leading matches the content height (h-11 − border − py-1) so the
+        // placeholder sits dead center on hi-DPI screens.
+        className="h-11 leading-[34px] rounded-lg border-border bg-card pl-9 pr-11 sm:pl-9 sm:pr-11"
       />
       {localValue && (
         <button

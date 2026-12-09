@@ -325,11 +325,13 @@ export function DateRangePicker({
   usePortal: usePortalProp,
 }: DateRangePickerProps) {
   const inputClasses = useMemo(() => {
+    // leading matches each variant's input height: font-relative line-height
+    // sinks input glyphs below center on hi-DPI screens.
     const base = "bg-transparent border-0 p-0 font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0 cursor-pointer";
     switch (variant) {
-      case "compact": return cn(base, "h-full w-[76px] text-xs");
-      case "mobile":  return cn(base, "h-11 flex-1 text-sm w-[95px]");
-      default:        return cn(base, "w-[72px] h-8 text-xs");
+      case "compact": return cn(base, "h-full w-[76px] leading-[32px] text-xs");
+      case "mobile":  return cn(base, "h-11 flex-1 leading-[44px] text-sm w-[95px]");
+      default:        return cn(base, "w-[72px] h-8 leading-[32px] text-xs");
     }
   }, [variant]);
 

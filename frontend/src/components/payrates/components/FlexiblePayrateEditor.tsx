@@ -342,7 +342,7 @@ export function FlexiblePayrateEditor({ rates, onChange, readOnly = false, onVal
                             <div className="flex items-center justify-between gap-1.5">
                               {editingShiftIdx === i ? (
                                 <input
-                                  className="fpe-mono h-11 w-[120px] rounded border border-primary/50 bg-card px-2 text-sm font-bold tracking-tight focus:outline-none focus:ring-1 focus:ring-primary/25"
+                                  className="fpe-mono h-11 w-[120px] leading-[42px] rounded border border-primary/50 bg-card px-2 text-sm font-bold tracking-tight focus:outline-none focus:ring-1 focus:ring-primary/25"
                                   value={editingShiftValue}
                                   onChange={e => setEditingShiftValue(e.target.value)}
                                   onKeyDown={e => {
@@ -406,7 +406,7 @@ export function FlexiblePayrateEditor({ rates, onChange, readOnly = false, onVal
                         <div className="flex items-center justify-between gap-2">
                           {editingPositionName === pos ? (
                             <input
-                              className="h-11 w-full max-w-[140px] rounded border border-primary/50 bg-card px-2 text-sm font-bold focus:outline-none focus:ring-1 focus:ring-primary/25"
+                              className="h-11 w-full max-w-[140px] leading-[42px] rounded border border-primary/50 bg-card px-2 text-sm font-bold focus:outline-none focus:ring-1 focus:ring-primary/25"
                               value={editingPositionValue}
                               onChange={e => setEditingPositionValue(e.target.value)}
                               onKeyDown={e => {
@@ -447,7 +447,7 @@ export function FlexiblePayrateEditor({ rates, onChange, readOnly = false, onVal
                           <td key={ci} style={{ borderRight:'1px solid hsl(var(--border))', borderBottom:'1px solid hsl(var(--border))', padding:4, background: has ? 'hsl(var(--primary) / 0.06)' : 'transparent' }}>
                             <div className="relative">
                               <input
-                                className="fpe-mono h-11 w-full rounded-lg pl-2 pr-12 text-right text-sm transition-all"
+                                className="fpe-mono h-11 w-full leading-[44px] rounded-lg pl-2 pr-12 text-right text-sm transition-all"
                                 inputMode="numeric"
                                 placeholder="0"
                                 aria-label={`Lương trọn ca cho ${pos}, ca ${s.start}-${s.end}`}
@@ -602,7 +602,7 @@ export function FlexiblePayrateEditor({ rates, onChange, readOnly = false, onVal
                       onKeyDown={e => e.key==='Enter' && addCustomShift()}
                       placeholder="06:00-14:00" inputMode="numeric"
                       aria-label="Khung giờ ca làm việc mới"
-                      className={`fpe-mono h-11 rounded-lg border px-3 text-sm transition-colors ${shiftHighlight ? 'shift-highlight' : ''}`}
+                      className={`fpe-mono h-11 leading-[42px] rounded-lg border px-3 text-sm transition-colors ${shiftHighlight ? 'shift-highlight' : ''}`}
                       style={{
                         border: `1px solid ${shiftErr ? 'hsl(var(--destructive) / 0.35)' : 'hsl(var(--border))'}`,
                         background: shiftErr ? 'hsl(var(--destructive) / 0.08)' : 'hsl(var(--card))',
