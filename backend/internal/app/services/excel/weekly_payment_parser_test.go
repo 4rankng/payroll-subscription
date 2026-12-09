@@ -527,3 +527,71 @@ func TestDetectFormatWeeklyPaymentPourinSlashSalaryHeader(t *testing.T) {
 		t.Errorf("WeeklyPaymentSheets = %v, want [%s]", result.WeeklyPaymentSheets, sheetName)
 	}
 }
+
+// TestWeeklyPaymentHeaderDayAcceptsDateCells pins the row-8 day reader against
+// the header shapes partners actually upload. The BCC_189 (Kỳ 1, tháng
+// 12/2026) failure shipped 2026-12-01 date cells styled "dd/mm": GetCellValue
+// renders those as "01/12", which used to fail the whole sheet with "giá trị
+// ... không phải ngày".
+func TestWeeklyPaymentHeaderDayAcceptsDateCells(t *testing.T) {
+	f := excelize.NewFile()
+	const sheet = "Lương 600"
+	if err := f.SetSheetName("Sheet1", sheet); err != nil {
+		t.Fatalf("rename initial sheet: %v", err)
+	}
+
+	ddmm := "dd/mm"
+	styleID, err := f.NewStyle(&excelize.Style{CustomNumFmt: &ddmm})
+	if err != nil {
+		t.Fatalf("new style: %v", err)
+	}
+	// Column 1 (A8): a real 2026-12-01 date cell styled "dd/mm" like the
+	// failing partner upload.
+	if err := f.SetCellValue(sheet, "A8", time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatalf("set dd/mm date cell: %v", err)
+	}
+	if err := f.SetCellStyle(sheet, "A8", "A8", styleID); err != nil {
+		t.Fatalf("set dd/mm format: %v", err)
+	}
+	// Column 2 (B8): a real date cell with excelize's default date format.
+	if err := f.SetCellValue(sheet, "B8", time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatalf("set default-formatted date cell: %v", err)
+	}
+	setCellValue(f, sheet, "C8", "01/12") // hand-typed dd/mm text
+	setCellValue(f, sheet, "D8", "5")     // plain day number
+	setCellValue(f, sheet, "E8", "02/01/2006")
+	// F8 stays blank: a merged day header carries no value.
+	setCellValue(f, sheet, "G8", "abc") // not a day
+
+	tests := []struct {
+		col       int
+		name      string
+		wantDay   int
+		wantFound bool
+		wantErr   bool
+	}{
+		{col: 1, name: "dd/mm-styled date cell", wantDay: 1, wantFound: true},
+		{col: 2, name: "default-formatted date cell", wantDay: 7, wantFound: true},
+		{col: 3, name: "dd/mm text", wantDay: 1, wantFound: true},
+		{col: 4, name: "plain day number", wantDay: 5, wantFound: true},
+		{col: 5, name: "full-date text", wantDay: 2, wantFound: true},
+		{col: 6, name: "blank merged anchor", wantFound: false},
+		{col: 7, name: "garbage text", wantErr: true},
+	}
+	for _, tt := range tests {
+		day, found, err := weeklyPaymentHeaderDay(f, sheet, tt.col)
+		if tt.wantErr {
+			if err == nil {
+				t.Errorf("%s: weeklyPaymentHeaderDay() error = nil, want error", tt.name)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%s: weeklyPaymentHeaderDay() error = %v, want nil", tt.name, err)
+			continue
+		}
+		if found != tt.wantFound || (found && day != tt.wantDay) {
+			t.Errorf("%s: weeklyPaymentHeaderDay() = (%d, %v), want (%d, %v)", tt.name, day, found, tt.wantDay, tt.wantFound)
+		}
+	}
+}

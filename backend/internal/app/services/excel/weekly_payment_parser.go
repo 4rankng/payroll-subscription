@@ -260,11 +260,19 @@ func weeklyPaymentHeaderCol(row []string, variants []string, fallbackCol int) in
 
 // weeklyPaymentHeaderDay returns the explicitly displayed day in row 8. A
 // blank result is expected for merged header cells and is carried forward by
-// the caller. We accept both day numbers and normal date cell formats.
+// the caller. We accept day numbers, real date cells and date-like text:
+// GetCellValue renders date cells in their display format, so a dd/mm-styled
+// 01/12/2026 header reads back as "01/12" — the raw serial is authoritative
+// and is decoded first, like firstDayColumn does.
 func weeklyPaymentHeaderDay(f *excelize.File, sheet string, col int) (int, bool, error) {
 	cell, err := excelize.CoordinatesToCellName(col, 8)
 	if err != nil {
 		return 0, false, err
+	}
+	if raw, err := f.GetCellValue(sheet, cell, excelize.Options{RawCellValue: true}); err == nil {
+		if date, ok := parseExcelDate(strings.TrimSpace(raw)); ok {
+			return date.Day(), true, nil
+		}
 	}
 	value, err := f.GetCellValue(sheet, cell)
 	if err != nil {
@@ -278,7 +286,7 @@ func weeklyPaymentHeaderDay(f *excelize.File, sheet string, col int) (int, bool,
 	if day, err := strconv.Atoi(value); err == nil {
 		return day, true, nil
 	}
-	for _, layout := range []string{"02/01/2006", "2/1/2006", "2006-01-02"} {
+	for _, layout := range []string{"02/01/2006", "2/1/2006", "2006-01-02", "02/01", "2/1"} {
 		if date, err := time.Parse(layout, value); err == nil {
 			return date.Day(), true, nil
 		}
