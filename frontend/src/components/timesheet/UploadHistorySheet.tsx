@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { SlideSheetTemplate } from '@/components/sheets/templates/SlideSheetTemplate';
+import { useAuth } from '@/contexts';
 import { usePartnerImportHistory } from '@/hooks/timesheet/usePartnerImportHistory';
 import { useDebounce } from '@/hooks/useDebounce';
 import { timesheetService } from '@/services/api/timesheet.service';
@@ -124,11 +125,12 @@ function ResultCounts({ item, errors, groups, onToggleErrors, errorsOpen }: {
   );
 }
 
-function ImportRow({ item, projectMap, onDownload, showProject }: {
+function ImportRow({ item, projectMap, onDownload, showProject, uploaderName }: {
   item: PartnerImportFile;
   projectMap: Map<number, string>;
   onDownload: (id: number, name: string) => void;
   showProject: boolean;
+  uploaderName?: string;
 }) {
   const [errorsOpen, setErrorsOpen] = useState(false);
   const errors = useMemo(() => parseImportErrors(item.error_detail), [item.error_detail]);
@@ -158,6 +160,12 @@ function ImportRow({ item, projectMap, onDownload, showProject }: {
           {new Date(item.created_at).toLocaleDateString('vi-VN')}
           <span className="px-1 text-muted-foreground/50" aria-hidden="true">·</span>
           Tháng {item.for_month}
+          {uploaderName && (
+            <>
+              <span className="px-1 text-muted-foreground/50" aria-hidden="true">·</span>
+              {uploaderName}
+            </>
+          )}
           {showProject && item.project_id != null && (
             <>
               <span className="px-1 text-muted-foreground/50" aria-hidden="true">·</span>
@@ -206,12 +214,21 @@ export const UploadHistorySheet = memo(function UploadHistorySheet({
   const debouncedSearch = useDebounce(searchInput, 350);
   // 'all' or a project id as a string (dropdown values are strings).
   const [projectFilter, setProjectFilter] = useState('all');
+  // Same string-encoded-id pattern; only shown to roles that see everyone's
+  // uploads (quanly's list is already self-scoped server-side).
+  const [uploaderFilter, setUploaderFilter] = useState('all');
+  // Uploader options accumulate from every page loaded this session — the
+  // backend returns each row's uploader name, and a filtered first page may
+  // not contain every uploader the user wants to switch to.
+  const [uploaderNames, setUploaderNames] = useState<Map<number, string>>(new Map());
+  const { user } = useAuth();
+  const showUploaderFilter = user.role !== 'quanly';
   const showProjectFilter = !projectId && !!projects && projects.length > 0;
   const effectiveProjectId = projectFilter !== 'all' ? Number(projectFilter) : projectId;
   // Backend rejects searches over 100 runes; the sheet has no error state,
   // so clamp here and never let the request leave the UI too long.
   const clampedSearch = debouncedSearch.trim().slice(0, 100);
-  const isFiltered = clampedSearch !== '' || projectFilter !== 'all';
+  const isFiltered = clampedSearch !== '' || projectFilter !== 'all' || uploaderFilter !== 'all';
 
   const projectMap = useMemo(() => {
     if (!projects) return new Map<number, string>();
@@ -221,7 +238,7 @@ export const UploadHistorySheet = memo(function UploadHistorySheet({
 
   useEffect(() => {
     setPage(1);
-  }, [open, projectId, clampedSearch, projectFilter]);
+  }, [open, projectId, clampedSearch, projectFilter, uploaderFilter]);
 
   // The component stays mounted at every call site; stale filters would hide
   // fresh uploads and invite duplicate re-uploads. Reset when the sheet closes.
@@ -229,12 +246,15 @@ export const UploadHistorySheet = memo(function UploadHistorySheet({
     if (!open) {
       setSearchInput('');
       setProjectFilter('all');
+      setUploaderFilter('all');
+      setUploaderNames(new Map());
     }
   }, [open]);
 
   const { data, isLoading } = usePartnerImportHistory({
     params: open ? {
       project_id: effectiveProjectId,
+      uploaded_by: uploaderFilter !== 'all' ? Number(uploaderFilter) : undefined,
       search: clampedSearch || undefined,
       sort: effectiveProjectId ? undefined : 'project',
       page,
@@ -244,6 +264,22 @@ export const UploadHistorySheet = memo(function UploadHistorySheet({
   });
 
   const items = useMemo(() => data?.data ?? [], [data]);
+
+  useEffect(() => {
+    if (items.length === 0) return;
+    setUploaderNames((prev) => {
+      let changed = false;
+      const next = new Map(prev);
+      for (const item of items) {
+        if (item.uploaded_by_name && !next.has(item.uploaded_by)) {
+          next.set(item.uploaded_by, item.uploaded_by_name);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [items]);
+
   const pagination = data?.pagination;
   const totalPages = pagination?.totalPages ?? 1;
 
@@ -275,6 +311,7 @@ export const UploadHistorySheet = memo(function UploadHistorySheet({
       // The project group header already names the project; repeating it on
       // every row only holds in the filtered view where headers are absent.
       showProject={!isGrouped}
+      uploaderName={showUploaderFilter ? uploaderNames.get(item.uploaded_by) : undefined}
     />
   );
 
@@ -345,6 +382,20 @@ export const UploadHistorySheet = memo(function UploadHistorySheet({
               options={[
                 { value: 'all', label: 'Tất cả dự án' },
                 ...(projects?.map((p) => ({ value: String(p.id), label: p.name })) ?? []),
+              ]}
+            />
+          )}
+          {showUploaderFilter && (
+            <SearchableSelect
+              value={uploaderFilter}
+              onChange={setUploaderFilter}
+              placeholder="Tất cả người tải lên"
+              searchPlaceholder="Tìm người tải lên..."
+              triggerAriaLabel="Lọc theo người tải lên"
+              triggerClassName="w-full sm:w-[190px]"
+              options={[
+                { value: 'all', label: 'Tất cả người tải lên' },
+                ...Array.from(uploaderNames, ([id, name]) => ({ value: String(id), label: name })),
               ]}
             />
           )}

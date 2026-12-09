@@ -25,9 +25,10 @@ import (
 // bccImportItem is the DTO returned by list/detail endpoints.
 type bccImportItem struct {
 	appservices.BCCImportStats
-	ID         uint      `json:"id"`
-	UploadedBy uint      `json:"uploaded_by"`
-	CreatedAt  time.Time `json:"created_at"`
+	ID             uint      `json:"id"`
+	UploadedBy     uint      `json:"uploaded_by"`
+	UploadedByName string    `json:"uploaded_by_name,omitempty"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 // BCCImportHandler handles partner BCC attendance file import endpoints.
@@ -229,6 +230,16 @@ func (h *BCCImportHandler) ListPartnerImports(c *gin.Context) {
 	// Partners only see their own uploads; admin sees all.
 	if userRole == string(domain.RoleQuanly) {
 		filters.UploadedBy = &userID
+	} else if ub := strings.TrimSpace(c.Query("uploaded_by")); ub != "" {
+		// Cross-partner viewers (admin) can narrow the history to one
+		// uploader; the quanly scope above already pins its own filter.
+		ub64, err := strconv.ParseUint(ub, 10, 64)
+		if err != nil || ub64 == 0 {
+			response.BadRequest(c, "uploaded_by không hợp lệ")
+			return
+		}
+		ubID := uint(ub64)
+		filters.UploadedBy = &ubID
 	}
 
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -385,6 +396,7 @@ func assetToImportItem(a *domain.Asset) *bccImportItem {
 		BCCImportStats: meta,
 		ID:             a.ID,
 		UploadedBy:     a.UploadedBy,
+		UploadedByName: a.Uploader.Fullname,
 		CreatedAt:      a.CreatedAt,
 	}
 }

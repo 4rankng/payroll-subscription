@@ -8,6 +8,19 @@ vi.mock('@/hooks/timesheet/usePartnerImportHistory', () => ({
   usePartnerImportHistory: vi.fn(),
 }));
 
+// The sheet reads the viewer role to decide whether the uploader filter is
+// meaningful (quanly's history is self-scoped server-side).
+vi.mock('@/contexts', () => ({
+  useAuth: () => ({ user: { role: 'admin' } }),
+}));
+
+// cmdk (SearchableSelect popover) scrolls the highlighted option into view;
+// jsdom does not implement it.
+Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+  value: () => {},
+  configurable: true,
+});
+
 describe('UploadHistorySheet', () => {
   beforeEach(() => {
     vi.mocked(usePartnerImportHistory).mockReturnValue({
@@ -18,6 +31,7 @@ describe('UploadHistorySheet', () => {
           id: 91,
           project_id: 12,
           uploaded_by: 7,
+          uploaded_by_name: 'Frank Nguyen',
           original_name: 'bang-cham-cong.xlsx',
           for_month: '2026-07',
           status: 'completed',
@@ -107,5 +121,22 @@ describe('UploadHistorySheet', () => {
     );
 
     expect(screen.getByTestId('import-result-counts')).toHaveTextContent('0 thay đổi');
+  });
+
+  it('filters the history by uploader and names the uploader on each row', () => {
+    render(
+      <UploadHistorySheet open onClose={vi.fn()} projects={[{ id: 12, name: 'Dự án A' }]} />,
+    );
+
+    // Row meta carries the uploader name so same-name files from different
+    // uploaders are distinguishable before filtering.
+    expect(screen.getByText(/Frank Nguyen/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Lọc theo người tải lên' }));
+    // The popover option is an element whose whole text is the name.
+    fireEvent.click(screen.getByText('Frank Nguyen'));
+
+    const lastCall = vi.mocked(usePartnerImportHistory).mock.lastCall;
+    expect(lastCall?.[0]?.params).toMatchObject({ uploaded_by: 7 });
   });
 });

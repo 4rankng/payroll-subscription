@@ -394,6 +394,7 @@ export interface PartnerImportFile {
   id: number;
   project_id: number;
   uploaded_by: number;
+  uploaded_by_name?: string;
   original_name: string;
   for_month: string; // "2026-05"
   status: 'pending' | 'processing' | 'completed' | 'failed';
@@ -416,6 +417,7 @@ export interface ImportError {
 
 export interface PartnerImportListParams {
   project_id?: number;
+  uploaded_by?: number;
   for_month?: string;
   search?: string;
   sort?: string;
