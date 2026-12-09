@@ -140,7 +140,6 @@ func weeklyBCCAliasShiftRates(flatRates map[string]int, shiftType string) map[wb
 	}
 	aliasDayType := canonicalBCCRateKeySegment(alias.dayType)
 	aliasLeaf := canonicalBCCRateKeySegment(alias.leaf)
-	lookupDayType := canonicalBCCRateKeySegment("ngày thường")
 	rates := make(map[wbccRateKey]int)
 	for path, rate := range flatRates {
 		if rate <= 0 {
@@ -156,9 +155,27 @@ func weeklyBCCAliasShiftRates(flatRates map[string]int, shiftType string) map[wb
 			continue
 		}
 		position := canonicalBCCRateKeySegment(parts[0])
-		rates[wbccRateKey{position: position, dayType: lookupDayType}] = rate
+		rates[wbccRateKey{position: position, dayType: aliasDayType}] = rate
 	}
 	return rates
+}
+
+// weeklyBCCStoreHourType resolves the HourType/DayType a weekly row must
+// STORE so its paytype path prices in the project's bảng lương. Labels the
+// config names directly store verbatim; bare EPE-style labels (HC/TCN/NN/
+// TCNN) store the standard leaf and its day type — what the legacy path and
+// the manual UI write for the same work — so the zero-rate check, payroll
+// pricing, and re-upload replacement (employee, date, hour type) all resolve.
+// ok=false keeps the sheet label verbatim.
+func weeklyBCCStoreHourType(flatRates map[string]int, shiftType string) (hourType, dayType string, ok bool) {
+	if shiftInConfig(flatRates, shiftType) {
+		return "", "", false
+	}
+	alias, ok := weeklyBCCStandardLeafAliases[strings.ToUpper(strings.TrimSpace(shiftType))]
+	if !ok {
+		return "", "", false
+	}
+	return alias.leaf, alias.dayType, true
 }
 
 // weeklyBCCShiftPriceable reports whether a shift can be priced from the

@@ -583,9 +583,18 @@ func (s *BCCImportService) buildWeeklyBCCEntries(
 
 				dateStr := realDate.Format("2006-01-02")
 
-				// WeeklyBCC: all entries are treated as "ngày thường" regardless
-				// of day-of-week — the shift type already encodes the rate.
+				// WeeklyBCC: entries price under "ngày thường" by default —
+				// the shift type encodes the rate. Bare EPE-style labels
+				// (HC/TCN/NN/TCNN) store the standard leaf and its day type
+				// the project's bảng lương already configures, so the row's
+				// paytype path resolves for the zero-rate check and payroll,
+				// and re-uploads replace the same (employee, date, hour type)
+				// rows instead of failing or doubling them.
+				hourType := shiftType
 				dayType := "ngày thường"
+				if leaf, dt, ok := weeklyBCCStoreHourType(flatRatesFor(realDate), shiftType); ok {
+					hourType, dayType = leaf, dt
+				}
 
 				// Zero-hour entries are deletion requests: they carry no rate
 				// burden, so skip the payrate resolution entirely and let the
@@ -596,7 +605,7 @@ func (s *BCCImportService) buildWeeklyBCCEntries(
 						EmployeeID:  assignment.EmployeeID,
 						Date:        dateStr,
 						HoursWorked: entry.Hours,
-						HourType:    shiftType,
+						HourType:    hourType,
 						DayType:     &dayType,
 					})
 					continue
@@ -629,9 +638,6 @@ func (s *BCCImportService) buildWeeklyBCCEntries(
 					})
 					continue
 				}
-
-				// Use shiftType as hourType — it maps directly to the payrate config key.
-				hourType := shiftType
 
 				entries = append(entries, domainservices.BulkCreateTimesheetEntry{
 					ProjectID:   projectID,

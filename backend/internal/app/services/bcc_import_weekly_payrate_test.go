@@ -97,8 +97,8 @@ func TestWeeklyBCCAliasShiftRates(t *testing.T) {
 	if got := weeklyBCCAliasShiftRates(fr, "TCN"); got[key] != 49500 {
 		t.Errorf("TCN alias = %v, want 49500 on %v", got, key)
 	}
-	if got := weeklyBCCAliasShiftRates(fr, "NN"); got[key] != 66000 {
-		t.Errorf("NN alias = %v, want 66000 on %v (rest-day price, lookup day type)", got, key)
+	if got := weeklyBCCAliasShiftRates(fr, "NN"); got[wbccRateKey{position: pos, dayType: canonicalBCCRateKeySegment("ngày nghỉ")}] != 66000 {
+		t.Errorf("NN alias = %v, want 66000 keyed by ngày nghỉ (the row's stored day type)", got)
 	}
 	if got := weeklyBCCAliasShiftRates(fr, "TCNN"); len(got) != 0 {
 		t.Errorf("TCNN alias = %v, want empty (source tăng ca under ngày nghỉ is 0 = not configured)", got)
@@ -137,5 +137,44 @@ func TestWeeklyBCCShiftPriceable(t *testing.T) {
 	}
 	if weeklyBCCShiftPriceable(nil, "HC") {
 		t.Error("empty config must stay unpriceable")
+	}
+}
+
+// Bare EPE-style labels must store the standard leaf + day type so the row's
+// paytype path resolves in the project's bảng lương (zero-rate check, payroll
+// pricing, and replacement by employee+date+hour type). Labels the config
+// names directly keep storing verbatim.
+func TestWeeklyBCCStoreHourType(t *testing.T) {
+	epeConfig := map[string]int{
+		"phổ thông.ngày lễ.ca ngày":     99000,
+		"phổ thông.ngày nghỉ.ca ngày":   66000,
+		"phổ thông.ngày nghỉ.tăng ca":   0,
+		"phổ thông.ngày thường.ca ngày": 33000,
+		"phổ thông.ngày thường.tăng ca": 49500,
+	}
+	cases := []struct {
+		shift              string
+		wantHour, wantDay  string
+		wantOK             bool
+	}{
+		{"HC", "ca ngày", "ngày thường", true},
+		{"TCN", "tăng ca", "ngày thường", true},
+		{"NN", "ca ngày", "ngày nghỉ", true},
+		{"TCNN", "tăng ca", "ngày nghỉ", true},
+		{"ca ngày", "", "", false}, // real leaf — stores verbatim
+		{"OT150", "", "", false},   // unknown label — no translation to hide behind
+	}
+	for _, c := range cases {
+		hour, day, ok := weeklyBCCStoreHourType(epeConfig, c.shift)
+		if ok != c.wantOK || hour != c.wantHour || day != c.wantDay {
+			t.Errorf("weeklyBCCStoreHourType(%q) = (%q, %q, %v), want (%q, %q, %v)",
+				c.shift, hour, day, ok, c.wantHour, c.wantDay, c.wantOK)
+		}
+	}
+
+	// A config that names the label leaf directly (EVA-style) keeps it.
+	evaConfig := map[string]int{"phổ thông.ngày thường.CB N": 36000}
+	if hour, day, ok := weeklyBCCStoreHourType(evaConfig, "CB N"); ok {
+		t.Errorf("labeled leaf must store verbatim, got (%q, %q, %v)", hour, day, ok)
 	}
 }
