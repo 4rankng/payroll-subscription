@@ -230,19 +230,8 @@
     border-radius: 0.5rem;
   }
 
-  [data-admin-ui] .admin-filter-bar input,
-  [data-admin-ui] .admin-filter-bar [role="combobox"] {
-    min-height: 2.75rem;
-  }
-
-  /* Desktop ≥1200px: 36px filter controls (locked density decision). Mobile
-     keeps the 44px floor above; tablets keep the 40px variables.css floor. */
-  @media (min-width: 1200px) {
-    [data-admin-ui] .admin-filter-bar input,
-    [data-admin-ui] .admin-filter-bar [role="combobox"] {
-      min-height: 2.25rem;
-    }
-  }
+  /* One height at every size (h-8): a 44px floor here inflated filter
+     inputs past their 32px pills (PAYSUB-100 geometry), sinking glyphs. */
 
   [data-admin-ui] .admin-empty-state {
     padding-inline: 1.25rem;
@@ -349,10 +338,6 @@
     background: hsl(var(--muted) / 0.42);
   }
 
-  [data-admin-ui] .admin-dashboard-bento [role="button"] {
-    min-height: 2.75rem;
-  }
-
   [data-admin-ui] .admin-page-inner .bg-white {
     background-color: hsl(var(--card));
   }
@@ -393,18 +378,9 @@
     }
   }
 
-  /* Data-dense 36px header/filter inputs are a DESKTOP decision (>=1200px).
-     Tablets (768–1199px) keep the 2.75rem touch floor instead — see the
-     tablet touch floor in variables.css. Buttons are exempt: the Button
-     component owns one height (h-9) at every device size. */
-  @media (min-width: 1200px) {
-    [data-admin-ui] .admin-page-header [data-slot="page-header-controls"] [role="combobox"],
-    [data-admin-ui] .admin-filter-bar input,
-    [data-admin-ui] .admin-filter-bar [role="combobox"],
-    [data-admin-ui] .admin-dashboard-bento [role="button"] {
-      min-height: 2.25rem;
-    }
-  }
+  /* One height at every size (h-8): the old 44px touch floor + 36px desktop
+     floor inflated filter/header inputs past their 32px pills, sinking
+     glyphs below center (PAYSUB-100 geometry). Removed with the h-8 lock. */
 
   @media (max-width: 639px) {
     [data-admin-ui] .admin-page-header {
@@ -431,10 +407,6 @@
     [data-admin-ui] .admin-pagination [role="combobox"] {
       min-width: 2.75rem;
       border-radius: 0.75rem;
-    }
-
-    [data-admin-ui] .admin-pagination [role="combobox"] {
-      min-height: 2.75rem;
     }
 }
 

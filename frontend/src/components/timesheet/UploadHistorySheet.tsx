@@ -146,7 +146,6 @@ function ImportRow({ item, projectMap, onDownload, showProject }: {
           <Button
             variant="ghost"
             size="icon"
-            className="h-11 w-11 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground"
             onClick={() => onDownload(item.id, item.original_name)}
             title="Tải về tệp gốc"
           >
@@ -288,7 +287,6 @@ export const UploadHistorySheet = memo(function UploadHistorySheet({
         <Button
           variant="outline"
           size="icon"
-          className="h-11 w-11 sm:h-8 sm:w-8"
           disabled={page <= 1}
           onClick={() => setPage((p) => p - 1)}
         >
@@ -297,7 +295,6 @@ export const UploadHistorySheet = memo(function UploadHistorySheet({
         <Button
           variant="outline"
           size="icon"
-          className="h-11 w-11 sm:h-8 sm:w-8"
           disabled={page >= totalPages}
           onClick={() => setPage((p) => p + 1)}
         >
@@ -325,7 +322,7 @@ export const UploadHistorySheet = memo(function UploadHistorySheet({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Tìm theo tên tệp…"
               aria-label="Tìm theo tên tệp"
-              className="h-11 sm:h-11 pl-9 pr-9 sm:pl-9 sm:pr-9"
+              className="pl-9 pr-9 sm:pl-9 sm:pr-9"
             />
             {searchInput && (
               <button

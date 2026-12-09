@@ -178,11 +178,8 @@
   border-radius: 0.8rem;
 }
 
-/* Button height is owned by the Button component (h-9 at every device
-   size); only non-button controls keep the 2.75rem floor. */
-[data-partner-ui] .partner-page-header [data-slot="page-header-controls"] [role="combobox"] {
-  min-height: 2.75rem;
-}
+/* Button height is owned by the Button component (h-8 at every device
+   size); the old 2.75rem combobox floor broke the one-height lock. */
 
 /* ============================================================================
  * Filter bar.
@@ -204,10 +201,8 @@
   border-radius: 0.75rem;
 }
 
-[data-partner-ui] .partner-filter-bar input,
-[data-partner-ui] .partner-filter-bar [role="combobox"] {
-  min-height: 2.75rem;
-}
+/* One height at every size (h-8): a 44px floor here inflated filter inputs
+   past their 32px pills (PAYSUB-100 geometry), sinking glyphs below center. */
 
 /* ============================================================================
  * Empty state.
@@ -421,13 +416,8 @@ html.partner-route-active :is([role="menu"], [role="listbox"]) {
   }
 }
 
-@media (min-width: 640px) {
-  [data-partner-ui] .partner-page-header [data-slot="page-header-controls"] [role="combobox"],
-  [data-partner-ui] .partner-filter-bar input,
-  [data-partner-ui] .partner-filter-bar [role="combobox"] {
-    min-height: 2.25rem;
-  }
-}
+/* One height at every size (h-8): the 36px header/filter floor at >=640px
+   inflated inputs past their 32px pills, sinking glyphs — removed. */
 
 /* ============================================================================
  * Small screen (<640px) tuning.

@@ -103,7 +103,7 @@ export const SearchableDropdown = ({
       onClick={isMobile ? () => setOpen(true) : undefined}
       className={cn(
         'inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2.5 py-0 text-xs font-medium outline-none transition-colors duration-100 select-none',
-        isMobile ? 'h-11 min-h-11' : 'h-8',
+        'h-8 tap-target-44',
         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
         !isActive && 'border-border/60 bg-card text-muted-foreground hover:border-border hover:bg-accent/40 hover:text-foreground',
         isActive && 'border-primary/30 bg-primary/8 text-primary hover:bg-primary/12',
@@ -121,7 +121,7 @@ export const SearchableDropdown = ({
       aria-label={selectedOption?.label ? `${placeholder}: ${selectedOption.label}` : placeholder}
       aria-expanded={open}
       onClick={isMobile ? () => setOpen(true) : undefined}
-      className={cn('h-auto justify-between py-2', isMobile ? 'min-h-11' : 'min-h-8', className)}
+      className={cn('h-auto justify-between py-2 min-h-8', className)}
     >
       {selectedOption ? (
         <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">

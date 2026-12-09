@@ -429,27 +429,12 @@
   }
 }
 
-/* ========================================================================
-   TABLET TOUCH FLOOR (768–1199px): the data-dense admin shell renders at
-   desktop scale on tablets (useBreakpoint switch at 768px), which leaves
-   standard inputs/selects at 32/36px — under-thumb controls on an 11"
-   tablet. A min-height floor lifts them to 40px without touching phones
-   (<768px, card layouts) or full desktops (>=1200px). Buttons are exempt:
-   the Button component owns one height (h-9) at every device size.
-   Checkboxes, radios, and switches are excluded (they size themselves).
-   Declared OUTSIDE any cascade layer so it wins over Tailwind utilities
-   (min-h-*) regardless of layer order.
-   ======================================================================== */
-@media (min-width: 768px) and (max-width: 1199.9px) {
-  [data-admin-ui] input:not([type="checkbox"]):not([type="radio"]),
-  [data-admin-ui] select,
-  [data-partner-ui] input:not([type="checkbox"]):not([type="radio"]),
-  [data-partner-ui] select {
-    min-height: 40px;
-  }
-}
+/* Console controls own one height (Input/Select/Button: h-8, tap-target-44
+   covers touch hit areas) — tablet-width min-height floors here used to
+   inflate inputs to 40px inside 32px pills, sinking placeholder glyphs
+   below center on 768–1199px windows. Removed with the h-8 density lock. */
 
-/* ── Overlay contract (staging UI audit §2 / F-01) ──────────────
+/* ── Overlay contract (staging UI audit §2 / F-01) ──
    Single dimmed scrim token shared by every dialog/sheet/drawer
    overlay. Surfaces themselves stay opaque via --popover / --card. */
 :root {

@@ -75,6 +75,11 @@ export const SearchBar = React.memo(function SearchBar({
       )}
     >
       <SearchLg className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
+      {/* leading-[30px] must equal the stretched height (h-8 minus the 1px
+          borders): font-relative line-height makes each engine round the
+          editor's vertical centering independently, sinking glyphs below
+          center on hi-DPI screens (seen ~5px at DPR 2). A line box that
+          fills the input removes the centering arithmetic entirely. */}
       <input
         id={inputId}
         type="text"
@@ -83,7 +88,7 @@ export const SearchBar = React.memo(function SearchBar({
         onChange={handleChange}
         aria-label={inputId ? undefined : placeholder}
         placeholder={placeholder}
-        className="min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-muted-foreground text-foreground"
+        className="min-w-0 flex-1 self-stretch leading-[30px] bg-transparent outline-none placeholder:text-muted-foreground text-foreground"
       />
       {showClearButton && localValue && (
         <button

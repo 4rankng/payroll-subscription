@@ -112,7 +112,7 @@ export const TimesheetFilters = () => {
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-muted-foreground">Trạng thái</Label>
                 <Select value={statusFilter} onValueChange={filters.onStatusChange}>
-                  <SelectTrigger aria-label="Trạng thái bảng công" className="h-11 sm:h-8"><SelectValue placeholder="Tất cả trạng thái" /></SelectTrigger>
+                  <SelectTrigger aria-label="Trạng thái bảng công"><SelectValue placeholder="Tất cả trạng thái" /></SelectTrigger>
                   <SelectContent className="z-40 border border-border bg-card shadow-lg">
                     <SelectItem value="all">Tất cả trạng thái</SelectItem>
                     {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -170,7 +170,7 @@ export const TimesheetFilters = () => {
         placeholder="Dự án"
         searchPlaceholder="Tìm dự án..."
         emptyMessage="Không tìm thấy dự án nào."
-        className="h-11 min-h-11 rounded-lg bg-card px-3 text-sm sm:h-8 sm:min-h-8 sm:rounded-md sm:px-2.5 sm:text-xs"
+        className="rounded-lg bg-card px-3 text-sm sm:rounded-md sm:px-2.5 sm:text-xs"
         allOption={{ value: 'all', label: 'Dự án' }}
         pillStyle
       />
@@ -180,7 +180,7 @@ export const TimesheetFilters = () => {
         onChange={onEmployeeChange}
         selectedProject={selectedProject}
         placeholder="Nhân viên"
-        className="inline-flex h-11 min-h-11 items-center gap-1 rounded-lg border border-border/60 bg-card px-3 py-0 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-100 hover:border-border hover:bg-accent/40 hover:text-foreground sm:h-8 sm:min-h-8 sm:rounded-md sm:px-2.5 sm:text-xs [&>svg]:h-3.5 [&>svg]:w-3.5"
+        className="inline-flex items-center gap-1 rounded-lg border border-border/60 bg-card px-3 py-0 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-100 hover:border-border hover:bg-accent/40 hover:text-foreground sm:rounded-md sm:px-2.5 sm:text-xs [&>svg]:h-3.5 [&>svg]:w-3.5"
         availableEmployees={(shouldUseProjectEmployees ? projectEmployees : []) as unknown as Employee[]}
         includeAvailableOnly={shouldUseProjectEmployees}
         pillStyle

@@ -363,7 +363,7 @@ export function ProjectEmployeesList({
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="min-h-11 sm:h-8 sm:min-h-0 px-2 text-[11px] font-semibold text-primary hover:bg-primary/10 hover:text-primary"
+                              className="px-2 text-[11px] font-semibold text-primary hover:bg-primary/10 hover:text-primary"
                               onClick={() => openEditDialog(employee)}
                               disabled={isUpdatingAssignment}
                             >

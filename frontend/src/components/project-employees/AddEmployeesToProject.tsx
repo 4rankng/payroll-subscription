@@ -480,7 +480,7 @@ export function AddEmployeesToProject({
                 value={paymentSchedule}
                 onValueChange={(value) => setPaymentSchedule(value as 'weekly' | 'monthly' | 'flexible')}
               >
-                <SelectTrigger className="h-11 sm:h-8">
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
