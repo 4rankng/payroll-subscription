@@ -75,6 +75,10 @@ export interface ConsoleDonutProps {
   centreValue: string;
   centreLabel: string;
   className?: string;
+  /** Render the figure inside the ring hole instead of beside it. For short
+   *  figures only — a full currency string outgrows the 78px hole, so those
+   *  keep the default beside-column layout. */
+  figureInside?: boolean;
 }
 
 const RADIUS = 44;
@@ -90,6 +94,7 @@ export function ConsoleDonut({
   centreValue,
   centreLabel,
   className,
+  figureInside,
 }: ConsoleDonutProps): ReactElement {
   const prepared = toDonutSegments(segments);
   const total = prepared.reduce((total, segment) => total + segment.value, 0);
@@ -108,7 +113,7 @@ export function ConsoleDonut({
 
   return (
     <div className={className}>
-      <div className="flex items-center gap-4">
+      <div className={figureInside ? undefined : 'flex items-center gap-4'}>
         <div className="relative w-[84px] shrink-0 md:w-[104px]" role="img" aria-label={`${centreLabel} ${centreValue}`}>
           <svg viewBox="0 0 120 120" className="h-auto w-full">
             <g transform="rotate(-90 60 60)">
@@ -135,16 +140,26 @@ export function ConsoleDonut({
               ))}
             </g>
           </svg>
+          {figureInside && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span className="console-value block font-display text-base font-bold leading-none">
+                {centreValue}
+              </span>
+              <span className="console-kicker mt-1 block">{centreLabel}</span>
+            </div>
+          )}
         </div>
         {/* Figure sits BESIDE the ring, never inside it: a full currency
             string is wider than the 78px hole and used to collide with the
             ring segments. */}
-        <div className="min-w-0 flex-1">
-          <span className="console-value block break-words font-display text-xl font-bold leading-tight">
-            {centreValue}
-          </span>
-          <span className="console-kicker mt-1 block">{centreLabel}</span>
-        </div>
+        {!figureInside && (
+          <div className="min-w-0 flex-1">
+            <span className="console-value block break-words font-display text-xl font-bold leading-tight">
+              {centreValue}
+            </span>
+            <span className="console-kicker mt-1 block">{centreLabel}</span>
+          </div>
+        )}
       </div>
     </div>
   );

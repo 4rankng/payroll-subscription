@@ -69,38 +69,44 @@ export function WorkforceOverviewCard({ month }: WorkforceOverviewCardProps) {
       ) : (
         <div className="flex flex-1 flex-col justify-center gap-2 px-4 py-2 md:gap-4 md:py-5">
           {/* PAYSUB-131: donut + breakdown sit side by side at every width —
-              84px ring on phones, 104px on desktop. */}
-          <div className="flex items-center gap-3 md:gap-5">
-              <ConsoleDonut
-                segments={segments}
-                centreValue={formatInt(totalEmployees)}
-                centreLabel="Tổng NV"
-              />
-              {/* 12px breakdown rows: label left, whole "1.439 NV 82%" figure
-                  right (PAYSUB-130: justify-between gap-2, no dot separator).
-                  flex-1 + min-w-0: take the width left after the donut;
-                  whole units wrap instead of clipping (PAYSUB-129). */}
-              <div className="min-w-0 flex-1 space-y-1.5">
-                {segments.map((seg) => (
-                  // PAYSUB-129/130: label and value stay whole — the label wraps
-                  // as a unit instead of truncating ("Nghỉ / không ho…"), and
-                  // the value keeps one line ("1.439 NV 82%" never splits).
-                  <div key={seg.label} className="flex items-center justify-between gap-2 text-[12px]">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span
-                        className="size-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: seg.color }}
-                        aria-hidden
-                      />
-                      <span className="text-muted-foreground" title={seg.label}>{seg.label}</span>
-                    </span>
-                    <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-foreground">
-                      {seg.display}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              84px ring on phones, 104px on desktop. The figure lives inside
+              the ring hole (short "1.721 / Tổng NV" fits; full currency
+              strings would not), freeing the beside-figure column for the
+              legend so rows never overflow into min-content label collapse. */}
+          <div className="flex items-center gap-3 md:gap-4">
+            <ConsoleDonut
+              segments={segments}
+              centreValue={formatInt(totalEmployees)}
+              centreLabel="Tổng NV"
+              figureInside
+            />
+            {/* 12px breakdown rows: label left, whole "1.439 NV 82%" figure
+                right (PAYSUB-130: justify-between gap-2, no dot separator).
+                flex-1 + min-w-0: take the width left after the donut; whole
+                units wrap instead of clipping (PAYSUB-129). flex-wrap on the
+                row is the tight-width fallback: the value drops below the
+                label rather than crushing the label to one word per line. */}
+            <div className="min-w-0 flex-1 space-y-1.5">
+              {segments.map((seg) => (
+                // PAYSUB-129/130: label and value stay whole — the label wraps
+                // as a unit instead of truncating ("Nghỉ / không ho…"), and
+                // the value keeps one line ("1.439 NV 82%" never splits).
+                <div key={seg.label} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[12px]">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: seg.color }}
+                      aria-hidden
+                    />
+                    <span className="text-muted-foreground" title={seg.label}>{seg.label}</span>
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-foreground">
+                    {seg.display}
+                  </span>
+                </div>
+              ))}
             </div>
+          </div>
 
           {/* Financial footer — single-line tabular figures, no orphan ₫. */}
           <div className="mt-auto grid grid-cols-2 gap-3 border-t pt-3">
