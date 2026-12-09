@@ -248,10 +248,12 @@ func (h *Handler) ListEmployees(c *gin.Context) {
 		}
 	}
 
-	// For the scoped partner list, resolve the partner's claim set so rows can
-	// carry is_claimed (drives the self-service remove affordance).
+	// Resolve the partner's claim set so rows carry is_claimed in BOTH views:
+	// the scoped list drives the self-service remove affordance (PAYSUB-134),
+	// and the global pool needs it to hide "Yêu cầu quản lý" on rows the
+	// partner already manages (claiming stays idempotent server-side).
 	claimedIDs := map[uint]bool{}
-	if !globalPool && h.employeePermissionService != nil {
+	if h.employeePermissionService != nil {
 		uid, err := h.validator.ValidateUserContext(c)
 		if err != nil {
 			response.HandleDomainError(c, err)

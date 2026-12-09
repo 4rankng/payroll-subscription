@@ -20,6 +20,7 @@ import {
   UserPlus01,
 } from "@untitledui/icons";
 import { formatVietnameseDate } from "@/utils/vietnamese";
+import { authManager } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 // Admin preset schedule badges.
@@ -259,7 +260,6 @@ const buildPartnerEmployeeColumns = ({
           accessorFn: (row: Employee) => row.creator_name || "",
           cell: ({ row }: { row: { original: Employee } }) => {
             const employee = row.original;
-            const accessible = employee.is_accessible;
             return (
               <div className="flex items-center justify-between gap-3 min-w-0">
                 <div className="min-w-0">
@@ -272,7 +272,14 @@ const buildPartnerEmployeeColumns = ({
                       : ""}
                   </span>
                 </div>
-                {!accessible && canClaim ? (
+                {/* Claim affordance on every row the quanly does not already
+                    manage: accessibility alone must not hide it — rows visible
+                    via project shares are accessible yet unclaimed, which left
+                    the banner's "Nhấn Yêu cầu quản lý" instruction with no
+                    button to press. Own creations (created_by === me) and
+                    already-claimed rows (is_claimed) are managed by
+                    definition. The claim API is idempotent server-side. */}
+                {canClaim && employee.is_claimed !== true && employee.created_by !== authManager.getUserId() ? (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
