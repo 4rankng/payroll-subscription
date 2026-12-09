@@ -191,6 +191,7 @@ const ProjectCombobox = memo(function ProjectCombobox({
 
 interface ResultSuccessProps {
   result: PartnerImportFile;
+  projectName?: string;
 }
 
 interface ResultCountsProps {
@@ -315,7 +316,7 @@ const ResultErrorDetails = memo(function ResultErrorDetails({
   );
 });
 
-const ResultSuccess = memo(function ResultSuccess({ result }: ResultSuccessProps) {
+const ResultSuccess = memo(function ResultSuccess({ result, projectName }: ResultSuccessProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3 rounded-lg border border-emerald-200 border-l-4 border-l-emerald-500 bg-emerald-50 p-5 dark:border-emerald-700/50 dark:border-l-emerald-500 dark:bg-emerald-900/20">
@@ -327,7 +328,11 @@ const ResultSuccess = memo(function ResultSuccess({ result }: ResultSuccessProps
             Nhập dữ liệu thành công
           </h4>
           <p className="mt-0.5 text-sm text-emerald-700 dark:text-emerald-300/80">
-            Tháng {formatMonthLabel(result.for_month)} · Tất cả dữ liệu hợp lệ đã được nhập.
+            Tháng {formatMonthLabel(result.for_month)}
+            {projectName && <> · Dự án {projectName}</>}
+          </p>
+          <p className="mt-0.5 truncate text-sm text-emerald-700 dark:text-emerald-300/80">
+            Tệp: {result.original_name} · Tất cả dữ liệu hợp lệ đã được nhập.
           </p>
         </div>
         <PartyPopper className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
@@ -467,6 +472,10 @@ export const BCCUploadModal = memo(function BCCUploadModal({
 	} = useBCCUploadModal({ projectId, projects, allowFlexibleEmployeeImport, onClose });
 
   const monthOptions = useMemo(() => getMonthOptions(), []);
+  const selectedProjectName = useMemo(
+    () => projects?.find((p) => String(p.id) === selectedProjectId)?.name,
+    [projects, selectedProjectId],
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -695,7 +704,7 @@ export const BCCUploadModal = memo(function BCCUploadModal({
               result.error_count > 0 ? (
                 <ResultPartial result={result} />
               ) : (
-                <ResultSuccess result={result} />
+                <ResultSuccess result={result} projectName={selectedProjectName} />
               )
             ) : result.status === 'pending' || result.status === 'processing' ? (
               <ImportProcessingState status={result.status} />

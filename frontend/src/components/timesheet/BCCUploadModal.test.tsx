@@ -145,6 +145,8 @@ describe('BCCUploadModal result states', () => {
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('Bỏ qua')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
+    expect(screen.getByText(/Tháng 07\/2026 · Dự án Dự án 7/)).toBeInTheDocument();
+    expect(screen.getByText(/Tệp: bcc\.xlsx · Tất cả dữ liệu hợp lệ đã được nhập\./)).toBeInTheDocument();
     expect(screen.queryByText('Nhập dữ liệu hoàn tất một phần')).not.toBeInTheDocument();
     expect(screen.queryByText('Nhập dữ liệu thất bại')).not.toBeInTheDocument();
   });
