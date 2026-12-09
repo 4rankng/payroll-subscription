@@ -68,6 +68,7 @@ import { setupQueryPersistence } from "@/lib/cache/queryPersister";
 import { isIncognitoMode } from "@/utils/dom-safety";
 import { EnvironmentBanner } from "@/components/EnvironmentBanner";
 import { developmentBannerText, shouldShowDevelopmentBanner } from "@/utils/environment";
+import { useRadixOverlaySentinel } from "@/hooks/useRadixOverlaySentinel";
 
 // Minimal suspense fallback for lazy-loaded pages
 const PageSuspenseFallback = React.memo(() => (
@@ -363,6 +364,7 @@ const AppContent = () => {
 };
 
 const App = () => {
+  useRadixOverlaySentinel();
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
