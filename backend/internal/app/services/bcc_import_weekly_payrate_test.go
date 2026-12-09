@@ -73,3 +73,69 @@ func TestWeeklyBCCWeekendFallbackKey(t *testing.T) {
 		t.Errorf("weeklyBCCWeekendFallbackKey() = %#v, want %#v", got, want)
 	}
 }
+
+// EPE-shaped config: the project prices shifts under the standard Vietnamese
+// leaves (ca ngày / tăng ca) while its files carry bare HC/TCN/NN/TCNN
+// labels. The alias fallback must price those labels from the existing
+// leaves at the same effective rates the legacy path used when EPE's files
+// still shipped their own rate row — no new bảng lương leaves required.
+func TestWeeklyBCCAliasShiftRates(t *testing.T) {
+	fr := map[string]int{
+		"phổ thông.ngày lễ.ca ngày":     99000,
+		"phổ thông.ngày nghỉ.ca ngày":   66000,
+		"phổ thông.ngày nghỉ.tăng ca":   0,
+		"phổ thông.ngày thường.ca ngày": 33000,
+		"phổ thông.ngày thường.tăng ca": 49500,
+	}
+	pos := canonicalBCCRateKeySegment("phổ thông")
+	ngayThuong := canonicalBCCRateKeySegment("ngày thường")
+	key := wbccRateKey{position: pos, dayType: ngayThuong}
+
+	if got := weeklyBCCAliasShiftRates(fr, "HC"); got[key] != 33000 {
+		t.Errorf("HC alias = %v, want 33000 on %v", got, key)
+	}
+	if got := weeklyBCCAliasShiftRates(fr, "TCN"); got[key] != 49500 {
+		t.Errorf("TCN alias = %v, want 49500 on %v", got, key)
+	}
+	if got := weeklyBCCAliasShiftRates(fr, "NN"); got[key] != 66000 {
+		t.Errorf("NN alias = %v, want 66000 on %v (rest-day price, lookup day type)", got, key)
+	}
+	if got := weeklyBCCAliasShiftRates(fr, "TCNN"); len(got) != 0 {
+		t.Errorf("TCNN alias = %v, want empty (source tăng ca under ngày nghỉ is 0 = not configured)", got)
+	}
+	if got := weeklyBCCAliasShiftRates(fr, "OT150"); got != nil {
+		t.Errorf("unknown label must not alias, got %v", got)
+	}
+
+	// A label the config already names by leaf keeps its own rate through the
+	// direct leaf path; the alias table never overrides it.
+	if !shiftInConfig(fr, "ca ngày") {
+		t.Error("shiftInConfig should find ca ngày leaf")
+	}
+	direct := buildShiftRatesForShift(fr, "ca ngày")
+	if direct[key] != 33000 {
+		t.Errorf("direct leaf path for ca ngày = %v, want 33000 on %v", direct, key)
+	}
+}
+
+func TestWeeklyBCCShiftPriceable(t *testing.T) {
+	epeConfig := map[string]int{
+		"phổ thông.ngày thường.ca ngày": 33000,
+		"phổ thông.ngày thường.tăng ca": 49500,
+		"phổ thông.ngày nghỉ.ca ngày":   66000,
+	}
+	for _, shift := range []string{"HC", "TCN", "NN"} {
+		if !weeklyBCCShiftPriceable(epeConfig, shift) {
+			t.Errorf("weeklyBCCShiftPriceable(%q) = false, want true via standard-leaf alias", shift)
+		}
+	}
+	if weeklyBCCShiftPriceable(epeConfig, "TCNN") {
+		t.Error("TCNN with zero source rate must stay unpriceable")
+	}
+	if weeklyBCCShiftPriceable(epeConfig, "OT300") {
+		t.Error("unknown shift must stay unpriceable")
+	}
+	if weeklyBCCShiftPriceable(nil, "HC") {
+		t.Error("empty config must stay unpriceable")
+	}
+}

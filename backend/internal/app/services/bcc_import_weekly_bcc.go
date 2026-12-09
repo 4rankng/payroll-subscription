@@ -194,7 +194,7 @@ func weeklyBCCConfigError(
 				if len(fr) == 0 {
 					return fmt.Sprintf("không tìm thấy cấu hình lương cho ngày %s", dateKey)
 				}
-				if !shiftInConfig(fr, sheet.ShiftType) {
+				if !weeklyBCCShiftPriceable(fr, sheet.ShiftType) {
 					return fmt.Sprintf("ca làm \"%s\" không có trong cấu hình lương cho ngày %s. Các ca làm khả dụng: %s",
 						sheet.ShiftType, dateKey, strings.Join(getShiftTypes(fr), ", "))
 				}
@@ -523,6 +523,13 @@ func (s *BCCImportService) buildWeeklyBCCEntries(
 				return sr
 			}
 			sr := buildShiftRatesForShift(flatRatesFor(d), shiftType)
+			if len(sr) == 0 {
+				// Bare EPE-style labels (HC/TCN/NN/TCNN) price from the
+				// standard leaves the project already configures — the same
+				// effective prices the legacy path used when these files
+				// still carried their own rate row.
+				sr = weeklyBCCAliasShiftRates(flatRatesFor(d), shiftType)
+			}
 			shiftRatesByDate[k] = sr
 			return sr
 		}

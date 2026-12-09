@@ -112,6 +112,62 @@ func buildShiftRatesForShift(flatRates map[string]int, shiftType string) map[wbc
 	return shiftRates
 }
 
+// weeklyBCCStandardLeafAliases maps bare weekly-block shift labels to the
+// standard Vietnamese shift leaves ("ca ngày" / "tăng ca" under "ngày
+// thường" / "ngày nghỉ"). Partners shipping plain HC/TCN/NN/TCNN labels
+// (EPE) price from the project's EXISTING bảng lương — the same effective
+// prices their files carried in their own rate row when the legacy path read
+// them — instead of demanding new label leaves. Only consulted when no leaf
+// matches the shift label; partners whose leaves name their labels
+// (BCC-HC sheets, "HC 100%" block labels) are untouched.
+var weeklyBCCStandardLeafAliases = map[string]struct{ dayType, leaf string }{
+	"HC":   {"ngày thường", "ca ngày"},
+	"TCN":  {"ngày thường", "tăng ca"},
+	"NN":   {"ngày nghỉ", "ca ngày"},
+	"TCNN": {"ngày nghỉ", "tăng ca"},
+}
+
+// weeklyBCCAliasShiftRates prices a bare shift label from the standard
+// leaves of the flattened payrate. Every matched position's rate lands on
+// the "ngày thường" lookup key the weekly pipeline prices by — the shift
+// label already encodes the day type, so NN/TCNN still resolve while the
+// lookup stays on its fixed day type. Zero source rates mean "not
+// configured" and are skipped, matching buildShiftRatesForShift.
+func weeklyBCCAliasShiftRates(flatRates map[string]int, shiftType string) map[wbccRateKey]int {
+	alias, ok := weeklyBCCStandardLeafAliases[strings.ToUpper(strings.TrimSpace(shiftType))]
+	if !ok {
+		return nil
+	}
+	aliasDayType := canonicalBCCRateKeySegment(alias.dayType)
+	aliasLeaf := canonicalBCCRateKeySegment(alias.leaf)
+	lookupDayType := canonicalBCCRateKeySegment("ngày thường")
+	rates := make(map[wbccRateKey]int)
+	for path, rate := range flatRates {
+		if rate <= 0 {
+			continue
+		}
+		parts := strings.Split(path, ".")
+		if len(parts) < 3 {
+			continue
+		}
+		dayType := canonicalBCCRateKeySegment(strings.Join(parts[1:len(parts)-1], "."))
+		leaf := canonicalBCCRateKeySegment(parts[len(parts)-1])
+		if dayType != aliasDayType || leaf != aliasLeaf {
+			continue
+		}
+		position := canonicalBCCRateKeySegment(parts[0])
+		rates[wbccRateKey{position: position, dayType: lookupDayType}] = rate
+	}
+	return rates
+}
+
+// weeklyBCCShiftPriceable reports whether a shift can be priced from the
+// flattened payrate: either a leaf matches the shift label directly, or the
+// label maps onto a configured standard leaf (weeklyBCCStandardLeafAliases).
+func weeklyBCCShiftPriceable(flatRates map[string]int, shiftType string) bool {
+	return shiftInConfig(flatRates, shiftType) || len(weeklyBCCAliasShiftRates(flatRates, shiftType)) > 0
+}
+
 // canonicalBCCRateKeySegment makes human-facing Vietnamese labels comparable
 // with flattened payrate path segments. Shift keys are matched separately.
 func canonicalBCCRateKeySegment(value string) string {
