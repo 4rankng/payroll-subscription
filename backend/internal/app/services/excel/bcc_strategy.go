@@ -2,7 +2,6 @@ package excel
 
 import (
 	"log/slog"
-	"unicode"
 
 	"github.com/xuri/excelize/v2"
 )
@@ -29,18 +28,23 @@ type BCCParseStrategy interface {
 	Accept(data *BCCImportData) bool
 }
 
-// bccDataStrategies routes BCC workbook parsing in priority order. Legacy
-// first: it is the strictest shape (its pricing comes from a dedicated VND
-// rate row), so a workbook it can actually read must not be re-interpreted by
-// the looser date-row strategy. Date-row takes whatever legacy rejects.
+// bccDataStrategies routes BCC workbook parsing in priority order. Weekly
+// grid first: it is the most specific content fingerprint (a bounded weekly
+// day region with ≤ 14 anchors and a "Tổng hợp" stop marker), so the EVA/EPE
+// weekly variants never fall through to legacy without their family label
+// policy attached. Legacy takes the classic monthly grid and anything
+// weekly-grid rejects; it is still the strictest rateful shape, so a workbook
+// it can read must not be re-interpreted by the looser date-row strategy.
+// Date-row takes whatever both reject.
 //
 // Relationship to bccFormatRegistry (bcc_formats.go): the registry decides
 // which FORMAT family a workbook belongs to for dispatch; this list then
-// arbitrates the one ambiguous case — a "BCC"-named sheet whose content is
-// date-row (partner T09) — by parse-then-verify. Both share their sheet-name
+// arbitrates ambiguous cases — a "BCC"-named sheet whose content is weekly
+// grid or date-row — by parse-then-verify. Both share their sheet-name
 // and fingerprint helpers via shared.go, so there is one definition of each
 // layout test.
 var bccDataStrategies = []BCCParseStrategy{
+	weeklyGridBCCStrategy{},
 	legacyBCCStrategy{},
 	dateRowBCCStrategy{},
 }
@@ -82,9 +86,18 @@ func (legacyBCCStrategy) Format() BCCFormat { return FormatLegacy }
 
 func (legacyBCCStrategy) Match(f *excelize.File) ([]string, bool) {
 	for _, sheet := range f.GetSheetList() {
-		if isBCCSheetName(sheet) {
-			return []string{sheet}, true
+		if !isBCCSheetName(sheet) {
+			continue
 		}
+		// A "BCC"-named sheet whose content is the date-row layout belongs
+		// to the date-row strategy (partner T09): the geometry resolver made
+		// the legacy parser strong enough to also read those sheets' day
+		// grid, so the name alone no longer proves the family. Weekly-grid
+		// sheets are claimed earlier in bccDataStrategies and are unaffected.
+		if isDateRowBCCSheet(f, sheet) {
+			continue
+		}
+		return []string{sheet}, true
 	}
 	return nil, false
 }
@@ -99,26 +112,7 @@ func (legacyBCCStrategy) Parse(f *excelize.File, _ []string) (*BCCImportData, er
 // hour cells — pure-digit "labels" that no legacy template produces, but any
 // numeric sheet does.
 func (legacyBCCStrategy) Accept(data *BCCImportData) bool {
-	if data == nil {
-		return false
-	}
-	labels := make(map[string]bool)
-	for label := range data.ShiftRates {
-		labels[label] = true
-	}
-	for _, emp := range data.Employees {
-		for _, entry := range emp.Entries {
-			labels[entry.ShiftLabel] = true
-		}
-	}
-	for label := range labels {
-		for _, r := range label {
-			if unicode.IsLetter(r) {
-				return true
-			}
-		}
-	}
-	return false
+	return hasAlphabeticShiftLabel(data)
 }
 
 // dateRowBCCStrategy parses partner sheets headed by a full-date header row

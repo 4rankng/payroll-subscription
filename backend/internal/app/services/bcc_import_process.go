@@ -217,7 +217,7 @@ func (s *BCCImportService) processAssetData(
 
 			// Rates follow the entry's own work date: the config
 			// active on `date` prices the row.
-			target, ok := resolveBCCEntryTarget(parsed.ShiftRates, resolver.rateToTargetFor(date, ""), resolver.ratesFor(date), entry.ShiftLabel, date, ratelessFile, labelKeyedFile)
+			target, ok := resolveBCCEntryTarget(parsed.ShiftRates, resolver.rateToTargetFor(date, ""), resolver.ratesFor(date), entry.ShiftLabel, date, ratelessFile, labelKeyedFile, parsed.LabelHourTypes)
 			if !ok {
 				// A zero-hour cell carries no rate burden, so an unpriced column
 				// is not an error — the weekly paths skip rate resolution for

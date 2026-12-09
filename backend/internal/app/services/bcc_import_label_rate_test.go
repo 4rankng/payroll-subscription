@@ -59,14 +59,14 @@ func TestResolveBCCEntryTarget(t *testing.T) {
 	// 1. The file's own rate row wins first.
 	shiftRates := map[string]int64{"HC": 250000}
 	rateToTarget := map[int]rateTarget{250000: {dayType: "ngày thường", hourType: "ca ngày"}}
-	got, ok := resolveBCCEntryTarget(shiftRates, rateToTarget, nil, "HC", wednesday, false, false)
+	got, ok := resolveBCCEntryTarget(shiftRates, rateToTarget, nil, "HC", wednesday, false, false, nil)
 	if !ok || got != (rateTarget{"ngày thường", "ca ngày"}) {
 		t.Fatalf("rate path = %+v ok=%v", got, ok)
 	}
 
 	// 2. Date-row label-keyed resolution: CN names a payrate leaf (Chủ Nhật).
 	dateRowRates := map[string]int{"phổ thông.ngày nghỉ.CN": 500000}
-	got, ok = resolveBCCEntryTarget(nil, nil, dateRowRates, "CN", wednesday, true, true)
+	got, ok = resolveBCCEntryTarget(nil, nil, dateRowRates, "CN", wednesday, true, true, nil)
 	if !ok || got.dayType != "ngày nghỉ" || got.hourType != "CN" {
 		t.Fatalf("label-keyed CN = %+v ok=%v, want ngày nghỉ/CN", got, ok)
 	}
@@ -75,20 +75,20 @@ func TestResolveBCCEntryTarget(t *testing.T) {
 	// "ca ngày", so a Wednesday CN entry resolves via the calendar — the
 	// date-row CN leaf must NOT capture it.
 	legacyRates := map[string]int{"phổ thông.ngày nghỉ.CN": 500000, "phổ thông.ngày thường.ca ngày": 200000}
-	got, ok = resolveBCCEntryTarget(nil, nil, legacyRates, "CN", wednesday, true, false)
+	got, ok = resolveBCCEntryTarget(nil, nil, legacyRates, "CN", wednesday, true, false, nil)
 	if !ok || got.dayType != "ngày thường" || got.hourType != "ca ngày" {
 		t.Fatalf("legacy CN on Wednesday = %+v ok=%v, want ngày thường/ca ngày", got, ok)
 	}
 
 	// 4. Unknown label on a date-row file: no resolution, caller surfaces the
 	// missing-rate error (without a VND figure).
-	if _, ok := resolveBCCEntryTarget(nil, nil, dateRowRates, "X", wednesday, true, true); ok {
+	if _, ok := resolveBCCEntryTarget(nil, nil, dateRowRates, "X", wednesday, true, true, nil); ok {
 		t.Fatal("unknown label must not resolve")
 	}
 
 	// 5. Rate-carrying files never fall back to the calendar path — an
 	// unknown rate must fail loudly.
-	if _, ok := resolveBCCEntryTarget(shiftRates, rateToTarget, legacyRates, "ZZ", wednesday, false, false); ok {
+	if _, ok := resolveBCCEntryTarget(shiftRates, rateToTarget, legacyRates, "ZZ", wednesday, false, false, nil); ok {
 		t.Fatal("unknown rate on a rate file must not resolve")
 	}
 }

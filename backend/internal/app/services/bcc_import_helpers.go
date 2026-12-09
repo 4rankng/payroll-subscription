@@ -326,6 +326,9 @@ func earliestInMonthDay(employees []excelparser.BCCEmployeeData, year int, month
 // while a date-row config's CN leaf means Chủ Nhật, so label-first would
 // silently re-price old templates. The calendar fallback applies to rateless
 // templates only — rate-carrying files must fail loudly on an unknown rate.
+// familyLabels is the parsing family's rateless label policy (nil when the
+// family has none); a hit there wins over the generic label vocabulary so a
+// family's compact codes never leak across templates.
 func resolveBCCEntryTarget(
 	shiftRates map[string]int64,
 	rateToTarget map[int]rateTarget,
@@ -333,6 +336,7 @@ func resolveBCCEntryTarget(
 	label string,
 	date time.Time,
 	rateless, labelKeyed bool,
+	familyLabels map[string]string,
 ) (rateTarget, bool) {
 	rate := int(shiftRates[label])
 	if target, ok := rateToTarget[rate]; ok {
@@ -344,11 +348,17 @@ func resolveBCCEntryTarget(
 		}
 	}
 	if rateless {
-		if hourType, labelOK := shiftLabelHourType(label); labelOK {
-			cand := rateTarget{dayType: determineDayType(date), hourType: hourType}
-			if flatRatesHaveBucket(flatRates, cand.dayType, cand.hourType) {
-				return cand, true
+		hourType, byFamily := familyLabels[label]
+		if !byFamily {
+			var labelOK bool
+			hourType, labelOK = shiftLabelHourType(label)
+			if !labelOK {
+				return rateTarget{}, false
 			}
+		}
+		cand := rateTarget{dayType: determineDayType(date), hourType: hourType}
+		if flatRatesHaveBucket(flatRates, cand.dayType, cand.hourType) {
+			return cand, true
 		}
 	}
 	return rateTarget{}, false

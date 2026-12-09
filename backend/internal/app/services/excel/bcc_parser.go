@@ -10,11 +10,18 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-// BCCImportData holds all parsed data from a BCC Excel attendance file.
+// BCCImportData holds all parsed data from a BCC attendance Excel file.
 // Month (YYYY-MM) is supplied by the caller, not parsed from the file.
 type BCCImportData struct {
-	ShiftRates map[string]int64 // shift label → VND rate (from row 10, first occurrence wins)
+	ShiftRates map[string]int64 // shift label → VND rate (from the rate row, first occurrence wins)
 	Employees  []BCCEmployeeData
+	// LabelHourTypes is the parsing family's rateless label policy: file
+	// label → payrate hour type ("TCN" → "tăng ca"). Populated only by
+	// families that own a label vocabulary; the legacy import consults it
+	// before the generic rateless vocabulary on rateless files. nil on
+	// rateful files, where pricing is VND rate-is-king and labels never
+	// select a bucket.
+	LabelHourTypes map[string]string `json:"LabelHourTypes,omitempty"`
 }
 
 // BCCEmployeeData holds one employee's parsed attendance entries.
@@ -58,12 +65,15 @@ type bccHeaderMap struct {
 	deptCol    int // column with "Bộ phận" header
 }
 
-// buildBCCHeaderMap scans rows 7 and 8 to find column positions for employee data fields.
-// Headers may be split across both rows (e.g. "CCCD" appears in row 8 while "Họ và tên" in row 7).
+// buildBCCHeaderMap scans rows 5-10 to find column positions for employee data fields.
+// Headers may be split across both rows (e.g. "CCCD" appears in row 8 while "Họ và tên" in row 7),
+// and the weekly template variants raise or lower the whole header block
+// (rows 6-10); identity cells merge vertically, so the anchor row always
+// carries the text.
 func buildBCCHeaderMap(f *excelize.File, sheet string) *bccHeaderMap {
 	hm := &bccHeaderMap{}
 
-	for row := 7; row <= 8; row++ {
+	for row := 5; row <= 10; row++ {
 		for col := 1; col <= 10; col++ {
 			val := bccCell(f, sheet, col, row)
 			v := normHeader(val)
@@ -125,26 +135,27 @@ func buildBCCHeaderMap(f *excelize.File, sheet string) *bccHeaderMap {
 
 // normHeader lives in shared.go (delegates to excelkit.NormalizeHeader).
 
-// ParseBCCFile parses a BCC monthly attendance Excel file.
-// The sheet named "BCC" is used; if absent the first sheet is used.
+// ParseBCCFile parses the legacy-family BCC sheet of a workbook: the header
+// geometry is resolved from content, then identity columns, day anchors, the
+// optional VND rate row and the employee rows are read.
 func ParseBCCFile(f *excelize.File) (*BCCImportData, error) {
-	sheet := resolveBCCSheet(f)
+	return parseBCCSheet(f, resolveBCCSheet(f))
+}
 
-	hm := buildBCCHeaderMap(f, sheet)
-
-	startCol, colToDayNum, stopCol, err := buildDayColMap(f, sheet)
+// parseBCCSheet parses one legacy-family sheet. Strategy implementations
+// call it per matched sheet.
+func parseBCCSheet(f *excelize.File, sheet string) (*BCCImportData, error) {
+	geom, colToDayNum, err := resolveBCCHeaderGeometry(f, sheet)
 	if err != nil {
 		return nil, fmt.Errorf("ParseBCCFile: %w", err)
 	}
-
-	shiftRow, rateRow := detectShiftRows(f, sheet, startCol, stopCol)
-	colToShift := buildShiftColMap(f, sheet, startCol, stopCol, shiftRow)
-	shiftRates := buildShiftRates(f, sheet, colToShift, startCol, stopCol, rateRow)
-
-	startRow := max(shiftRow, rateRow) + 1
-
-	employees := parseEmployees(f, sheet, hm, colToDayNum, colToShift, startCol, stopCol, startRow)
-
+	hm := buildBCCHeaderMap(f, sheet)
+	colToShift := buildShiftColMap(f, sheet, geom.startCol, geom.stopCol, geom.labelRow)
+	var shiftRates map[string]int64
+	if geom.rateRow > 0 {
+		shiftRates = buildShiftRates(f, sheet, colToShift, geom.startCol, geom.stopCol, geom.rateRow)
+	}
+	employees := parseEmployees(f, sheet, hm, colToDayNum, colToShift, geom.startCol, geom.stopCol, geom.firstRow)
 	return &BCCImportData{
 		ShiftRates: shiftRates,
 		Employees:  employees,
@@ -164,19 +175,21 @@ func resolveBCCSheet(f *excelize.File) string {
 	return ""
 }
 
-// buildDayColMap reads the detected day-number row from col index 4 (Column E) onward.
-// Day numbers appear every 4 columns; the number is propagated to all sub-columns
-// of that day group. Returns start column index, colIndex→dayNum map and the stop column index.
+// buildDayColMap reads the detected day-number row from the day region start
+// onward. Day numbers appear every few columns (one per sub-column group);
+// the number is propagated to all sub-columns of that day group. Returns the
+// start column index, colIndex→dayNum map and the stop column index.
 //
 // Day-number cells store the day-of-month as an Excel date serial with format "dd".
 // We read raw (unformatted) values so that serial 22 → "22" (the correct day),
 // rather than letting excelize apply its epoch offset and produce "21".
 //
-// The day-number row itself is detected by detectDayRow: legacy monthly templates
-// put day numbers in row 8 (weekdays T2..CN in row 7), while newer weekly-cycle
-// templates swap the two (day numbers in row 7, weekdays in row 8).
-func buildDayColMap(f *excelize.File, sheet string) (int, map[int]int, int, error) {
-	dataRow := detectDayRow(f, sheet)
+// dayRow is the day-number row resolved by detectDayRow: legacy monthly templates
+// put day numbers in row 8 (weekdays T2..CN in row 7), weekly-cycle templates
+// swap the two (day numbers in row 7, weekdays in row 8), and the weekly grid
+// variants raise the anchors to row 6.
+func buildDayColMap(f *excelize.File, sheet string, dayRow int) (int, map[int]int, int, error) {
+	dataRow := dayRow
 	colToDayNum := make(map[int]int)
 	currentDay := 0
 	stopCol := 200
@@ -227,27 +240,37 @@ func buildDayColMap(f *excelize.File, sheet string) (int, map[int]int, int, erro
 	return startColIdx, colToDayNum, stopCol, nil
 }
 
-// detectDayRow returns the row (7 or 8) that holds the day-of-month numbers.
+// detectDayRow returns the row (6, 7 or 8) that holds the day-of-month numbers.
 //
 // Legacy monthly templates place day numbers in row 8 with weekday abbreviations
-// (T2..CN) in row 7. Newer weekly-cycle templates swap these rows: day numbers in
-// row 7 and weekdays in row 8. We pick the row whose first day number (1-31)
-// appears at the smaller column index — the day region always begins at column I
-// in every known template, so the correct row wins and any stray late numeric
-// cell in the other row (e.g. a partial day range) loses. Row 8 (legacy) wins ties.
+// (T2..CN) in row 7. Weekly-cycle templates swap these rows: day numbers in
+// row 7 and weekdays in row 8. The EVA weekly variant raises the whole header
+// block one row: day numbers in row 6, VND rates in row 8, shift labels in
+// row 9. We pick the candidate row whose first day number appears at the
+// smallest column index — the day region always begins at column I in every
+// known template, so the correct row wins and any stray late numeric cell in
+// another row loses. A rate row can straddle the 1-31 window (46800 decodes
+// as the date 2028-02-17) but starts at a later column than the real day row,
+// so it loses on column order. Ties go to the bottom-most row, which keeps
+// the classic row-7/row-8 choice intact when a full-date helper row sits
+// above the day row.
 func detectDayRow(f *excelize.File, sheet string) int {
-	row8 := firstDayColumn(f, sheet, 8)
-	row7 := firstDayColumn(f, sheet, 7)
-	switch {
-	case row7 == -1:
-		return 8
-	case row8 == -1:
-		return 7
-	case row7 < row8:
-		return 7
-	default:
+	best, bestCol := 0, -1
+	for _, row := range []int{6, 7, 8} {
+		col := firstDayColumn(f, sheet, row)
+		if col == -1 {
+			continue
+		}
+		if bestCol == -1 || col < bestCol {
+			best, bestCol = row, col
+		} else if col == bestCol && row > best {
+			best = row
+		}
+	}
+	if best == 0 {
 		return 8
 	}
+	return best
 }
 
 // firstDayColumn scans columns E..GR (col index 4..200) in row and returns the
@@ -285,52 +308,11 @@ func firstDayColumn(f *excelize.File, sheet string, row int) int {
 }
 
 // weekdayAbbrs is the set of Vietnamese weekday abbreviations that appear in
-// the row above shift labels. Used by detectShiftRows to distinguish weekday
+// the row above shift labels. Used by detectLabelRow to distinguish weekday
 // names from actual shift labels.
 var weekdayAbbrs = map[string]bool{
 	"T2": true, "T3": true, "T4": true, "T5": true,
 	"T6": true, "T7": true, "CN": true,
-}
-
-// detectShiftRows scans rows 9-11 to find which row contains shift labels
-// (e.g. "CB N", "OT N", "HC", "TCN") and which contains rate amounts.
-// Returns (shiftLabelRow, rateRow).
-// Some files have labels in row 10/rates in row 9; others have labels in row 11/rates in row 10.
-// Shift labels are distinguished from weekday abbreviations (T2..CN) by exclusion.
-func detectShiftRows(f *excelize.File, sheet string, startCol, stopCol int) (int, int) {
-	for row := 9; row <= 11; row++ {
-		shiftCount := 0
-		for colIdx := startCol; colIdx < stopCol; colIdx++ {
-			cn, err := excelize.CoordinatesToCellName(colIdx+1, row)
-			if err != nil {
-				continue
-			}
-			val, err := f.GetCellValue(sheet, cn)
-			if err != nil || val == "" {
-				continue
-			}
-			val = strings.TrimSpace(val)
-			// Treat as a shift label if it contains letters AND is not a weekday abbreviation.
-			// Handles both space-containing labels ("CB N", "OT Đ") and compact ones ("HC", "TCN", "NN").
-			if strings.ContainsAny(val, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĐđ") {
-				if !weekdayAbbrs[strings.ToUpper(val)] {
-					shiftCount++
-				}
-			}
-		}
-		if shiftCount >= 2 {
-			// This row has shift labels. Rate row is the row above (if it has numbers).
-			rateRow := row - 1
-			if rateRow < 9 {
-				rateRow = 10
-			}
-			return row, rateRow
-		}
-	}
-	// Fallback to original hardcoded positions
-	slog.Warn("BCC parser: shift-label row not detected, falling back to hardcoded rows 11/10",
-		"startCol", startCol, "stopCol", stopCol)
-	return 11, 10
 }
 
 // buildShiftColMap reads the detected shift label row up to stopCol.
