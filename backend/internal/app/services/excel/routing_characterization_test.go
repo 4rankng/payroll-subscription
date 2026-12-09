@@ -172,9 +172,10 @@ func TestRouting_RealFixturesClassified(t *testing.T) {
 }
 
 // Env-gated real-file sweep: any *.xlsx dropped into testplan/excelfixture
-// (or BCC_REAL_FILE_DIR) is routed through DetectFormat as a smoke check.
-// No assertions beyond no-panic + logged outcome, so new partner files can
-// land without touching this test.
+// (or BCC_REAL_FILE_DIR) is routed through DetectFormat AND its format's
+// parser, mirroring the import service's dispatch. A file that fails
+// detection or parse fails the test — partner files in this directory are
+// expected to import.
 func TestRouting_RealFileDirSweep(t *testing.T) {
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -195,14 +196,32 @@ func TestRouting_RealFileDirSweep(t *testing.T) {
 		}
 		f, err := excelize.OpenFile(filepath.Join(dir, e.Name()))
 		if err != nil {
+			t.Errorf("%s: open: %v", e.Name(), err)
 			continue
 		}
 		det, detErr := DetectFormat(f)
-		switch {
-		case detErr != nil:
-			t.Logf("%s: DetectFormat error: %v", e.Name(), detErr)
+		if detErr != nil {
+			t.Errorf("%s: DetectFormat: %v", e.Name(), detErr)
+			_ = f.Close()
+			continue
+		}
+		var parseErr error
+		switch det.Format {
+		case FormatLegacy, FormatDateRow:
+			_, _, parseErr = ParseBCCData(f)
+		case FormatWeeklyBCC:
+			// Any 31-day month keeps dd-serial anchors (days 1–31) valid;
+			// entry dates are re-derived from the import month downstream.
+			_, parseErr = ParseWeeklyBCCFile(f, det.WeeklyBCCSheets, "2026-01")
+		case FormatWeeklyPayment:
+			_, parseErr = ParseWeeklyPaymentFile(f, det.WeeklyPaymentSheets, "2026-01")
 		default:
-			t.Logf("%s: %v", e.Name(), det.Format)
+			t.Logf("%s: %v (detection-only)", e.Name(), det.Format)
+		}
+		if parseErr != nil {
+			t.Errorf("%s: parse as %v: %v", e.Name(), det.Format, parseErr)
+		} else {
+			t.Logf("%s: %v OK", e.Name(), det.Format)
 		}
 		_ = f.Close()
 		checked++

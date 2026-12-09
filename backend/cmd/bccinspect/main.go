@@ -42,7 +42,7 @@ func main() {
 				formatName(winner), len(data.Employees), len(data.ShiftRates))
 			dumpFirstEmployee(data.Employees)
 		case excelparser.FormatWeeklyBCC:
-			data, perr := excelparser.ParseWeeklyBCCFile(f, det.WeeklyBCCSheets)
+			data, perr := excelparser.ParseWeeklyBCCFile(f, det.WeeklyBCCSheets, os.Getenv("FOR_MONTH"))
 			if perr != nil {
 				fmt.Printf("    ERR: %v\n", perr)
 				break

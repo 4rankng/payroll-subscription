@@ -14,7 +14,7 @@ func parseWeeklyBlockFixture(t *testing.T) map[string]WeeklyBCCSheetData {
 	t.Helper()
 	f := openBCCFixture(t, "weekly_bcc", "lear_monthly.xlsx")
 
-	data, err := ParseWeeklyBCCFile(f, []string{"BCC "})
+	data, err := ParseWeeklyBCCFile(f, []string{"BCC "}, "2026-01")
 	require.NoError(t, err)
 
 	byShift := make(map[string]WeeklyBCCSheetData, len(data.Sheets))

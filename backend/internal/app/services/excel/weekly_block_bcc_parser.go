@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -12,7 +13,9 @@ import (
 
 // Weekly block BCC template family: a calendar-period sheet organized in
 // week blocks (CN→T7) in which one header row carries the identity headers
-// AND one merged date cell per day; below it a weekday row and a category
+// AND one merged anchor cell per day — a full date, or (EPE flavor) a raw
+// day-of-month serial 1–31 in a dd-formatted cell whose month is the import
+// month; below it a weekday row and a category
 // label row; data rows follow. Each day spans a 2-4 sub-column block whose
 // label-row cells carry the project's payrate labels ("HC 100%", "OT 150%",
 // "Đêm 130%", "Đêm 200%", "CN 200%", "CN 270%", "Lễ 300%", "Lễ 390%"); a
@@ -53,6 +56,15 @@ var weeklyBlockCanonicalLabels = map[string]bool{
 	"cn 270%":  true,
 	"lễ 300%":  true,
 	"lễ 390%":  true,
+	// Bare leaf labels some partners ship without a percent suffix (EPE:
+	// HC/TCN weekday columns, NN/TCNN on Sundays). Bare "CN" stays out — it
+	// is the Sunday abbreviation and would false-positive on weekday rows.
+	// A leaf the project's payrate config lacks fails loudly downstream
+	// (weeklyBCCConfigError names it), never silently mis-prices.
+	"hc":   true,
+	"tcn":  true,
+	"nn":   true,
+	"tcnn": true,
 }
 
 // weeklyBlockLayout is the detected geometry of one weekly block sheet,
@@ -61,19 +73,23 @@ var weeklyBlockCanonicalLabels = map[string]bool{
 // findDateRowAndCols pattern.
 type weeklyBlockLayout struct {
 	sttCol         int
-	empCodeCol     int // "Mã nhân viên" — carries the citizen ID (CCCD) in this family
+	empCodeCol     int // identity column — the CCCD when the sheet ships that header, else "Mã nhân viên"
 	nameCol        int // "Họ và tên"
 	labelRow       int
 	firstAnchorCol int
 	stopCol        int // first "tổng…" header cell right of the day region ("Tổng hợp")
 	anchors        map[int]time.Time
+	anchorDays     map[int]int // dd-serial anchors: col → day-of-month; the month arrives as forMonth at parse time
 }
 
 // findWeeklyBlockLayout scans rows 1..12 for the header row: one row
 // carrying STT + Mã nhân viên + Họ và tên (normHeader contains-match) AND
-// ≥ 3 full-date cells (raw serials, 2020–2040 guard) right of the name
-// column. Legacy day-number serials (1–31) fail the date guard, so a legacy
-// day-number grid can never match. The stop column is the first "tổng…"
+// ≥ 3 date anchors right of the name column. An anchor is a full-date cell
+// (raw serial, 2020–2040 guard) or a day-of-month serial 1–31 in a
+// dd-formatted cell (EPE week files; the month arrives at parse time as
+// forMonth). A legacy day-number grid still never matches: its day numbers
+// sit on their own row, not on the identity-header row, and it lacks the
+// label row / Tổng hợp block below. The stop column is the first "tổng…"
 // cell right of the last date anchor; the label row is the first row below
 // the header with ≥ 2 canonical category labels inside the day region.
 //
@@ -135,6 +151,7 @@ func findWeeklyBlockLayout(f *excelize.File, sheet string) (weeklyBlockLayout, e
 		}
 
 		anchors := make(map[int]time.Time)
+		anchorDays := make(map[int]int)
 		for col := nameCol + 1; col <= wbccMaxColScan; col++ {
 			cn, err := excelize.CoordinatesToCellName(col, headerRow)
 			if err != nil {
@@ -144,8 +161,11 @@ func findWeeklyBlockLayout(f *excelize.File, sheet string) (weeklyBlockLayout, e
 			if err != nil || val == "" {
 				continue
 			}
-			if t, ok := parseExcelDate(strings.TrimSpace(val)); ok {
+			v := strings.TrimSpace(val)
+			if t, ok := parseExcelDate(v); ok {
 				anchors[col] = t
+			} else if day, err := strconv.Atoi(v); err == nil && day >= 1 && day <= 31 && isDDFormattedCell(f, sheet, cn) {
+				anchorDays[col] = day
 			}
 		}
 		// dd-serial anchors are a WEEKLY flavor (EPE week files, CN→T7): a
@@ -161,11 +181,19 @@ func findWeeklyBlockLayout(f *excelize.File, sheet string) (weeklyBlockLayout, e
 		if len(distinctDays) > 8 {
 			continue
 		}
-		if len(anchors) < 3 {
+		if len(anchors)+len(anchorDays) < 3 {
 			continue
 		}
 		firstAnchor, lastAnchor := wbccMaxColScan, 0
 		for col := range anchors {
+			if col < firstAnchor {
+				firstAnchor = col
+			}
+			if col > lastAnchor {
+				lastAnchor = col
+			}
+		}
+		for col := range anchorDays {
 			if col < firstAnchor {
 				firstAnchor = col
 			}
@@ -213,6 +241,7 @@ func findWeeklyBlockLayout(f *excelize.File, sheet string) (weeklyBlockLayout, e
 			firstAnchorCol: firstAnchor,
 			stopCol:        stopCol,
 			anchors:        anchors,
+			anchorDays:     anchorDays,
 		}, nil
 	}
 	return weeklyBlockLayout{}, fmt.Errorf("không tìm thấy dòng tiêu đề khối tuần trong sheet")
@@ -233,11 +262,44 @@ func isWeeklyBlockBCCSheet(f *excelize.File, sheet string) bool {
 // citizen ID (WeeklyBCCEmployeeData.EmployeeCode). Entries under unlabeled
 // spare sub-columns (enhanced-Saturday blocks leave 1st/3rd cells blank in
 // the template) are skipped, with one warning per column holding hours > 0
-// so the partner can be told those hours are not imported.
-func parseWeeklyBlockBCCSheet(f *excelize.File, sheet string) ([]WeeklyBCCSheetData, error) {
+// so the partner can be told those hours are not imported. dd-serial day
+// anchors resolve their month from forMonth ("YYYY-MM"/"MM/YYYY").
+func parseWeeklyBlockBCCSheet(f *excelize.File, sheet, forMonth string) ([]WeeklyBCCSheetData, error) {
 	lay, err := findWeeklyBlockLayout(f, sheet)
 	if err != nil {
 		return nil, err
+	}
+
+	// Anchor dates by column: full dates as scanned; dd-serial anchors take
+	// the month from forMonth — weekly files carry days of the import month
+	// only, and a day the month lacks (a 31 cell in a 30-day month) is file
+	// corruption worth rejecting. UTC midnight matches what parseExcelDate
+	// returns for full-date serials.
+	anchorDates := lay.anchors
+	if len(lay.anchorDays) > 0 {
+		year, month, perr := parseForMonth(forMonth)
+		if perr != nil {
+			return nil, fmt.Errorf("file ghi ngày bằng số thứ tự ngày (dd) nhưng tháng import không hợp lệ: %w", perr)
+		}
+		anchorDates = make(map[int]time.Time, len(lay.anchors)+len(lay.anchorDays))
+		for col, d := range lay.anchors {
+			anchorDates[col] = d
+		}
+		// Validate in column order so the rejection names the same day every
+		// run (map iteration is randomized).
+		cols := make([]int, 0, len(lay.anchorDays))
+		for col := range lay.anchorDays {
+			cols = append(cols, col)
+		}
+		slices.Sort(cols)
+		for _, col := range cols {
+			day := lay.anchorDays[col]
+			t := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+			if t.Day() != day {
+				return nil, fmt.Errorf("ngày %d không tồn tại trong tháng %02d/%d — vui lòng kiểm tra lại file", day, int(month), year)
+			}
+			anchorDates[col] = t
+		}
 	}
 
 	warnedSpareCols := make(map[int]bool)
@@ -282,7 +344,7 @@ func parseWeeklyBlockBCCSheet(f *excelize.File, sheet string) ([]WeeklyBCCSheetD
 		// requests), blank cells skipped.
 		currentDate := time.Time{}
 		for col := lay.firstAnchorCol; col < lay.stopCol; col++ {
-			if d, ok := lay.anchors[col]; ok {
+			if d, ok := anchorDates[col]; ok {
 				currentDate = d
 			}
 			if currentDate.IsZero() {

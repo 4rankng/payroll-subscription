@@ -51,7 +51,10 @@ type weeklyBCCHeaderMap struct {
 }
 
 // ParseWeeklyBCCFile parses all BCC-* sheets in a weekly BCC Excel file.
-func ParseWeeklyBCCFile(f *excelize.File, sheetNames []string) (*WeeklyBCCImportData, error) {
+// forMonth ("YYYY-MM" or "MM/YYYY") anchors the weekly block layout's
+// dd-serial day cells (weekly_block_bcc_parser.go); full-date files and the
+// BCC-<shiftType> sheets ignore it.
+func ParseWeeklyBCCFile(f *excelize.File, sheetNames []string, forMonth string) (*WeeklyBCCImportData, error) {
 	result := &WeeklyBCCImportData{}
 
 	for _, sheetName := range sheetNames {
@@ -61,7 +64,7 @@ func ParseWeeklyBCCFile(f *excelize.File, sheetNames []string) (*WeeklyBCCImport
 			// per day share a header row, with a label row beneath the day
 			// region (weekly_block_bcc_parser.go). Each label becomes its
 			// own sheet group.
-			sheets, err := parseWeeklyBlockBCCSheet(f, sheetName)
+			sheets, err := parseWeeklyBlockBCCSheet(f, sheetName, forMonth)
 			if err != nil {
 				return nil, fmt.Errorf("sheet %q: %w", sheetName, err)
 			}

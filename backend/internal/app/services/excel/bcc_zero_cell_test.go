@@ -162,7 +162,7 @@ func TestParseWeeklyBCCFile_ExplicitZeroIsDeletionRequest(t *testing.T) {
 	defer func() { _ = f.Close() }()
 
 	const sheet = "BCC-HC"
-	parsed, err := ParseWeeklyBCCFile(f, []string{sheet})
+	parsed, err := ParseWeeklyBCCFile(f, []string{sheet}, "2026-01")
 	if err != nil {
 		t.Fatalf("ParseWeeklyBCCFile: %v", err)
 	}

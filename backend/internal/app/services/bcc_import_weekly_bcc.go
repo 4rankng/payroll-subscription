@@ -35,7 +35,7 @@ func (s *BCCImportService) processWeeklyBCCUpload(
 	fail := s.bccFailer(ctx, createdAsset, uploaderID, projectID, filename, effectiveMonth)
 
 	// 1. Parse all BCC-* sheets.
-	parsed, err := excelparser.ParseWeeklyBCCFile(xf, formatResult.WeeklyBCCSheets)
+	parsed, err := excelparser.ParseWeeklyBCCFile(xf, formatResult.WeeklyBCCSheets, effectiveMonth)
 	if err != nil {
 		return fail(fmt.Sprintf("lỗi phân tích file BCC tuần: %v", err))
 	}

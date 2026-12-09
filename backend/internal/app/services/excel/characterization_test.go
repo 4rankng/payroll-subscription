@@ -67,7 +67,7 @@ func TestCharacterization_Lear_Weekly(t *testing.T) {
 		t.Fatalf("WeeklyBCCSheets = %v, want [\"BCC \"]", det.WeeklyBCCSheets)
 	}
 
-	data, err := ParseWeeklyBCCFile(f, det.WeeklyBCCSheets)
+	data, err := ParseWeeklyBCCFile(f, det.WeeklyBCCSheets, "2026-01")
 	if err != nil {
 		t.Fatalf("ParseWeeklyBCCFile: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestCharacterization_WeeklyBCC_LGD(t *testing.T) {
 		t.Fatalf("WeeklyBCCSheets = %v, want 7 (BCC-HC…OT390)", det.WeeklyBCCSheets)
 	}
 
-	data, err := ParseWeeklyBCCFile(f, det.WeeklyBCCSheets)
+	data, err := ParseWeeklyBCCFile(f, det.WeeklyBCCSheets, "2026-01")
 	if err != nil {
 		t.Fatalf("ParseWeeklyBCCFile: %v", err)
 	}

@@ -63,7 +63,7 @@ func TestParseWeeklyBCCFile_WithBCClgdFile(t *testing.T) {
 	// Expected visible BCC-* sheets
 	expectedSheets := []string{"BCC-HC", "BCC-OT150", "BCC-OT30", "BCC-OT200", "BCC-OT270", "BCC-OT300", "BCC-OT390"}
 
-	result, err := ParseWeeklyBCCFile(f, expectedSheets)
+	result, err := ParseWeeklyBCCFile(f, expectedSheets, "2026-01")
 	require.NoError(t, err)
 	require.Len(t, result.Sheets, 7)
 
@@ -119,7 +119,7 @@ func TestParseWeeklyBCCFile_DateColumns(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = f.Close() }()
 
-	result, err := ParseWeeklyBCCFile(f, []string{"BCC-HC"})
+	result, err := ParseWeeklyBCCFile(f, []string{"BCC-HC"}, "2026-01")
 	require.NoError(t, err)
 	require.Len(t, result.Sheets, 1)
 

@@ -1,113 +1,105 @@
+
+!.vscode/extensions.json
 # === Backend (Go) ===
-.codex
-.qa/*
+# === Database volumes ===
+# === Editor/IDE ===
+# === Frontend (React/Node) ===
+# === Python (scripts) ===
+# === Repowise (repowise-dev/repowise) ===
+# === Shared ===
+# === Tooling ===
+# Added by code-review-graph
+# Integration test binary
+# QA browser artifacts — full-page screenshots of the real dataset (employee PII)
+*.coverprofile
+*.dll
+*.dylib
 *.exe
 *.exe~
-*.dll
-*.so
-*.dylib
-*.test
+*.local
+*.log
+*.njsproj
+*.ntvs*
 *.out
-coverage.*
-*.coverprofile
-profile.cov
-vendor/
-go.work
-go.work.sum
+*.py[cod]
+*.sln
+*.so
+*.suo
+*.sw?
+*.swo
+*.swp
+*.test
+*~
+.DS_Store
+.Python
+.agentkit
+.agents/
+.agentsroom/
+.antigravitycli/
+.claude/
+.code-review-graph/
+.codegraph/
+.codewhale/
+.codex
+.crush/
+.env
+.env.docker
+.env.local
 .gocache
 .gocache/*
-bin/
+.idea/
+.kiro
+.mcp.json
+.omc/
+.opencode/
+.pytest_cache/
+.qa/*
+.repowise/
+.shipmate/
+.superpowers/
+.tox/
+.vscode/
+.vscode/*
+.zcode/
+/repomix-output.xml
+HANDOFF.md
+__pycache__/
 api/openapi/
-
-# Integration test binary
 backend/integration
-tests/integration/results/
-sandbox/onepay/onepay-mock
-
-# === Frontend (React/Node) ===
-node_modules
+backups/
+bin/
+build-errors.log
+coverage.*
+dev-dist/
 dist
 dist-ssr
-dev-dist/
-*.local
+frontend/coverage/
+frontend/playwright-report/
+frontend/qa/ops-mcp-install/
+frontend/qa/payment-history-ledger/
+frontend/test-results/
+go.work
+go.work.sum
+graphify-out/
+kanban/
+lerna-debug.log*
+logs/
+mysql_data/
+node_modules
 npm-debug.log*
+pnpm-debug.log*
+profile.cov
+qa-*.cjs
+qa/*
+redis_data/
+sandbox/onepay/onepay-mock
+screenshot.mjs
+temp/
+testplan/excelfixture/
+tests/integration/results/
+tmp/
+uploads/
+vendor/
+venv/
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-# === Shared ===
-.env
-.env.local
-.env.docker
-build-errors.log
-logs/
-*.log
-tmp/
-temp/
-uploads/
-.DS_Store
-
-# === Editor/IDE ===
-.idea/
-.vscode/*
-!.vscode/extensions.json
-*.swp
-*.swo
-*.sln
-*.sw?
-*.suo
-*.ntvs*
-*.njsproj
-*~
-
-# === Tooling ===
-.codegraph/
-graphify-out/
-.kiro
-.claude/
-.crush/
-.antigravitycli/
-.opencode/
-.superpowers/
-.agents/
-.omc/
-.zcode/
-screenshot.mjs
-qa-*.cjs
-
-# === Database volumes ===
-mysql_data/
-redis_data/
-
-# === Python (scripts) ===
-__pycache__/
-*.py[cod]
-.Python
-venv/
-.tox/
-.pytest_cache/
-qa/*
-frontend/test-results/
-frontend/playwright-report/
-# QA browser artifacts — full-page screenshots of the real dataset (employee PII)
-frontend/qa/payment-history-ledger/
-frontend/coverage/
-.agentkit
-
-.mcp.json
-.agentsroom/
-
-# === Repowise (repowise-dev/repowise) ===
-.repowise/
-.vscode/
-# Added by code-review-graph
-.code-review-graph/
-kanban/
-
-.codewhale/
-frontend/qa/ops-mcp-install/
-backups/
-HANDOFF.md
-/repomix-output.xml
-.shipmate/
