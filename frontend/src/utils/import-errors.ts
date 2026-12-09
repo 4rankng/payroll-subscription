@@ -3,6 +3,12 @@ import type { ImportError } from '@/types/api/timesheet.types';
 const TECHNICAL_VALUE_PATTERN =
   /^(?:id\s+\d+)\b|\b(?:onepay|9pay|provider|error|failed|internal|timeout|employee_id)\b|[_{}[\]=]/iu;
 const ISO_DATE_PATTERN = /\b(\d{4})-(\d{2})-(\d{2})\b/u;
+// "ParseBCCFile", "buildDayColMap" — camelCase marks an internal English error
+// tail that must keep the generic mask.
+const CAMEL_CASE_TOKEN_PATTERN = /[a-z][A-Z]/u;
+// Latin Extended-A plus the Vietnamese-specific block (ô, đ, ạ, ế…): evidence
+// the reason is authored Vietnamese guidance, not an internal English error.
+const VIETNAMESE_TEXT_PATTERN = /[\u00C0-\u024F\u1EA0-\u1EFF]/u;
 
 export function getSafeImportErrorReason(reason: string): string {
   const normalized = reason.trim().toLocaleLowerCase('vi');
@@ -73,6 +79,21 @@ export function getSafeImportErrorReason(reason: string): string {
   // behind a generic category label.
   if (normalized.includes('ngoài tháng')) {
     return reason.trim();
+  }
+
+  // Unmatched reasons that are already partner-facing Vietnamese guidance (the
+  // weekly-payment parse failure "Không thể đọc cấu trúc tệp chấm công…", the
+  // template-mismatch notice, STK cross-check mismatches) pass through
+  // verbatim — masking them hid the one sentence the partner needed. Reasons
+  // carrying English internals (camelCase parser names, technical tokens)
+  // keep the generic mask.
+  const trimmed = reason.trim();
+  if (
+    !TECHNICAL_VALUE_PATTERN.test(trimmed) &&
+    !CAMEL_CASE_TOKEN_PATTERN.test(trimmed) &&
+    VIETNAMESE_TEXT_PATTERN.test(trimmed)
+  ) {
+    return trimmed;
   }
 
   return 'Không thể xử lý dòng dữ liệu này';

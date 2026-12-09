@@ -284,3 +284,23 @@ describe('useBCCUploadModal', () => {
 	});
 
 });
+
+describe('groupErrorsByEmployee', () => {
+	it('heads a list with no employee labels as a file-level error', () => {
+		const groups = groupErrorsByEmployee([
+			{ row: 0, employee: '', reason: 'Không thể đọc cấu trúc tệp chấm công. Vui lòng dùng đúng mẫu tệp.' },
+		]);
+		expect(groups.has('Lỗi tệp')).toBe(true);
+		expect(groups.has('Không rõ nhân viên')).toBe(false);
+	});
+
+	it('keeps the unknown-employee heading when named rows share the list', () => {
+		const groups = groupErrorsByEmployee([
+			{ row: 12, employee: 'Nguyễn Văn An', reason: 'Dữ liệu đã tồn tại' },
+			{ row: 30, employee: '', reason: 'dòng thiếu cả mã CCCD và tên nhân viên' },
+		]);
+		expect(groups.has('Nguyễn Văn An')).toBe(true);
+		expect(groups.has('Không rõ nhân viên')).toBe(true);
+		expect(groups.has('Lỗi tệp')).toBe(false);
+	});
+});

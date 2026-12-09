@@ -122,6 +122,45 @@ describe('parseImportErrors', () => {
       .toEqual([{ row: 0, employee: '', reason: raw }]);
   });
 
+  it('passes authored Vietnamese file-level guidance through verbatim', () => {
+    // Weekly-payment parse failure the backend words in clean Vietnamese —
+    // masking it hid the one sentence the partner needed (2026-12-09, project 189).
+    expect(parseImportErrors(JSON.stringify([{
+      row: 0,
+      employee: '',
+      reason: 'Không thể đọc cấu trúc tệp chấm công. Vui lòng dùng đúng mẫu tệp.',
+    }]))).toEqual([{
+      row: 0,
+      employee: '',
+      reason: 'Không thể đọc cấu trúc tệp chấm công. Vui lòng dùng đúng mẫu tệp.',
+      date: undefined,
+    }]);
+    // STK cross-check mismatch: row-level, names the conflicting CCCD owner.
+    expect(parseImportErrors(JSON.stringify([{
+      row: 12,
+      employee: 'Nguyễn Văn An',
+      reason: 'CCCD 031098001111 thuộc về Nguyễn Văn Bình (theo STK), không phải Nguyễn Văn An — có thể sai CCCD',
+    }]))).toEqual([{
+      row: 12,
+      employee: 'Nguyễn Văn An',
+      reason: 'CCCD 031098001111 thuộc về Nguyễn Văn Bình (theo STK), không phải Nguyễn Văn An — có thể sai CCCD',
+      date: undefined,
+    }]);
+  });
+
+  it('keeps masking reasons that carry English internals or camelCase parser names', () => {
+    expect(parseImportErrors(JSON.stringify([{
+      row: 0,
+      employee: '',
+      reason: 'lỗi phân tích file BCC: ParseBCCFile: buildDayColMap: no day-of-month columns found in rows 7-8',
+    }]))).toEqual([{
+      row: 0,
+      employee: '',
+      reason: 'Không thể xử lý dòng dữ liệu này',
+      date: undefined,
+    }]);
+  });
+
   it('keeps the affected date beside the future-attendance reason so duplicates stay groupable', () => {
     expect(parseImportErrors(JSON.stringify([{
       employee: 'Nguyễn Văn An',

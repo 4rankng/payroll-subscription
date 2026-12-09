@@ -66,9 +66,13 @@ export function buildFailureSummary(
 export function groupErrorsByEmployee(
   errors: ImportError[],
 ): Map<string, ImportError[]> {
+  // A list with no employee labels at all is a whole-file failure (template
+  // mismatch, unreadable structure) — head it as a file error instead of
+  // blaming an unknown employee.
+  const fileLevel = errors.every((e) => !e.employee);
   const map = new Map<string, ImportError[]>();
   for (const e of errors) {
-    const key = e.employee || 'Không rõ nhân viên';
+    const key = e.employee || (fileLevel ? 'Lỗi tệp' : 'Không rõ nhân viên');
     const list = map.get(key) || [];
     list.push(e);
     map.set(key, list);
