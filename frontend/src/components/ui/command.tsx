@@ -49,8 +49,10 @@ const CommandInput = React.forwardRef<
       className={cn(
         // leading matches the heights (h-11 / sm:h-8; no vertical padding —
         // the wrapper owns spacing): font-relative line-height sinks input
-        // glyphs below center on hi-DPI screens.
-        "flex h-11 w-full rounded-md bg-transparent sm:h-8 leading-[44px] sm:leading-[32px] typography-body-medium !outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        // glyphs below center on hi-DPI screens. `!` beats the sm:
+        // typography-body-medium variant, which sorts after utilities and
+        // would otherwise re-impose line-height 1.4 at >=sm.
+        "flex h-11 w-full rounded-md bg-transparent sm:h-8 !leading-[44px] sm:!leading-[32px] typography-body-medium !outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}

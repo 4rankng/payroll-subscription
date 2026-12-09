@@ -57,8 +57,10 @@ describe('TimesheetFilters', () => {
     ];
 
     for (const trigger of triggers) {
-      expect(trigger).toHaveClass('sm:min-h-8');
       expect(trigger).toHaveClass('bg-card');
+      // Heights live in the shared components now — call sites must not
+      // re-impose the stale 40/44px floors that broke one-height controls.
+      expect(trigger.className).not.toMatch(/min-h-11|h-11/);
     }
   });
 
