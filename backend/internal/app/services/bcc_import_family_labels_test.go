@@ -22,27 +22,27 @@ func TestResolveBCCEntryTarget_FamilyLabels(t *testing.T) {
 	sunday := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)    // ngày nghỉ
 	family := map[string]string{"TCN": "tăng ca", "NN": "ca ngày"}
 
-	target, ok := resolveBCCEntryTarget(nil, rateToTarget, flatRates, "TCN", wednesday, true, false, family)
+	target, ok := resolveBCCEntryTarget(nil, rateToTarget, flatRates, "TCN", "", wednesday, true, false, family)
 	if !ok || target.dayType != "ngày thường" || target.hourType != "tăng ca" {
 		t.Fatalf("TCN weekday = %v/%v, want ngày thường/tăng ca", ok, target)
 	}
 
-	target, ok = resolveBCCEntryTarget(nil, rateToTarget, flatRates, "NN", sunday, true, false, family)
+	target, ok = resolveBCCEntryTarget(nil, rateToTarget, flatRates, "NN", "", sunday, true, false, family)
 	if !ok || target.dayType != "ngày nghỉ" || target.hourType != "ca ngày" {
 		t.Fatalf("NN rest day = %v/%v, want ngày nghỉ/ca ngày", ok, target)
 	}
 
 	// Without the family policy the generic vocabulary must still refuse
 	// the compact codes.
-	if _, ok = resolveBCCEntryTarget(nil, rateToTarget, flatRates, "TCN", wednesday, true, false, nil); ok {
+	if _, ok = resolveBCCEntryTarget(nil, rateToTarget, flatRates, "TCN", "", wednesday, true, false, nil); ok {
 		t.Fatalf("TCN resolved without the family policy — generic vocabulary leaked")
 	}
-	if _, ok = resolveBCCEntryTarget(nil, rateToTarget, flatRates, "NN", sunday, true, false, nil); ok {
+	if _, ok = resolveBCCEntryTarget(nil, rateToTarget, flatRates, "NN", "", sunday, true, false, nil); ok {
 		t.Fatalf("NN resolved without the family policy — generic vocabulary leaked")
 	}
 
 	// HC stays in the generic vocabulary and keeps working with a nil policy.
-	target, ok = resolveBCCEntryTarget(nil, rateToTarget, flatRates, "HC", wednesday, true, false, nil)
+	target, ok = resolveBCCEntryTarget(nil, rateToTarget, flatRates, "HC", "", wednesday, true, false, nil)
 	if !ok || target.dayType != "ngày thường" || target.hourType != "ca ngày" {
 		t.Fatalf("HC weekday = %v/%v, want ngày thường/ca ngày", ok, target)
 	}
@@ -67,18 +67,37 @@ func TestResolveBCCEntryTarget_DateRowNTLabels(t *testing.T) {
 	wednesday := time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC) // ngày thường
 	family := map[string]string{"NT": "ca ngày", "OT": "tăng ca"}
 
-	target, ok := resolveBCCEntryTarget(nil, rateToTarget, supraRates, "NT", wednesday, true, true, family)
+	target, ok := resolveBCCEntryTarget(nil, rateToTarget, supraRates, "NT", "", wednesday, true, true, family)
 	if !ok || target.dayType != "ngày thường" || target.hourType != "ca ngày" {
 		t.Fatalf("NT weekday = %v/%v, want ngày thường/ca ngày", ok, target)
 	}
-	target, ok = resolveBCCEntryTarget(nil, rateToTarget, supraRates, "OT", wednesday, true, true, family)
+	target, ok = resolveBCCEntryTarget(nil, rateToTarget, supraRates, "OT", "", wednesday, true, true, family)
 	if !ok || target.dayType != "ngày thường" || target.hourType != "tăng ca" {
 		t.Fatalf("OT weekday = %v/%v, want ngày thường/tăng ca", ok, target)
 	}
 
+	// A Supra Saturday ships as NT|OT — the file's own way of saying Saturday
+	// is a worked, normal-rate day (12.2026: only Sundays are CN|OT CN). The
+	// label's day type must outrank the calendar, which calls it ngày nghỉ.
+	saturday := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	target, ok = resolveBCCEntryTarget(nil, rateToTarget, supraRates, "NT", "ngày thường", saturday, true, true, family)
+	if !ok || target.dayType != "ngày thường" || target.hourType != "ca ngày" {
+		t.Fatalf("NT saturday = %v/%v, want ngày thường/ca ngày", ok, target)
+	}
+	target, ok = resolveBCCEntryTarget(nil, rateToTarget, supraRates, "OT", "ngày thường", saturday, true, true, family)
+	if !ok || target.dayType != "ngày thường" || target.hourType != "tăng ca" {
+		t.Fatalf("OT saturday = %v/%v, want ngày thường/tăng ca", ok, target)
+	}
+	// Without the file's label day type the calendar fallback is unchanged:
+	// callers that pass "" get the old Saturday-rest behavior.
+	target, ok = resolveBCCEntryTarget(nil, rateToTarget, supraRates, "NT", "", saturday, true, true, family)
+	if !ok || target.dayType != "ngày nghỉ" || target.hourType != "ca ngày" {
+		t.Fatalf("NT saturday calendar fallback = %v/%v, want ngày nghỉ/ca ngày", ok, target)
+	}
+
 	// The pre-fix behavior: without the family policy NT must still be
 	// refused so unknown labels keep surfacing the loud missing-rate error.
-	if _, ok = resolveBCCEntryTarget(nil, rateToTarget, supraRates, "NT", wednesday, true, true, nil); ok {
+	if _, ok = resolveBCCEntryTarget(nil, rateToTarget, supraRates, "NT", "", wednesday, true, true, nil); ok {
 		t.Fatalf("NT resolved without the family policy — generic vocabulary leaked")
 	}
 
@@ -89,7 +108,7 @@ func TestResolveBCCEntryTarget_DateRowNTLabels(t *testing.T) {
 		"phổ thông.ngày thường.NT": 66666,
 	}
 	leafToTarget := buildRateToTarget(leafRates, "")
-	target, ok = resolveBCCEntryTarget(nil, leafToTarget, leafRates, "NT", wednesday, true, true, family)
+	target, ok = resolveBCCEntryTarget(nil, leafToTarget, leafRates, "NT", "", wednesday, true, true, family)
 	if !ok || target.dayType != "ngày thường" || target.hourType != "NT" {
 		t.Fatalf("NT leaf = %v/%v, want config leaf ngày thường/NT", ok, target)
 	}

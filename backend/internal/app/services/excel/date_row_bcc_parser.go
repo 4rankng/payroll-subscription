@@ -48,11 +48,44 @@ type dateRowEmployeeCols struct {
 // while OT cells priced fine. A config leaf matching the label exactly (e.g.
 // a project whose config defines an NT leaf) still wins: resolveBCCEntryTarget
 // consults labelRateTarget before this policy. CN ("Chủ Nhật") and "OT CN"
-// columns stay on the generic vocabulary — CN already maps to ca ngày with
-// the day type taken from the calendar date, and OT CN contains OT.
+// columns stay on the generic vocabulary — CN already maps to ca ngày and
+// OT CN contains OT; their day type comes from the label day type below.
 var dateRowRatelessLabels = map[string]string{
 	"NT": "ca ngày",
 	"OT": "tăng ca",
+}
+
+// dateRowLabelDayTypes is the date-row family's label → day-type vocabulary:
+// only shift codes whose name names a day type carry one. A block's overtime
+// column ("OT", "OT T7", "OT CN") prices under the day type of the regular
+// column to its left (NT|OT, T7|OT T7, CN|OT CN) — the file's own way of
+// saying which day type the day is. Supra Masan ships Saturdays as NT|OT
+// (worked Saturdays price ngày thường), BUMHAN as T7|OT T7 (ngày nghỉ).
+// Codes outside the map (Samsung SDS's CB) carry no day semantics and keep
+// the calendar fallback, so Saturday-rest templates are unchanged.
+var dateRowLabelDayTypes = map[string]string{
+	"NT": "ngày thường",
+	"T7": "ngày nghỉ",
+	"CN": "ngày nghỉ",
+}
+
+// dateRowBlockDayType resolves a day column's day type from the file's own
+// shift-code row: the column's code when it names a day type, otherwise the
+// code of the block's first sub-column to its left (overtime inherits).
+// Returns "" when neither names one.
+func dateRowBlockDayType(colToShift map[int]string, col int) string {
+	if dt, ok := dateRowLabelDayTypes[canonDateRowLabel(colToShift[col])]; ok {
+		return dt
+	}
+	if dt, ok := dateRowLabelDayTypes[canonDateRowLabel(colToShift[col-1])]; ok {
+		return dt
+	}
+	return ""
+}
+
+// canonDateRowLabel normalizes a shift code for the day-type lookup.
+func canonDateRowLabel(label string) string {
+	return strings.ToUpper(strings.TrimSpace(label))
 }
 
 // ParseDateRowBCCFile parses partner BCC sheets headed by a row of full-date
@@ -169,10 +202,11 @@ func parseDateRowBCCSheet(f *excelize.File, sheet string) ([]BCCEmployeeData, er
 			// skipped above — they carry no information either way.
 			d := currentDate
 			emp.Entries = append(emp.Entries, BCCEntryData{
-				DayNum:     d.Day(),
-				ShiftLabel: label,
-				Hours:      hours,
-				FullDate:   &d,
+				DayNum:       d.Day(),
+				ShiftLabel:   label,
+				Hours:        hours,
+				FullDate:     &d,
+				LabelDayType: dateRowBlockDayType(colToShift, col),
 			})
 		}
 

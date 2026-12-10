@@ -92,14 +92,15 @@ func TestParseDateRowBCCFile(t *testing.T) {
 		t.Fatalf("first employee mismatch: %+v", first)
 	}
 	want := []struct {
-		day   int
-		label string
-		hours float64
-		date  time.Time
+		day     int
+		label   string
+		hours   float64
+		date    time.Time
+		dayType string
 	}{
-		{21, "NT", 9, time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC)},
-		{21, "OT", 1, time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC)},
-		{23, "CN", 8, time.Date(2026, 8, 23, 0, 0, 0, 0, time.UTC)},
+		{21, "NT", 9, time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC), "ngày thường"},
+		{21, "OT", 1, time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC), "ngày thường"}, // inherits the NT block
+		{23, "CN", 8, time.Date(2026, 8, 23, 0, 0, 0, 0, time.UTC), "ngày nghỉ"},
 	}
 	if len(first.Entries) != len(want) {
 		t.Fatalf("entries = %d, want %d (%+v)", len(first.Entries), len(want), first.Entries)
@@ -111,6 +112,16 @@ func TestParseDateRowBCCFile(t *testing.T) {
 		}
 		if got.FullDate == nil || !got.FullDate.Equal(w.date) {
 			t.Errorf("entry %d FullDate = %v, want %v", i, got.FullDate, w.date)
+		}
+		if got.LabelDayType != w.dayType {
+			t.Errorf("entry %d (%s) LabelDayType = %q, want %q", i, got.ShiftLabel, got.LabelDayType, w.dayType)
+		}
+	}
+	// The second employee's T7 column must carry the rest-day label.
+	second := data.Employees[1]
+	for _, e := range second.Entries {
+		if e.ShiftLabel == "T7" && e.LabelDayType != "ngày nghỉ" {
+			t.Errorf("T7 entry LabelDayType = %q, want ngày nghỉ", e.LabelDayType)
 		}
 	}
 }
@@ -128,6 +139,71 @@ func TestParseDateRowBCCFile_LabelHourTypes(t *testing.T) {
 	// 12.2026 failed 70 NT cells before this policy existed.
 	if data.LabelHourTypes["NT"] != "ca ngày" || data.LabelHourTypes["OT"] != "tăng ca" {
 		t.Fatalf("LabelHourTypes = %v, want NT→ca ngày and OT→tăng ca", data.LabelHourTypes)
+	}
+}
+
+// TestParseDateRowBCCFile_SupraSaturdayNT locks the Supra 12.2026 failure:
+// the file ships Saturday blocks as NT|OT (only Sundays are CN|OT CN), so a
+// Saturday entry must carry the file's "ngày thường" label instead of the
+// calendar's ngày nghỉ. A Samsung-style CB|OT block carries no day semantics
+// and stays unlabeled so its calendar fallback is unchanged.
+func TestParseDateRowBCCFile_SupraSaturdayNT(t *testing.T) {
+	f := excelize.NewFile()
+	defer func() { _ = f.Close() }()
+	ws := "M1"
+	if err := f.SetSheetName("Sheet1", ws); err != nil {
+		t.Fatalf("rename sheet: %v", err)
+	}
+	for i, h := range []string{"STT", "Mã NV", "Họ và tên", "TK Ngân hàng"} {
+		_ = f.SetCellValue(ws, cellName(i+1, 5), h)
+	}
+	for col, d := range map[int]time.Time{
+		5:  time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC), // thứ 6
+		8:  time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC), // thứ 7
+		11: time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC), // chủ nhật
+	} {
+		_ = f.SetCellValue(ws, cellName(col, 6), d)
+	}
+	_ = f.SetCellValue(ws, "E8", "CB")
+	_ = f.SetCellValue(ws, "F8", "OT")
+	_ = f.SetCellValue(ws, "H8", "NT")
+	_ = f.SetCellValue(ws, "I8", "OT")
+	_ = f.SetCellValue(ws, "K8", "CN")
+	_ = f.SetCellValue(ws, "L8", "OT CN")
+	_ = f.SetCellValue(ws, "A9", 1)
+	_ = f.SetCellValue(ws, "B9", "031082006094")
+	_ = f.SetCellValue(ws, "C9", "Khổng Văn Tiến")
+	_ = f.SetCellValue(ws, "E9", 8.0) // Samsung-style block: no day semantics
+	_ = f.SetCellValue(ws, "H9", 8.0) // Supra Saturday regular
+	_ = f.SetCellValue(ws, "I9", 2.0) // Supra Saturday overtime
+	_ = f.SetCellValue(ws, "K9", 3.0) // Sunday regular
+
+	data, err := ParseDateRowBCCFile(f, []string{ws})
+	if err != nil {
+		t.Fatalf("ParseDateRowBCCFile error: %v", err)
+	}
+	want := []struct {
+		label   string
+		day     int
+		hours   float64
+		dayType string
+	}{
+		{"CB", 11, 8, ""},            // no day semantics — calendar fallback downstream
+		{"NT", 12, 8, "ngày thường"}, // the file says Saturday is a normal day
+		{"OT", 12, 2, "ngày thường"}, // overtime inherits the NT block
+		{"CN", 13, 3, "ngày nghỉ"},   // Sunday stays a rest day
+	}
+	if len(data.Employees) != 1 || len(data.Employees[0].Entries) != len(want) {
+		t.Fatalf("employees/entries = %d/%d, want 1/%d", len(data.Employees), len(data.Employees[0].Entries), len(want))
+	}
+	for i, w := range want {
+		got := data.Employees[0].Entries[i]
+		if got.ShiftLabel != w.label || got.DayNum != w.day || got.Hours != w.hours {
+			t.Errorf("entry %d = {%s %d %.1f}, want {%s %d %.1f}", i, got.ShiftLabel, got.DayNum, got.Hours, w.label, w.day, w.hours)
+		}
+		if got.LabelDayType != w.dayType {
+			t.Errorf("entry %d (%s) LabelDayType = %q, want %q", i, got.ShiftLabel, got.LabelDayType, w.dayType)
+		}
 	}
 }
 

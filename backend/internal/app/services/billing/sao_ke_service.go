@@ -168,7 +168,7 @@ type SaoKeTimesheetRow struct {
 	EmployeeName string
 	WorkDate     string // dd/mm/yyyy
 	Position     string // project assignment position; default "phổ thông"
-	DayType      string // "ngày thường"; "ngày nghỉ" on Saturdays and Sundays
+	DayType      string // day type the row's paytype was priced under; calendar fallback for legacy rows
 	Shift        string // timesheet paytype label (e.g. shift window, "tăng ca")
 	Hours        float64
 	Amount       int64
@@ -192,6 +192,25 @@ func saoKeMonthLabel(workMonth string) string {
 		return workMonth
 	}
 	return parts[1] + "/" + parts[0]
+}
+
+// saoKeDayType reports the day type the timesheet was actually priced under:
+// the paytype path's own day segment ({position}.{dayType}.{hourType}).
+// Imported rows carry the bucket the BCC file's shift-code row declared, so
+// a Supra Saturday worked under an "NT" column prints "ngày thường" instead
+// of the calendar's "ngày nghỉ". Rows whose paytype has no day segment
+// (freeform shift labels on manually created rows) keep the calendar rule.
+func saoKeDayType(ts *domain.Timesheet) string {
+	parts := strings.Split(ts.PayType, ".")
+	if len(parts) >= 2 {
+		if dt := strings.TrimSpace(parts[len(parts)-2]); dt != "" {
+			return dt
+		}
+	}
+	if wd := ts.Date.In(clock.DefaultLocation).Weekday(); wd == time.Saturday || wd == time.Sunday {
+		return "ngày nghỉ"
+	}
+	return "ngày thường"
 }
 
 // saoKePaidDate is the date a paid timesheet settled on: payment_date,
@@ -350,10 +369,7 @@ func (s *SaoKeService) Collect(ctx context.Context, workMonth time.Time) (*SaoKe
 		data.TimesheetIDs = append(data.TimesheetIDs, ts.ID)
 		data.Total += row.Amount
 
-		dayType := "ngày thường"
-		if wd := ts.Date.In(clock.DefaultLocation).Weekday(); wd == time.Saturday || wd == time.Sunday {
-			dayType = "ngày nghỉ"
-		}
+		dayType := saoKeDayType(ts)
 		position := positions[domain.ProjectEmployeePair{ProjectID: ts.ProjectID, EmployeeID: ts.EmployeeID}]
 		if position == "" {
 			position = "phổ thông"

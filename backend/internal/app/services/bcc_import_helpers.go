@@ -329,11 +329,19 @@ func earliestInMonthDay(employees []excelparser.BCCEmployeeData, year int, month
 // familyLabels is the parsing family's rateless label policy (nil when the
 // family has none); a hit there wins over the generic label vocabulary so a
 // family's compact codes never leak across templates.
+//
+// labelDayType is the day type the file's own shift-code row declares for
+// the column block (date-row family; "" when the code carries no day
+// semantics, e.g. Samsung SDS's CB). Inside the rateless fallback it
+// outranks the calendar: Supra's Saturday "NT" blocks price ngày thường
+// instead of the calendar's ngày nghỉ, while unlabeled columns keep the
+// calendar behavior Saturday-rest templates rely on.
 func resolveBCCEntryTarget(
 	shiftRates map[string]int64,
 	rateToTarget map[int]rateTarget,
 	flatRates map[string]int,
 	label string,
+	labelDayType string,
 	date time.Time,
 	rateless, labelKeyed bool,
 	familyLabels map[string]string,
@@ -356,7 +364,11 @@ func resolveBCCEntryTarget(
 				return rateTarget{}, false
 			}
 		}
-		cand := rateTarget{dayType: determineDayType(date), hourType: hourType}
+		dayType := labelDayType
+		if dayType == "" {
+			dayType = determineDayType(date)
+		}
+		cand := rateTarget{dayType: dayType, hourType: hourType}
 		if flatRatesHaveBucket(flatRates, cand.dayType, cand.hourType) {
 			return cand, true
 		}

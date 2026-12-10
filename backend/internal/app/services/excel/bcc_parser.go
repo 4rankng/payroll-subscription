@@ -54,6 +54,13 @@ type BCCEntryData struct {
 	// (date-row templates). When nil, the pipeline derives the date from
 	// (forMonth year/month, DayNum) as before.
 	FullDate *time.Time
+	// LabelDayType, when set, is the day type the file's own shift-code row
+	// declares for this column block (date-row family): "NT" → "ngày
+	// thường", "T7"/"CN" → "ngày nghỉ"; overtime sub-columns inherit their
+	// block's regular label. Empty for codes that carry no day semantics
+	// (Samsung SDS's CB) and for non-date-row parsers — the import then
+	// falls back to the calendar day type as before.
+	LabelDayType string `json:"labelDayType,omitempty"`
 }
 
 // bccHeaderMap holds dynamically-detected column positions from header rows 7-8.
