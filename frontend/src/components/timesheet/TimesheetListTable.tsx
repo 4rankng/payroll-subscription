@@ -69,6 +69,7 @@ export function TimesheetListTable() {
           totalPages={state.pagination.totalPages}
           totalRecords={state.pagination.totalRecords}
           onPageChange={actions.pageChange}
+          onPageSizeChange={actions.pageSizeChange}
         />
       )}
 

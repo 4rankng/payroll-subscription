@@ -86,8 +86,8 @@ func (s *TimesheetResponseService) ParseTimesheetFilters(ctx context.Context, pa
 	}
 	// Cap the page size: an unbounded pageSize let one request pull an arbitrary
 	// result set into memory and then cache that payload under its own key.
-	if filters.Limit > 100 {
-		filters.Limit = 100
+	if filters.Limit > 200 {
+		filters.Limit = 200
 	}
 
 	if page, ok := params["page"].(int); ok && page > 0 {
