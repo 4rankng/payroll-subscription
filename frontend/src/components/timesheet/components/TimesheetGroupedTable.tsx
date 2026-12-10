@@ -137,9 +137,19 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
               onSortingChange={onSortingChange}
               headClassName="sticky top-0 z-20 border-b border-l border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap"
             />
-            <TableHead className="sticky top-0 z-20 hidden border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap lg:table-cell" style={{ letterSpacing: "0.03em" }}>
-              {userRole === "admin" ? "Dự án · Đơn giá" : "Đơn giá"}
-            </TableHead>
+            {userRole === "admin" ? (
+              <SortableTableHead
+                label="Dự án · Đơn giá"
+                columnId="project"
+                sorting={sorting}
+                onSortingChange={onSortingChange}
+                headClassName="sticky top-0 z-20 border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap"
+              />
+            ) : (
+              <TableHead className="sticky top-0 z-20 hidden border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap lg:table-cell" style={{ letterSpacing: "0.03em" }}>
+                Đơn giá
+              </TableHead>
+            )}
             <SortableTableHead
               label="Thành tiền"
               columnId="amount"
@@ -173,9 +183,10 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
 
 /** Sortable grouped-table columns; the ids must match SORT_FIELD_MAP in
  *  useTimesheetManagement, which maps them to the grouped endpoint's
- *  server-side sort fields. Trạng thái and Dự án stay fixed: status already
- *  has a dedicated filter, and a group can span several projects. */
-type SortableColumnId = "employee" | "shifts" | "hours" | "amount";
+ *  server-side sort fields (every column sorts on the backend — the server
+ *  paginates by employee, so a client-side order would break across pages).
+ *  Trạng thái stays fixed: status already has a dedicated filter. */
+type SortableColumnId = "employee" | "shifts" | "hours" | "amount" | "project";
 
 interface SortableTableHeadProps {
   label: string;
@@ -262,7 +273,17 @@ function orderSiblingRows(
     let j = i;
     while (j < groups.length && groups[j].employeeId === groups[i].employeeId) j++;
     const run = groups.slice(i, j);
-    if (run.length > 1) run.sort((a, b) => (siblingValue(a) - siblingValue(b)) * direction);
+    if (run.length > 1) {
+      if (first.id === "project") {
+        // Project sorts by name, not a number — compare the displayed
+        // preview's project (first entry) with Vietnamese collation.
+        run.sort((a, b) =>
+          (a.entries[0]?.projectName ?? "").localeCompare(b.entries[0]?.projectName ?? "", "vi") * direction
+        );
+      } else {
+        run.sort((a, b) => (siblingValue(a) - siblingValue(b)) * direction);
+      }
+    }
     out.push(...run);
     i = j;
   }

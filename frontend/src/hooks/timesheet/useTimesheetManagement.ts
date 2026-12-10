@@ -48,6 +48,7 @@ export function useTimesheetManagement(config: TimesheetManagementConfig = {}) {
     shifts: 'entry_count',
     hours: 'total_hours',
     amount: 'total_amount',
+    project: 'project',
   }), []);
 
   const { openTimesheetDetails } = useTimesheetModals();

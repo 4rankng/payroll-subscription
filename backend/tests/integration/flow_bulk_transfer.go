@@ -167,7 +167,7 @@ func runBulkTransferTests(client *APIClient, data *TestData, reporter *Reporter)
 	// Admin runs the whole surface: the casbin /api/* wildcard covers the
 	// workbook export and the email dispatch, matching quanly/ketoan/giamdoc.
 	reporter.RunTest(flowBulkTransfer, "Admin exports the workbook and sends the email", func() error {
-		body, ct, _, status, err := postBulkTransferExport(admin, from, to, "weekly")
+		_, ct, _, status, err := postBulkTransferExport(admin, from, to, "weekly")
 		if err != nil {
 			return fmt.Errorf("admin export: %w", err)
 		}

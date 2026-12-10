@@ -532,6 +532,11 @@ func (r *TimesheetQueryRepository) ListGroupedByEmployee(ctx context.Context, fi
 			sortBy = "entry_count"
 		case "date":
 			sortBy = "MAX(timesheets.date)"
+		case "project":
+			// A group spans several projects; MIN(p.name) orders by the
+			// group's alphabetically-first project so same-project employees
+			// sit adjacent across pages.
+			sortBy = "MIN(p.name)"
 		default:
 			sortBy = "e.fullname"
 		}
@@ -546,6 +551,13 @@ func (r *TimesheetQueryRepository) ListGroupedByEmployee(ctx context.Context, fi
 	}
 	offset := filters.Offset
 
+	// Project sort ties constantly (every employee of one project shares the
+	// same MIN(p.name)); the secondary fullname keeps pagination deterministic.
+	orderClause := fmt.Sprintf("%s %s", sortBy, sortOrder)
+	if sortBy == "MIN(p.name)" {
+		orderClause += ", e.fullname ASC"
+	}
+
 	// Execute the grouped query
 	groupQuery := baseQuery.
 		Select(`
@@ -557,7 +569,7 @@ func (r *TimesheetQueryRepository) ListGroupedByEmployee(ctx context.Context, fi
 			COUNT(timesheets.id) as entry_count
 		`).
 		Group("e.id, e.fullname, latest_pe.employee_code").
-		Order(fmt.Sprintf("%s %s", sortBy, sortOrder)).
+		Order(orderClause).
 		Limit(limit).
 		Offset(offset)
 
