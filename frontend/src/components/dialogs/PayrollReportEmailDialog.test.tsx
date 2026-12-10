@@ -8,10 +8,10 @@ import {
   useSendSaokeEmail,
 } from '@/hooks/api/useSaoke';
 import type {
-  SaokeRecipients,
+  EmailRecipients,
   SaokeStatementSummary,
   SendSaokeEmailParams,
-  SendSaokeEmailResult,
+  EmailSendResult,
 } from '@/services/api/billing.service';
 import { PayrollReportEmailDialog } from '@/components/dialogs/PayrollReportEmailDialog';
 
@@ -21,6 +21,7 @@ import { PayrollReportEmailDialog } from '@/components/dialogs/PayrollReportEmai
 // a CC (tùy chọn) field and send what it holds for that send.
 
 vi.mock('@/hooks/api/useSaoke', () => ({
+  saokeKeys: { all: ['saoke'] as const, recipients: ['saoke', 'recipients'] as const },
   useSaokeRecipients: vi.fn(),
   useSaokeSummary: vi.fn(),
   useSendSaokeEmail: vi.fn(),
@@ -34,8 +35,8 @@ vi.mock('@/components/dialogs/SaokePreviewPanel', () => ({
   SaokePreviewPanel: () => null,
 }));
 
-vi.mock('@/components/dialogs/SaokeRecipientsDialog', () => ({
-  SaokeRecipientsDialog: () => null,
+vi.mock('@/components/dialogs/EmailRecipientsDialog', () => ({
+  EmailRecipientsDialog: () => null,
 }));
 
 const mutateAsync = vi.fn();
@@ -43,7 +44,7 @@ const mutateAsync = vi.fn();
 const mockHooks = (to: string[], cc: string[]) => {
   vi.mocked(useSaokeRecipients).mockReturnValue({
     data: { to, cc },
-  } as unknown as UseQueryResult<SaokeRecipients>);
+  } as unknown as UseQueryResult<EmailRecipients>);
   vi.mocked(useSaokeSummary).mockReturnValue({
     data: undefined,
     isPending: true,
@@ -51,7 +52,7 @@ const mockHooks = (to: string[], cc: string[]) => {
   vi.mocked(useSendSaokeEmail).mockReturnValue({
     mutateAsync,
     isPending: false,
-  } as unknown as UseMutationResult<SendSaokeEmailResult, Error, SendSaokeEmailParams>);
+  } as unknown as UseMutationResult<EmailSendResult, Error, SendSaokeEmailParams>);
 };
 
 describe('PayrollReportEmailDialog CC field', () => {

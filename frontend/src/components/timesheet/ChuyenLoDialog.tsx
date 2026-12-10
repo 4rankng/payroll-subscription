@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
   Dialog,
@@ -11,12 +11,17 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
+import { TagInput } from '@/components/ui/tag-input';
 import { ChevronDown, Download01 } from '@untitledui/icons';
-import { useExportBulkTransfer } from '@/hooks/api/useBulkTransfer';
+import { useExportBulkTransfer, useSendBulkTransferEmail, useBulkTransferRecipients, bulkTransferKeys } from '@/hooks/api/useBulkTransfer';
 import { useProjects } from '@/hooks/api/useProjects';
 import { useEmployees } from '@/hooks/api/useEmployees';
 import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
+import { RecipientChips } from '@/components/dialogs/RecipientChips';
+import { EmailRecipientsDialog } from '@/components/dialogs/EmailRecipientsDialog';
+import { billingService } from '@/services/api/billing.service';
 import type { Employee } from '@/types/api/employee.types';
+import { validateEmail } from '@/utils/validators';
 import { cn } from '@/lib/utils';
 
 interface ChuyenLoDialogProps {
@@ -65,7 +70,9 @@ const currentRangeKey = (): RangeKey => {
  * bank file — every approved-but-unpaid timesheet row inside the window,
  * grouped per employee. The window presets follow the platform Kỳ work
  * windows (1–7, 8–14, 15–21, 22–end); Tùy chỉnh sets an arbitrary range and
- * Bộ lọc nâng cao narrows projects/employees.
+ * Bộ lọc nâng cao narrows projects/employees. The same window can also be
+ * emailed: To comes from the persisted mailing list configured via "Thiết
+ * lập" (EmailRecipientsDialog); CC is editable here per send.
  */
 export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
   const [workMonth, setWorkMonth] = useState(currentWorkMonth);
@@ -75,8 +82,12 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [projectIds, setProjectIds] = useState<number[]>([]);
   const [employeeIds, setEmployeeIds] = useState<number[]>([]);
+  const [configOpen, setConfigOpen] = useState(false);
+  const [ccDraft, setCcDraft] = useState<string[] | null>(null);
 
   const exportBulk = useExportBulkTransfer();
+  const sendEmail = useSendBulkTransferEmail();
+  const recipientsQuery = useBulkTransferRecipients(open);
   const projectsQuery = useProjects(open ? { pageSize: 500 } : undefined);
   const employeesQuery = useEmployees(open ? { pageSize: 500 } : undefined);
 
@@ -104,16 +115,37 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
     }
     return unique;
   }, [employeesQuery.data]);
+  const to = recipientsQuery.data?.to ?? [];
+  const savedCc = recipientsQuery.data?.cc ?? [];
+  const cc = ccDraft ?? savedCc;
+  const canSendEmail = rangeValid && to.length > 0 && !sendEmail.isPending;
+
+  // Re-prefill CC from the saved list every time the dialog opens.
+  useEffect(() => {
+    if (open) setCcDraft(null);
+  }, [open]);
+
+  const windowParams = () => ({
+    from_date: effective?.from ?? '',
+    to_date: effective?.to ?? '',
+    ...(projectIds.length > 0 ? { project_ids: projectIds } : {}),
+    ...(employeeIds.length > 0 ? { employee_ids: employeeIds } : {}),
+  });
 
   const handleExport = async () => {
     if (!effective || !rangeValid) return;
     try {
-      await exportBulk.mutateAsync({
-        from_date: effective.from,
-        to_date: effective.to,
-        ...(projectIds.length > 0 ? { project_ids: projectIds } : {}),
-        ...(employeeIds.length > 0 ? { employee_ids: employeeIds } : {}),
-      });
+      await exportBulk.mutateAsync(windowParams());
+      onOpenChange(false);
+    } catch {
+      // Error notification is owned by the hook; keep the dialog open to retry.
+    }
+  };
+
+  const handleSendEmail = async () => {
+    if (!effective || !rangeValid) return;
+    try {
+      await sendEmail.mutateAsync({ ...windowParams(), to, cc });
       onOpenChange(false);
     } catch {
       // Error notification is owned by the hook; keep the dialog open to retry.
@@ -262,9 +294,48 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
               )}
             </CollapsibleContent>
           </Collapsible>
+
+          <div className="space-y-3 border-t border-border/60 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="text-xs font-medium text-muted-foreground">
+                Người nhận email (To) {to.length > 0 && <span className="font-normal">· {to.length}</span>}
+              </Label>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-8 px-3 text-xs"
+                onClick={() => setConfigOpen(true)}
+              >
+                Thiết lập
+              </Button>
+            </div>
+            <RecipientChips
+              emails={to}
+              empty="Chưa có người nhận — bấm Thiết lập để thêm."
+            />
+            <div>
+              <Label
+                htmlFor="chuyen-lo-email-cc"
+                className="mb-1.5 block text-xs font-medium text-muted-foreground"
+              >
+                CC (tùy chọn)
+              </Label>
+              <TagInput
+                id="chuyen-lo-email-cc"
+                value={cc}
+                onChange={(next) => setCcDraft(next)}
+                validateToken={validateEmail}
+                invalidTokenMessage={(token) => `"${token}" không phải email hợp lệ`}
+                placeholder="Nhập email..."
+              />
+              <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+                Chỉ dùng cho lần gửi này.
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-border/60 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-6 py-4">
           <Button
             type="button"
             variant="ghost"
@@ -273,15 +344,35 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
           >
             Hủy
           </Button>
-          <Button
-            type="button"
-            onClick={handleExport}
-            disabled={exportBulk.isPending || !rangeValid}
-          >
-            <Download01 className="mr-1.5 h-4 w-4" />
-            {exportBulk.isPending ? 'Đang xuất...' : 'Xuất Excel'}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSendEmail}
+              disabled={!canSendEmail}
+            >
+              {sendEmail.isPending ? 'Đang gửi...' : 'Gửi email'}
+            </Button>
+            <Button
+              type="button"
+              onClick={handleExport}
+              disabled={exportBulk.isPending || !rangeValid}
+            >
+              <Download01 className="mr-1.5 h-4 w-4" />
+              {exportBulk.isPending ? 'Đang xuất...' : 'Xuất Excel'}
+            </Button>
+          </div>
         </div>
+
+        <EmailRecipientsDialog
+          open={configOpen}
+          onOpenChange={setConfigOpen}
+          recipientsQuery={recipientsQuery}
+          saveRecipients={(params) => billingService.updateBulkTransferRecipients(params)}
+          cacheKey={bulkTransferKeys.recipients}
+          description="Danh sách lưu vào hệ thống và dùng cho mọi lần gửi chuyển lô."
+          idPrefix="chuyen-lo-recipients"
+        />
       </DialogContent>
     </Dialog>
   );

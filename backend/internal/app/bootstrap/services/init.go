@@ -103,7 +103,6 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 	billingService := billing.NewTransferUploadService(repos.TransferUpload, repos.EmployeePayCycle, repos.Timesheet, repos.Employee, transactionManager, assetService, notificationService, logger)
 	billingReportService := billing.NewBillingReportService(repos.BillingReport, repos.EmployeePayCycle, repos.Timesheet, repos.Employee, repos.Project, settingsConfigService, assetService, notificationService, logger)
 	paymentHistoryService := billing.NewPaymentHistoryService(repos.Timesheet, repos.Employee, repos.Project, repos.EmployeePayCycle, repos.TransferUpload, repos.ProjectEmployee, logger)
-	bulkTransferService := billing.NewBulkTransferService(repos.Timesheet, repos.Employee, logger)
 
 	// Step 4: Create domain services using infrastructure ports
 	// Domain services log through the domain Logger port; install the
@@ -135,6 +134,10 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 	// Sao kê statement service (PRD §5.8): workbook export, statement email
 	// and the persisted recipient list (ketoan/giamdoc surface).
 	saoKeService := billing.NewSaoKeService(repos.Timesheet, repos.Employee, repos.Project, settingsService, emailService, logger)
+
+	// Chuyển lô bank-file service: MBank workbook export, email dispatch and
+	// the persisted mailing list (same billing roles as sao kê).
+	bulkTransferService := billing.NewBulkTransferService(repos.Timesheet, repos.Employee, settingsService, emailService, logger)
 
 	// Create query repositories
 	timesheetAnalyticsRepo := repositories.NewTimesheetAnalyticsRepository(db.DB)

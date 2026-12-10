@@ -2,7 +2,7 @@
  * Sổ cái / sao kê data shaping. Pure functions only — pages and
  * dialogs render the results; the .ts = logic rule keeps derivation here.
  */
-import type { EmployeePayCycleRow, SaokeRecipients, TransferUploadSummary } from '@/services/api/billing.service';
+import type { EmployeePayCycleRow, EmailRecipients, TransferUploadSummary } from '@/services/api/billing.service';
 import { DEFAULT_SAOKE_CC, DEFAULT_SAOKE_RECIPIENTS } from '@/constants/emailDefaults';
 
 /** One transfer-upload batch plus the money it settled (from ky-paid rows). */
@@ -36,7 +36,7 @@ export function buildLedgerBatches(
  * First-run seeding: once the API has no lists yet, the canned defaults are
  * what the dialogs prefill — the first save then persists them.
  */
-export function seedSaokeRecipients(current?: SaokeRecipients): SaokeRecipients {
+export function seedSaokeRecipients(current?: EmailRecipients): EmailRecipients {
   if (current && (current.to.length > 0 || current.cc.length > 0)) {
     return { to: [...current.to], cc: [...current.cc] };
   }

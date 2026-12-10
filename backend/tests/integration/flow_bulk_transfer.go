@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -11,6 +12,25 @@ import (
 )
 
 const flowBulkTransfer = "BulkTransfer"
+
+// bulkTransferRecipientsPayload is the GET/PUT /payrolls/bulk-transfer-recipients body.
+type bulkTransferRecipientsPayload struct {
+	Recipients []string `json:"recipients"`
+	CC         []string `json:"cc"`
+}
+
+// bulkTransferEmailPayload is the POST /payrolls/bulk-transfer-email body.
+type bulkTransferEmailPayload struct {
+	FromDate   string   `json:"from_date"`
+	ToDate     string   `json:"to_date"`
+	Recipients []string `json:"recipients"`
+	CC         []string `json:"cc"`
+}
+
+var (
+	bulkTransferTestEmail = "chuyenlo-it@example.com"
+	bulkTransferTestCC    = "ketoan-it@example.com"
+)
 
 // The Chuyển lô export (POST /payrolls/bulk-transfer-export) hands ketoan the
 // MBank eMB_BulkPayment workbook of every approved-but-unpaid timesheet row
@@ -74,8 +94,10 @@ func runBulkTransferTests(client *APIClient, data *TestData, reporter *Reporter)
 		if !strings.Contains(ct, "spreadsheetml") {
 			return fmt.Errorf("content type %q is not xlsx", ct)
 		}
-		if !strings.HasPrefix(disposition, "attachment; filename=MBank_weekly_") {
-			return fmt.Errorf("filename does not follow MBank_<cycle>_<uuid>: %q", disposition)
+		// Filename follows MBank_<day><Mon>.xlsx dated today, e.g. MBank_10Dec.xlsx.
+		if !regexp.MustCompile(`^attachment; filename=MBank_\d{1,2}(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.xlsx$`).
+			MatchString(disposition) {
+			return fmt.Errorf("filename does not follow MBank_<day><Mon>.xlsx: %q", disposition)
 		}
 		f, err := excelize.OpenReader(bytes.NewReader(body))
 		if err != nil {
@@ -95,6 +117,119 @@ func runBulkTransferTests(client *APIClient, data *TestData, reporter *Reporter)
 		}
 		if bank == "" {
 			return fmt.Errorf("bank branch column D3 is empty")
+		}
+		return nil
+	})
+
+	// ── Recipients roundtrip + email dispatch (bank info still intact) ─────
+	admin := client.WithToken(data.AdminToken)
+	defer func() {
+		_, _, _ = ketoan.Put("/api/v1/payrolls/bulk-transfer-recipients", bulkTransferRecipientsPayload{Recipients: []string{}, CC: []string{}})
+	}()
+
+	reporter.RunTest(flowBulkTransfer, "Recipients roundtrip persists To and CC lists", func() error {
+		want := bulkTransferRecipientsPayload{Recipients: []string{bulkTransferTestEmail}, CC: []string{bulkTransferTestCC}}
+		var saved bulkTransferRecipientsPayload
+		if _, err := ketoan.PutInto("/api/v1/payrolls/bulk-transfer-recipients", want, &saved); err != nil {
+			return fmt.Errorf("PUT recipients: %w", err)
+		}
+		var got bulkTransferRecipientsPayload
+		if _, err := ketoan.GetInto("/api/v1/payrolls/bulk-transfer-recipients", &got); err != nil {
+			return fmt.Errorf("GET recipients: %w", err)
+		}
+		if len(got.Recipients) != 1 || got.Recipients[0] != bulkTransferTestEmail {
+			return fmt.Errorf("recipients want [%s], got %v", bulkTransferTestEmail, got.Recipients)
+		}
+		if len(got.CC) != 1 || got.CC[0] != bulkTransferTestCC {
+			return fmt.Errorf("cc want [%s], got %v", bulkTransferTestCC, got.CC)
+		}
+		return nil
+	})
+
+	// Admin holds the same grants via the /api/* casbin wildcard: the Chuyển
+	// lô mailing list is editable by quanly, ketoan, giamdoc and admin.
+	reporter.RunTest(flowBulkTransfer, "Admin reads and updates the persisted recipients", func() error {
+		want := bulkTransferRecipientsPayload{Recipients: []string{bulkTransferTestEmail}, CC: []string{bulkTransferTestCC}}
+		var saved bulkTransferRecipientsPayload
+		if _, err := admin.PutInto("/api/v1/payrolls/bulk-transfer-recipients", want, &saved); err != nil {
+			return fmt.Errorf("PUT recipients as admin: %w", err)
+		}
+		var got bulkTransferRecipientsPayload
+		if _, err := admin.GetInto("/api/v1/payrolls/bulk-transfer-recipients", &got); err != nil {
+			return fmt.Errorf("GET recipients as admin: %w", err)
+		}
+		if len(got.Recipients) != 1 || got.Recipients[0] != bulkTransferTestEmail {
+			return fmt.Errorf("recipients want [%s], got %v", bulkTransferTestEmail, got.Recipients)
+		}
+		return nil
+	})
+
+	// Admin runs the whole surface: the casbin /api/* wildcard covers the
+	// workbook export and the email dispatch, matching quanly/ketoan/giamdoc.
+	reporter.RunTest(flowBulkTransfer, "Admin exports the workbook and sends the email", func() error {
+		body, ct, _, status, err := postBulkTransferExport(admin, from, to, "weekly")
+		if err != nil {
+			return fmt.Errorf("admin export: %w", err)
+		}
+		if status != http.StatusOK || !strings.Contains(ct, "spreadsheetml") {
+			return fmt.Errorf("admin export status=%d ct=%q", status, ct)
+		}
+		resp, status, err := admin.Post("/api/v1/payrolls/bulk-transfer-email", bulkTransferEmailPayload{
+			FromDate:   from,
+			ToDate:     to,
+			Recipients: []string{bulkTransferTestEmail},
+		})
+		if err != nil {
+			return fmt.Errorf("admin email: %w", err)
+		}
+		if status != http.StatusOK || resp.Status == "error" {
+			return fmt.Errorf("admin email want 200, got %d: %s", status, resp.Message)
+		}
+		return nil
+	})
+
+	reporter.RunTest(flowBulkTransfer, "Recipients save rejects a malformed address", func() error {
+		_, status, err := ketoan.PutExpectError("/api/v1/payrolls/bulk-transfer-recipients", bulkTransferRecipientsPayload{
+			Recipients: []string{"khong-phai-email"},
+		})
+		if err != nil {
+			return fmt.Errorf("malformed-address save: %w", err)
+		}
+		if status < 400 {
+			return fmt.Errorf("expected malformed-address save to fail, got status %d", status)
+		}
+		return nil
+	})
+
+	// Email dispatch (dev sandbox provider captures in-process): the message
+	// carries the same workbook the export endpoint streams.
+	reporter.RunTest(flowBulkTransfer, "Email send succeeds with at least one recipient", func() error {
+		resp, status, err := ketoan.Post("/api/v1/payrolls/bulk-transfer-email", bulkTransferEmailPayload{
+			FromDate:   from,
+			ToDate:     to,
+			Recipients: []string{bulkTransferTestEmail},
+			CC:         []string{bulkTransferTestCC},
+		})
+		if err != nil {
+			return fmt.Errorf("POST email: %w", err)
+		}
+		if status != http.StatusOK || resp.Status == "error" {
+			return fmt.Errorf("email send want 200, got %d: %s", status, resp.Message)
+		}
+		return nil
+	})
+
+	reporter.RunTest(flowBulkTransfer, "Email send without recipients is rejected", func() error {
+		_, status, err := ketoan.PostExpectError("/api/v1/payrolls/bulk-transfer-email", bulkTransferEmailPayload{
+			FromDate:   from,
+			ToDate:     to,
+			Recipients: []string{},
+		})
+		if err != nil {
+			return fmt.Errorf("empty-recipient send: %w", err)
+		}
+		if status < 400 {
+			return fmt.Errorf("expected empty-recipient send to fail, got status %d", status)
 		}
 		return nil
 	})

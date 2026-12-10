@@ -28,6 +28,12 @@ const (
 	// settings permissions. Missing rows read as empty lists.
 	SettingKeySaoKeEmailRecipients = "saoke_email_recipients"
 	SettingKeySaoKeEmailCC         = "saoke_email_cc"
+
+	// Chuyển lô bank-file mailing list: same JSON-array ownership model as
+	// the sao kê lists — the bulk-transfer endpoints own these keys so the
+	// billing roles can edit them without holding settings permissions.
+	SettingKeyChuyenLoEmailRecipients = "chuyen_lo_email_recipients"
+	SettingKeyChuyenLoEmailCC         = "chuyen_lo_email_cc"
 )
 
 // DefaultSubscriptionFeePerEmployeePerKy is the flat per-employee-per-Kỳ fee

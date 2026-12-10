@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 
 import {
   billingService,
-  type SaokeRecipients,
+  type EmailRecipients,
   type SaokeStatementSummary,
   type SendSaokeEmailParams,
 } from '@/services/api/billing.service';
@@ -32,7 +32,7 @@ export const useUpdateSaokeRecipients = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (params: { to: string[]; cc: string[] }) => billingService.updateSaokeRecipients(params),
-    onSuccess: (data: SaokeRecipients) => {
+    onSuccess: (data: EmailRecipients) => {
       queryClient.setQueryData(saokeKeys.recipients, data);
       showSuccessNotification('Đã lưu danh sách người nhận sao kê');
     },

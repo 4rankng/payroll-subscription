@@ -19,6 +19,8 @@ const ENDPOINTS = {
   saokeSummary: '/billing/saoke/summary',
   saokeSendEmail: '/billing/saoke/email',
   bulkTransferExport: '/payrolls/bulk-transfer-export',
+  bulkTransferRecipients: '/payrolls/bulk-transfer-recipients',
+  bulkTransferSendEmail: '/payrolls/bulk-transfer-email',
 } as const;
 
 export interface TransferUploadResult {
@@ -85,8 +87,8 @@ export interface UploadOutcome {
   result: TransferUploadResult;
 }
 
-/** Persisted To/CC lists for sao kê email (GET/PUT /billing/saoke/recipients). */
-export interface SaokeRecipients {
+/** Persisted To/CC lists shared by the sao kê and Chuyển lô email sends. */
+export interface EmailRecipients {
   to: string[];
   cc: string[];
 }
@@ -103,6 +105,12 @@ export interface BulkTransferExportParams {
   to_date: string; // YYYY-MM-DD, inclusive
   project_ids?: number[];
   employee_ids?: number[];
+}
+
+/** Chuyển lô email send: the same window/filters plus this send's To/CC. */
+export interface SendBulkTransferEmailParams extends BulkTransferExportParams {
+  to: string[];
+  cc?: string[];
 }
 
 /** One project's row of the sao kê statement summary. */
@@ -142,7 +150,7 @@ export interface BillingReportLine {
   amount_vnd: number;
 }
 
-export interface SendSaokeEmailResult {
+export interface EmailSendResult {
   status: string;
   message: string;
 }
@@ -223,13 +231,13 @@ class BillingService {
    * The API persists a JSON array under the wire key `recipients`; the
    * frontend speaks `to` — mapped here so dialogs stay unchanged.
    */
-  async getSaokeRecipients(): Promise<SaokeRecipients> {
+  async getSaokeRecipients(): Promise<EmailRecipients> {
     const response = await apiClient.get<{ recipients?: string[]; cc?: string[] }>(ENDPOINTS.saokeRecipients);
     return { to: response.data?.recipients ?? [], cc: response.data?.cc ?? [] };
   }
 
   /** Replace the persisted sao kê recipient lists. */
-  async updateSaokeRecipients(params: { to: string[]; cc: string[] }): Promise<SaokeRecipients> {
+  async updateSaokeRecipients(params: { to: string[]; cc: string[] }): Promise<EmailRecipients> {
     const response = await apiClient.put<{ recipients?: string[]; cc?: string[] }>(
       ENDPOINTS.saokeRecipients,
       { recipients: params.to, cc: params.cc },
@@ -249,11 +257,58 @@ class BillingService {
   /**
    * Download the Chuyển lô MBank bank file for one payment window: every
    * approved-but-unpaid timesheet row inside [from_date, to_date] grouped per
-   * employee. Only weekly salary cycles exist, so the server always names the
-   * file MBank_weekly_<uuid>.xlsx via Content-Disposition.
+   * employee. The server names the file MBank_<day><Mon>.xlsx (e.g.
+   * MBank_10Dec.xlsx) via Content-Disposition.
    */
   async exportBulkTransfer(params: BulkTransferExportParams): Promise<void> {
     await apiClient.downloadPost(ENDPOINTS.bulkTransferExport, params);
+  }
+
+  /**
+   * Chuyển lô mailing list (To/CC) behind the dialog's "Thiết lập". Same
+   * wire mapping as sao kê: the API persists `recipients`, the frontend
+   * speaks `to`.
+   */
+  async getBulkTransferRecipients(): Promise<EmailRecipients> {
+    const response = await apiClient.get<{ recipients?: string[]; cc?: string[] }>(ENDPOINTS.bulkTransferRecipients);
+    return { to: response.data?.recipients ?? [], cc: response.data?.cc ?? [] };
+  }
+
+  /** Replace the persisted Chuyển lô mailing list. */
+  async updateBulkTransferRecipients(params: { to: string[]; cc: string[] }): Promise<EmailRecipients> {
+    const response = await apiClient.put<{ recipients?: string[]; cc?: string[] }>(
+      ENDPOINTS.bulkTransferRecipients,
+      { recipients: params.to, cc: params.cc },
+    );
+    return {
+      to: response.data?.recipients ?? params.to,
+      cc: response.data?.cc ?? params.cc,
+    };
+  }
+
+  /**
+   * Email the Chuyển lô MBank workbook for one payment window to the given
+   * To/CC lists. The API body keys are `recipients`/`cc` — mapped from the
+   * frontend `to`.
+   */
+  async sendBulkTransferEmail(params: SendBulkTransferEmailParams): Promise<EmailSendResult> {
+    const response = await apiClient.post<EmailSendResult>(
+      ENDPOINTS.bulkTransferSendEmail,
+      {
+        from_date: params.from_date,
+        to_date: params.to_date,
+        ...(params.project_ids?.length ? { project_ids: params.project_ids } : {}),
+        ...(params.employee_ids?.length ? { employee_ids: params.employee_ids } : {}),
+        recipients: params.to,
+        cc: params.cc ?? [],
+      },
+      {
+        headers: {
+          'Idempotency-Key': createIdempotencyKey('bulk-transfer-email'),
+        },
+      },
+    );
+    return response.data ?? { status: response.status, message: response.message || '' };
   }
 
   /** Per-project sao kê summary for one kỳ lương month (Xem trước). */
@@ -267,8 +322,8 @@ class BillingService {
    * Send the sao kê email for one kỳ lương month to the given To/CC lists.
    * The API body keys are `recipients`/`cc` — mapped from the frontend `to`.
    */
-  async sendSaokeEmail(params: SendSaokeEmailParams): Promise<SendSaokeEmailResult> {
-    const response = await apiClient.post<SendSaokeEmailResult>(
+  async sendSaokeEmail(params: SendSaokeEmailParams): Promise<EmailSendResult> {
+    const response = await apiClient.post<EmailSendResult>(
       ENDPOINTS.saokeSendEmail,
       {
         work_month: params.work_month,

@@ -22,8 +22,3 @@ const EmployeeProfileTemplatePath = "templates/HoSoNhanSu.xlsx"
 
 const MyCompany = "Hệ thống"
 const PartnerCompany = "VFIC Manpower"
-
-// Bulk transfer filename patterns for payment schedule detection
-const CycleMonthly = "monthly"
-const CycleWeekly = "weekly"
-const CycleFlexible = "flexible"

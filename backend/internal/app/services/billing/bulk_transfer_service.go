@@ -8,11 +8,13 @@ import (
 	"strings"
 	"time"
 
+	"api-server/internal/app/dto"
+	appconfig "api-server/internal/app/services/config"
+	"api-server/internal/app/services/notification"
 	"api-server/internal/domain"
 	"api-server/internal/pkg/clock"
 	pkgConstants "api-server/internal/pkg/constants"
 
-	"github.com/google/uuid"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -20,24 +22,34 @@ import (
 // a payment window: every approved-but-unpaid timesheet in the window grouped
 // per employee, one data row per beneficiary, written into the bank's
 // eMB_BulkPayment template so the payer can import it straight into the
-// MBank app. Only weekly salary cycles exist here, so the filename is always
-// MBank_weekly_<uuid>.xlsx. Employees without a complete bank account are
+// app. The filename is MBank_<day><Mon>.xlsx dated today (canonical
+// timezone). Employees without a complete bank account are
 // excluded and reported back instead of silently dropped.
 type BulkTransferService struct {
 	timesheets domain.TimesheetRepository
 	employees  domain.EmployeeRepository
+	settings   *appconfig.SettingsService
+	email      *notification.EmailService
 	logger     *slog.Logger
 }
 
 func NewBulkTransferService(
 	timesheets domain.TimesheetRepository,
 	employees domain.EmployeeRepository,
+	settings *appconfig.SettingsService,
+	email *notification.EmailService,
 	logger *slog.Logger,
 ) *BulkTransferService {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &BulkTransferService{timesheets: timesheets, employees: employees, logger: logger}
+	return &BulkTransferService{
+		timesheets: timesheets,
+		employees:  employees,
+		settings:   settings,
+		email:      email,
+		logger:     logger,
+	}
 }
 
 // BulkTransferRequest is the validated window for one export. FromDate and
@@ -181,11 +193,84 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 	}, nil
 }
 
-// bulkTransferFilename mirrors the bank's own export naming:
-// MBank_weekly_<uuid>.xlsx (only weekly salary cycles exist).
+// BulkTransferRecipients is the persisted Chuyển lô mailing list: the To
+// addresses (used when sending) and the optional CC list.
+type BulkTransferRecipients struct {
+	Recipients []string `json:"recipients"`
+	CC         []string `json:"cc"`
+}
+
+// GetRecipients reads the persisted Chuyển lô mailing list. Missing rows
+// read as empty lists — recipients are optional until the first save.
+func (s *BulkTransferService) GetRecipients(ctx context.Context) (*BulkTransferRecipients, error) {
+	recipients, err := readEmailListSetting(ctx, s.settings, s.logger, "chuyen lo", appconfig.SettingKeyChuyenLoEmailRecipients)
+	if err != nil {
+		return nil, err
+	}
+	cc, err := readEmailListSetting(ctx, s.settings, s.logger, "chuyen lo", appconfig.SettingKeyChuyenLoEmailCC)
+	if err != nil {
+		return nil, err
+	}
+	return &BulkTransferRecipients{Recipients: recipients, CC: cc}, nil
+}
+
+// SaveRecipients validates and persists the Chuyển lô mailing list. Both
+// lists may be empty (a saved-but-unused list is a legitimate state); every
+// supplied entry must be a syntactic email address.
+func (s *BulkTransferService) SaveRecipients(ctx context.Context, recipients *BulkTransferRecipients, updatedBy uint) error {
+	to := normalizeEmailList(recipients.Recipients)
+	cc := normalizeEmailList(recipients.CC)
+	for _, address := range append(append([]string{}, to...), cc...) {
+		if _, err := domain.ParseEmailAddress(address); err != nil {
+			return domain.NewValidationError(fmt.Sprintf("địa chỉ email không hợp lệ: %s", address))
+		}
+	}
+	if err := saveEmailListSetting(ctx, s.settings, "chuyen lo", appconfig.SettingKeyChuyenLoEmailRecipients, to, updatedBy); err != nil {
+		return err
+	}
+	return saveEmailListSetting(ctx, s.settings, "chuyen lo", appconfig.SettingKeyChuyenLoEmailCC, cc, updatedBy)
+}
+
+// SendEmail builds the MBank workbook for the payment window and mails it to
+// the request's recipients. The body is a two-line summary; the beneficiary
+// detail lives only in the attached workbook.
+func (s *BulkTransferService) SendEmail(ctx context.Context, req BulkTransferRequest, recipients, cc []string) (string, error) {
+	to := normalizeEmailList(recipients)
+	if len(to) == 0 {
+		return "", domain.NewValidationError("cần ít nhất một địa chỉ người nhận (To)")
+	}
+	cc = normalizeEmailList(cc)
+
+	data, err := s.Export(ctx, req)
+	if err != nil {
+		return "", err
+	}
+
+	payload := &dto.SendEmailRequest{
+		Recipients:  to,
+		Cc:          cc,
+		Subject:     bulkTransferEmailSubject(req),
+		HTMLBody:    renderBulkTransferEmailBody(data, req),
+		TextBody:    renderBulkTransferEmailText(data, req),
+		Attachments: []dto.AttachmentData{{
+			Filename:    data.Filename,
+			ContentType: bulkTransferContentType,
+			Content:     data.Workbook,
+		}},
+	}
+	return s.email.SendGenericEmail(ctx, payload)
+}
+
+// bulkTransferContentType is the MIME type of the MBank workbook, shared by
+// the download and the email attachment.
+const bulkTransferContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+// bulkTransferFilename names the workbook like the payer labels the bank
+// upload: MBank_<day><Mon>.xlsx dated today in the canonical timezone,
+// e.g. MBank_10Dec.xlsx.
 func bulkTransferFilename() string {
-	hex := strings.ReplaceAll(uuid.NewString(), "-", "")
-	return fmt.Sprintf("%s_%s_%s.xlsx", pkgConstants.MBankPrefix, pkgConstants.CycleWeekly, hex)
+	now := clock.Now()
+	return fmt.Sprintf("%s_%d%s.xlsx", pkgConstants.MBankPrefix, now.Day(), now.Format("Jan"))
 }
 
 // buildMBankTransferWorkbook opens the bank's static eMB_BulkPayment

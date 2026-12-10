@@ -494,31 +494,34 @@ type SaoKeRecipients struct {
 // GetRecipients reads the persisted statement recipients. Missing rows read
 // as empty lists — recipients are optional until the first save.
 func (s *SaoKeService) GetRecipients(ctx context.Context) (*SaoKeRecipients, error) {
-	recipients, err := s.readRecipientsKey(ctx, appconfig.SettingKeySaoKeEmailRecipients)
+	recipients, err := readEmailListSetting(ctx, s.settings, s.logger, "sao ke", appconfig.SettingKeySaoKeEmailRecipients)
 	if err != nil {
 		return nil, err
 	}
-	cc, err := s.readRecipientsKey(ctx, appconfig.SettingKeySaoKeEmailCC)
+	cc, err := readEmailListSetting(ctx, s.settings, s.logger, "sao ke", appconfig.SettingKeySaoKeEmailCC)
 	if err != nil {
 		return nil, err
 	}
 	return &SaoKeRecipients{Recipients: recipients, CC: cc}, nil
 }
 
-func (s *SaoKeService) readRecipientsKey(ctx context.Context, key string) ([]string, error) {
-	setting, err := s.settings.GetSettingByKeyAuthoritative(ctx, key)
+// readEmailListSetting reads one JSON array-of-addresses setting shared by
+// the sao kê and Chuyển lô mailing lists. Missing or unparsable rows read
+// as empty lists — recipients are optional until the first save.
+func readEmailListSetting(ctx context.Context, settings *appconfig.SettingsService, logger *slog.Logger, label, key string) ([]string, error) {
+	setting, err := settings.GetSettingByKeyAuthoritative(ctx, key)
 	if err != nil {
 		if domain.IsNotFoundError(err) {
 			return []string{}, nil
 		}
-		return nil, fmt.Errorf("sao ke: read recipients setting %s: %w", key, err)
+		return nil, fmt.Errorf("%s: read recipients setting %s: %w", label, key, err)
 	}
 	if setting.Value == nil || strings.TrimSpace(*setting.Value) == "" {
 		return []string{}, nil
 	}
 	var addresses []string
 	if err := json.Unmarshal([]byte(*setting.Value), &addresses); err != nil {
-		s.logger.Warn("sao ke: unparsable recipients setting", "key", key, "error", err)
+		logger.Warn(label+": unparsable recipients setting", "key", key, "error", err)
 		return []string{}, nil
 	}
 	return addresses, nil
@@ -554,31 +557,37 @@ func normalizeEmailList(values []string) []string {
 }
 
 func (s *SaoKeService) saveRecipientsKey(ctx context.Context, key string, addresses []string, updatedBy uint) error {
+	return saveEmailListSetting(ctx, s.settings, "sao ke", key, addresses, updatedBy)
+}
+
+// saveEmailListSetting upserts one JSON array-of-addresses setting, the
+// storage behind both billing mailing lists (sao kê and Chuyển lô).
+func saveEmailListSetting(ctx context.Context, settings *appconfig.SettingsService, label, key string, addresses []string, updatedBy uint) error {
 	encoded, err := json.Marshal(addresses)
 	if err != nil {
-		return fmt.Errorf("sao ke: encode recipients %s: %w", key, err)
+		return fmt.Errorf("%s: encode recipients %s: %w", label, key, err)
 	}
 	value := string(encoded)
-	existing, err := s.settings.GetSettingByKeyAuthoritative(ctx, key)
+	existing, err := settings.GetSettingByKeyAuthoritative(ctx, key)
 	if err != nil {
 		if domain.IsNotFoundError(err) {
-			_, createErr := s.settings.CreateSetting(ctx, &domain.Settings{
+			_, createErr := settings.CreateSetting(ctx, &domain.Settings{
 				Key:       key,
 				Value:     &value,
 				ValueType: domain.ValueTypeJSON,
 			}, updatedBy)
 			if createErr != nil {
-				return fmt.Errorf("sao ke: create recipients setting %s: %w", key, createErr)
+				return fmt.Errorf("%s: create recipients setting %s: %w", label, key, createErr)
 			}
 			return nil
 		}
-		return fmt.Errorf("sao ke: load recipients setting %s: %w", key, err)
+		return fmt.Errorf("%s: load recipients setting %s: %w", label, key, err)
 	}
-	if _, err := s.settings.UpdateSetting(ctx, existing.ID, map[string]any{
+	if _, err := settings.UpdateSetting(ctx, existing.ID, map[string]any{
 		"value":      value,
 		"value_type": string(domain.ValueTypeJSON),
 	}, updatedBy); err != nil {
-		return fmt.Errorf("sao ke: update recipients setting %s: %w", key, err)
+		return fmt.Errorf("%s: update recipients setting %s: %w", label, key, err)
 	}
 	return nil
 }

@@ -17,7 +17,10 @@ import {
 import { validateEmail } from '@/utils/validators';
 import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import { SaokePreviewPanel } from '@/components/dialogs/SaokePreviewPanel';
-import { SaokeRecipientsDialog } from '@/components/dialogs/SaokeRecipientsDialog';
+import { RecipientChips } from '@/components/dialogs/RecipientChips';
+import { EmailRecipientsDialog } from '@/components/dialogs/EmailRecipientsDialog';
+import { billingService } from '@/services/api/billing.service';
+import { saokeKeys } from '@/hooks/api/useSaoke';
 
 interface PayrollReportEmailDialogProps {
   open: boolean;
@@ -29,29 +32,10 @@ const currentWorkMonth = (): string => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 };
 
-/** Read-only chip row of the persisted recipient list. */
-function RecipientChips({ emails, empty }: { emails: string[]; empty: string }) {
-  if (emails.length === 0) {
-    return <p className="text-xs text-muted-foreground">{empty}</p>;
-  }
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {emails.map((email) => (
-        <span
-          key={email}
-          className="inline-flex h-7 max-w-full items-center rounded-md border border-border/60 bg-muted px-2 text-[13px] text-foreground"
-        >
-          <span className="truncate">{email}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Gửi sao kê qua email: pick the kỳ lương month, review the always-visible
  * statement preview, then send. To comes from the persisted recipient list
- * configured via "Thiết lập" (SaokeRecipientsDialog); CC is editable here per
+ * configured via "Thiết lập" (EmailRecipientsDialog); CC is editable here per
  * send and prefills from the saved CC list.
  */
 export function PayrollReportEmailDialog({ open, onOpenChange }: PayrollReportEmailDialogProps) {
@@ -168,7 +152,15 @@ export function PayrollReportEmailDialog({ open, onOpenChange }: PayrollReportEm
           </Button>
         </div>
 
-        <SaokeRecipientsDialog open={configOpen} onOpenChange={setConfigOpen} />
+        <EmailRecipientsDialog
+          open={configOpen}
+          onOpenChange={setConfigOpen}
+          recipientsQuery={recipientsQuery}
+          saveRecipients={(params) => billingService.updateSaokeRecipients(params)}
+          cacheKey={saokeKeys.recipients}
+          description="Danh sách lưu vào hệ thống và dùng cho mọi lần gửi sao kê."
+          idPrefix="saoke-recipients"
+        />
       </DialogContent>
     </Dialog>
   );

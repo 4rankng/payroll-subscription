@@ -9,6 +9,7 @@ import (
 
 	"api-server/internal/app/services/billing"
 	"api-server/internal/app/services/infrastructure"
+	"api-server/internal/constants"
 	"api-server/internal/pkg/clock"
 	"api-server/internal/transport/http/response"
 
@@ -45,15 +46,9 @@ func (h *BulkTransferHandler) Export(c *gin.Context) {
 		response.BadRequest(c, "Thiếu hoặc sai dữ liệu: from_date, to_date (YYYY-MM-DD)")
 		return
 	}
-	loc := clock.DefaultLocation
-	from, err := time.ParseInLocation("2006-01-02", req.FromDate, loc)
+	from, to, err := parseBulkTransferWindow(req.FromDate, req.ToDate)
 	if err != nil {
-		response.BadRequest(c, "from_date phải có dạng YYYY-MM-DD")
-		return
-	}
-	to, err := time.ParseInLocation("2006-01-02", req.ToDate, loc)
-	if err != nil {
-		response.BadRequest(c, "to_date phải có dạng YYYY-MM-DD")
+		response.BadRequest(c, err.Error())
 		return
 	}
 
@@ -68,8 +63,8 @@ func (h *BulkTransferHandler) Export(c *gin.Context) {
 		return
 	}
 
-	// The filename is ASCII (MBank_<cycle>_<uuid>.xlsx) so the plain
-	// attachment form is always valid; escape defensively anyway.
+	// The filename is ASCII (MBank_<day><Mon>.xlsx, e.g. MBank_10Dec.xlsx) so
+	// the plain attachment form is always valid; escape defensively anyway.
 	disposition := fmt.Sprintf("attachment; filename=%s", data.Filename)
 	if encoded := url.PathEscape(data.Filename); encoded != data.Filename {
 		disposition = fmt.Sprintf("attachment; filename*=UTF-8''%s", encoded)
@@ -77,6 +72,96 @@ func (h *BulkTransferHandler) Export(c *gin.Context) {
 	c.Header("Content-Disposition", disposition)
 	h.auditExport(c, "bulk_transfer_export", data.RowCount, data.Filename)
 	c.Data(http.StatusOK, bulkTransferContentType, data.Workbook)
+}
+
+// parseBulkTransferWindow validates the YYYY-MM-DD inclusive payment window.
+func parseBulkTransferWindow(fromDate, toDate string) (time.Time, time.Time, error) {
+	loc := clock.DefaultLocation
+	from, err := time.ParseInLocation("2006-01-02", fromDate, loc)
+	if err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("from_date phải có dạng YYYY-MM-DD")
+	}
+	to, err := time.ParseInLocation("2006-01-02", toDate, loc)
+	if err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("to_date phải có dạng YYYY-MM-DD")
+	}
+	return from, to, nil
+}
+
+// GetRecipients returns the persisted Chuyển lô mailing list.
+func (h *BulkTransferHandler) GetRecipients(c *gin.Context) {
+	recipients, err := h.bulk.GetRecipients(c.Request.Context())
+	if err != nil {
+		response.HandleDomainError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "success", "data": recipients})
+}
+
+// bulkTransferRecipientsRequest is the PUT /payrolls/bulk-transfer-recipients body.
+type bulkTransferRecipientsRequest struct {
+	Recipients []string `json:"recipients"`
+	CC         []string `json:"cc"`
+}
+
+// SaveRecipients validates and persists the Chuyển lô mailing list. Empty
+// lists are allowed (sending enforces ≥1 To recipient on its own).
+func (h *BulkTransferHandler) SaveRecipients(c *gin.Context) {
+	var req bulkTransferRecipientsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "danh sách người nhận không hợp lệ")
+		return
+	}
+	if err := h.bulk.SaveRecipients(c.Request.Context(), &billing.BulkTransferRecipients{
+		Recipients: req.Recipients,
+		CC:         req.CC,
+	}, c.GetUint(constants.CtxUserID)); err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "success", "data": billing.BulkTransferRecipients{
+		Recipients: req.Recipients,
+		CC:         req.CC,
+	}})
+}
+
+// bulkTransferEmailRequest is the POST /payrolls/bulk-transfer-email body:
+// the same window/filters as the export plus the To/CC lists for this send.
+type bulkTransferEmailRequest struct {
+	FromDate    string   `json:"from_date" binding:"required"`
+	ToDate      string   `json:"to_date" binding:"required"`
+	ProjectIDs  []uint   `json:"project_ids"`
+	EmployeeIDs []uint   `json:"employee_ids"`
+	Recipients  []string `json:"recipients"`
+	CC          []string `json:"cc"`
+}
+
+// SendEmail builds the MBank workbook for the window and mails it. The dev
+// sandbox provider captures the message in-process; production uses the
+// configured provider.
+func (h *BulkTransferHandler) SendEmail(c *gin.Context) {
+	var req bulkTransferEmailRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "yêu cầu gửi chuyển lô không hợp lệ")
+		return
+	}
+	from, to, err := parseBulkTransferWindow(req.FromDate, req.ToDate)
+	if err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
+	if _, err := h.bulk.SendEmail(c.Request.Context(), billing.BulkTransferRequest{
+		FromDate:    from,
+		ToDate:      to,
+		ProjectIDs:  req.ProjectIDs,
+		EmployeeIDs: req.EmployeeIDs,
+	}, req.Recipients, req.CC); err != nil {
+		response.HandleDomainError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{
+		"message": "Email chuyển lô đã được gửi",
+	}})
 }
 
 // auditExport emits the file-export audit event non-blocking. The request

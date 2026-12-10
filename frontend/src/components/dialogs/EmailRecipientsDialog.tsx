@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import {
   Dialog,
@@ -10,26 +10,41 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { TagInput } from '@/components/ui/tag-input';
-import { billingService } from '@/services/api/billing.service';
-import { saokeKeys, useSaokeRecipients } from '@/hooks/api/useSaoke';
+import type { EmailRecipients } from '@/services/api/billing.service';
 import { validateEmail } from '@/utils/validators';
 
-interface SaokeRecipientsDialogProps {
+interface EmailRecipientsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The mailing-list query the owning send dialog already holds. */
+  recipientsQuery: UseQueryResult<EmailRecipients, Error>;
+  /** Persist the edited lists; resolves with the saved lists. */
+  saveRecipients: (params: { to: string[]; cc: string[] }) => Promise<EmailRecipients>;
+  /** Query key the saved lists are cached under. */
+  cacheKey: readonly unknown[];
+  description: string;
+  /** Prefix for the To/CC input ids so simultaneous dialogs stay unique. */
+  idPrefix: string;
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 /**
- * Thiết lập người nhận sao kê: the To/CC lists live in the backend settings
- * (PUT /billing/saoke/recipients) and are the single source every send uses.
- * Every edit auto-saves — debounced while typing, flushed when the dialog
- * closes. Chips drag between To and CC.
+ * Thiết lập người nhận email: the To/CC lists live in backend settings and
+ * are the single source every send of their feature uses. Shared by the sao
+ * kê and Chuyển lô dialogs. Every edit auto-saves — debounced while typing,
+ * flushed when the dialog closes. Chips drag between To and CC.
  */
-export function SaokeRecipientsDialog({ open, onOpenChange }: SaokeRecipientsDialogProps) {
+export function EmailRecipientsDialog({
+  open,
+  onOpenChange,
+  recipientsQuery,
+  saveRecipients,
+  cacheKey,
+  description,
+  idPrefix,
+}: EmailRecipientsDialogProps) {
   const queryClient = useQueryClient();
-  const recipientsQuery = useSaokeRecipients();
 
   const [to, setTo] = useState<string[]>([]);
   const [cc, setCc] = useState<string[]>([]);
@@ -58,22 +73,20 @@ export function SaokeRecipientsDialog({ open, onOpenChange }: SaokeRecipientsDia
     if (!open || !dirty) return;
     setSaveState('saving');
     const timer = setTimeout(() => {
-      billingService
-        .updateSaokeRecipients({ to, cc })
+      saveRecipients({ to, cc })
         .then((saved) => {
-          queryClient.setQueryData(saokeKeys.recipients, saved);
+          queryClient.setQueryData(cacheKey, saved);
           setSaveState('saved');
         })
         .catch(() => setSaveState('error'));
     }, 800);
     return () => clearTimeout(timer);
-  }, [open, dirty, to, cc, queryClient]);
+  }, [open, dirty, to, cc, queryClient, saveRecipients, cacheKey]);
 
   const flushPendingSave = () => {
     if (!dirtyRef.current) return;
-    billingService
-      .updateSaokeRecipients({ to, cc })
-      .then((saved) => queryClient.setQueryData(saokeKeys.recipients, saved))
+    saveRecipients({ to, cc })
+      .then((saved) => queryClient.setQueryData(cacheKey, saved))
       .catch(() => {});
   };
 
@@ -117,20 +130,20 @@ export function SaokeRecipientsDialog({ open, onOpenChange }: SaokeRecipientsDia
             Thiết lập người nhận
           </DialogTitle>
           <DialogDescription className="mt-1 text-xs text-muted-foreground">
-            Danh sách lưu vào hệ thống và dùng cho mọi lần gửi sao kê.
+            {description}
           </DialogDescription>
         </div>
 
         <div className="grid gap-4 px-6 pb-5 sm:grid-cols-2">
           <div>
             <Label
-              htmlFor="saoke-recipients-to"
+              htmlFor={`${idPrefix}-to`}
               className="mb-1.5 block text-xs font-medium text-muted-foreground"
             >
               Người nhận (To) {to.length > 0 && <span className="font-normal">· {to.length}</span>}
             </Label>
             <TagInput
-              id="saoke-recipients-to"
+              id={`${idPrefix}-to`}
               value={to}
               onChange={(next) => {
                 setTo(next);
@@ -149,13 +162,13 @@ export function SaokeRecipientsDialog({ open, onOpenChange }: SaokeRecipientsDia
 
           <div>
             <Label
-              htmlFor="saoke-recipients-cc"
+              htmlFor={`${idPrefix}-cc`}
               className="mb-1.5 block text-xs font-medium text-muted-foreground"
             >
               Người nhận (CC) {cc.length > 0 && <span className="font-normal">· {cc.length}</span>}
             </Label>
             <TagInput
-              id="saoke-recipients-cc"
+              id={`${idPrefix}-cc`}
               value={cc}
               onChange={(next) => {
                 setCc(next);
