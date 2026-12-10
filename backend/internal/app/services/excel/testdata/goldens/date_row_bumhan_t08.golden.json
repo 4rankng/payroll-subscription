@@ -1639,5 +1639,9 @@
         }
       ]
     }
-  ]
+  ],
+  "LabelHourTypes": {
+    "NT": "ca ngày",
+    "OT": "tăng ca"
+  }
 }

@@ -40,6 +40,21 @@ type dateRowEmployeeCols struct {
 	positionCol    int // "Vị trí" — located by header name, index drifts with month length
 }
 
+// dateRowRatelessLabels is the date-row family's rateless label policy: file
+// code-row label → payrate hour type. Supra Masan ships this family with NT
+// ("ngày thường") regular columns and OT overtime columns and no VND rate
+// row; the generic rateless vocabulary (shiftLabelHourType) only knows
+// CB/CN/HC as regular labels, so every NT cell failed the missing-rate error
+// while OT cells priced fine. A config leaf matching the label exactly (e.g.
+// a project whose config defines an NT leaf) still wins: resolveBCCEntryTarget
+// consults labelRateTarget before this policy. CN ("Chủ Nhật") and "OT CN"
+// columns stay on the generic vocabulary — CN already maps to ca ngày with
+// the day type taken from the calendar date, and OT CN contains OT.
+var dateRowRatelessLabels = map[string]string{
+	"NT": "ca ngày",
+	"OT": "tăng ca",
+}
+
 // ParseDateRowBCCFile parses partner BCC sheets headed by a row of full-date
 // cells (BUMHAN "M1"-style): each day spans two sub-columns, the first
 // carrying the (merged) date cell, with a weekday row and a shift-code row
@@ -57,6 +72,10 @@ func ParseDateRowBCCFile(f *excelize.File, sheetNames []string) (*BCCImportData,
 	if len(result.Employees) == 0 {
 		return nil, fmt.Errorf("không tìm thấy dữ liệu nhân viên trong sheet")
 	}
+	// The family prices by code-row labels (no VND rate row), so the family
+	// label policy always applies; the import consults it in the rateless
+	// fallback after the config-leaf label lookup misses.
+	result.LabelHourTypes = dateRowRatelessLabels
 	return result, nil
 }
 

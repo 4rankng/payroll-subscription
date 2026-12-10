@@ -115,6 +115,22 @@ func TestParseDateRowBCCFile(t *testing.T) {
 	}
 }
 
+func TestParseDateRowBCCFile_LabelHourTypes(t *testing.T) {
+	f := buildM1StyleWorkbook(t)
+	defer func() { _ = f.Close() }()
+
+	data, err := ParseDateRowBCCFile(f, []string{"M1"})
+	if err != nil {
+		t.Fatalf("ParseDateRowBCCFile error: %v", err)
+	}
+	// The family prices by code-row labels (no VND rate row); the parser must
+	// publish the family policy so rateless NT/OT sheets resolve. Supra Masan
+	// 12.2026 failed 70 NT cells before this policy existed.
+	if data.LabelHourTypes["NT"] != "ca ngày" || data.LabelHourTypes["OT"] != "tăng ca" {
+		t.Fatalf("LabelHourTypes = %v, want NT→ca ngày and OT→tăng ca", data.LabelHourTypes)
+	}
+}
+
 // TestParseDateRowBCCFile_RealFile guards the real BUMHAN partner template.
 // Skips when the file is absent so CI stays runnable.
 func TestParseDateRowBCCFile_RealFile(t *testing.T) {
