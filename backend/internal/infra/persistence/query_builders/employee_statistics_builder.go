@@ -138,6 +138,7 @@ func (b *EmployeeStatisticsBuilder) BuildSummaryForCreatorWorkingCountQuery(acce
 			SELECT 1 FROM project_employees pe
 			WHERE pe.employee_id = employees.id
 			AND pe.start_date <= NOW()
+			AND (pe.last_date IS NULL OR pe.last_date >= CURDATE())
 		)`)
 }
 
@@ -226,6 +227,7 @@ func (b *EmployeeStatisticsBuilder) BuildWorkingEmployeesCountQuery() *gorm.DB {
 			SELECT 1 FROM project_employees pe
 			WHERE pe.employee_id = employees.id
 			AND pe.start_date <= NOW()
+			AND (pe.last_date IS NULL OR pe.last_date >= CURDATE())
 		)`)
 }
 
@@ -252,7 +254,8 @@ func (b *EmployeeStatisticsBuilder) applyFilters(query *gorm.DB, filters domain.
 		query = query.Where("employees.id IN (?)", subQuery)
 	}
 
-	// Filter by status (working or unassigned)
+	// Filter by status (working or unassigned) — last_date honored like the
+	// other working/unassigned filters (NULL means currently active)
 	switch filters.Status {
 	case "working":
 		// Employees currently assigned to at least one project
@@ -260,6 +263,7 @@ func (b *EmployeeStatisticsBuilder) applyFilters(query *gorm.DB, filters domain.
 			SELECT 1 FROM project_employees pe
 			WHERE pe.employee_id = employees.id
 			AND pe.start_date <= NOW()
+			AND (pe.last_date IS NULL OR pe.last_date >= CURDATE())
 		)`)
 	case "unassigned":
 		// Employees NOT assigned to any project
@@ -267,6 +271,7 @@ func (b *EmployeeStatisticsBuilder) applyFilters(query *gorm.DB, filters domain.
 			SELECT 1 FROM project_employees pe
 			WHERE pe.employee_id = employees.id
 			AND pe.start_date <= NOW()
+			AND (pe.last_date IS NULL OR pe.last_date >= CURDATE())
 		)`)
 	}
 

@@ -320,10 +320,13 @@ func (r *ProjectEmployeeRepository) applyFilters(query *gorm.DB, filters domain.
 		query = query.Where("project_id = ?", *filters.ProjectID)
 
 		today := timeutil.StartOfDay(clock.NowUTC())
-		// Filter by status
+		// Filter by status. last_date is the assignment's last working day
+		// (schema: NULL means currently active), so "current" must exclude
+		// rows whose last_date has passed — otherwise ended assignments show
+		// up in timesheet entry and rosters forever.
 		switch filters.Status {
 		case "current":
-			query = query.Where("start_date <= ?", today)
+			query = query.Where("start_date <= ? AND (last_date IS NULL OR last_date >= ?)", today, today)
 		case "upcoming":
 			query = query.Where("start_date > ?", today)
 		default:
@@ -491,10 +494,11 @@ func (r *ProjectEmployeeRepository) getDistinctProjectEmployees(ctx context.Cont
 		) as rn`).
 		Where("project_id = ?", *filters.ProjectID)
 
-	// Apply status filters to the subquery
+	// Apply status filters to the subquery (last_date = last working day;
+	// NULL means currently active — see applyFilters)
 	switch filters.Status {
 	case "current":
-		subQuery = subQuery.Where("start_date <= ?", today)
+		subQuery = subQuery.Where("start_date <= ? AND (last_date IS NULL OR last_date >= ?)", today, today)
 	case "upcoming":
 		subQuery = subQuery.Where("start_date > ?", today)
 	default:
@@ -553,10 +557,11 @@ func (r *ProjectEmployeeRepository) countDistinctProjectEmployees(ctx context.Co
 			Where("e.created_by = ?", *filters.CreatedBy)
 	}
 
-	// Apply status filters
+	// Apply status filters (last_date = last working day; NULL means
+	// currently active — see applyFilters)
 	switch filters.Status {
 	case "current":
-		query = query.Where("start_date <= ?", today)
+		query = query.Where("start_date <= ? AND (last_date IS NULL OR last_date >= ?)", today, today)
 	case "upcoming":
 		query = query.Where("start_date > ?", today)
 	default:
@@ -619,6 +624,7 @@ func (r *ProjectEmployeeRepository) HasAccessViaProject(ctx context.Context, emp
 		Joins("LEFT JOIN project_users ON project_users.project_id = project_employees.project_id AND project_users.user_id = ?", userID).
 		Where("project_employees.employee_id = ?", employeeID).
 		Where("project_employees.start_date <= NOW()").
+		Where("(project_employees.last_date IS NULL OR project_employees.last_date >= CURDATE())").
 		// Creator of the project OR explicit project member.
 		Where("projects.created_by = ? OR project_users.user_id IS NOT NULL", userID).
 		Count(&count).Error

@@ -128,7 +128,10 @@ func (b *EmployeeQueryBuilder) ApplyFilters(query *gorm.DB, filters domain.Emplo
 		query = query.Where("employees.id IN (?)", subQuery)
 	}
 
-	// Filter by status (working or unassigned) - employee-specific logic
+	// Filter by status (working or unassigned) - employee-specific logic, last_date aware.
+	// last_date is the assignment's last working day (schema: NULL means
+	// currently active); an assignment whose last_date has passed no longer
+	// counts as working.
 	switch filters.Status {
 	case "working":
 		// Employees currently assigned to at least one project
@@ -136,6 +139,7 @@ func (b *EmployeeQueryBuilder) ApplyFilters(query *gorm.DB, filters domain.Emplo
 			SELECT 1 FROM project_employees pe
 			WHERE pe.employee_id = employees.id
 			AND pe.start_date <= NOW()
+			AND (pe.last_date IS NULL OR pe.last_date >= CURDATE())
 		)`)
 	case "unassigned":
 		// Employees NOT assigned to any project
@@ -143,6 +147,7 @@ func (b *EmployeeQueryBuilder) ApplyFilters(query *gorm.DB, filters domain.Emplo
 			SELECT 1 FROM project_employees pe
 			WHERE pe.employee_id = employees.id
 			AND pe.start_date <= NOW()
+			AND (pe.last_date IS NULL OR pe.last_date >= CURDATE())
 		)`)
 	}
 
