@@ -12,6 +12,7 @@ import (
 	"api-server/internal/constants"
 	"api-server/internal/pkg/clock"
 	"api-server/internal/transport/http/response"
+	"api-server/internal/transport/http/uploadguard"
 
 	"github.com/gin-gonic/gin"
 )
@@ -72,6 +73,23 @@ func (h *BulkTransferHandler) Export(c *gin.Context) {
 	c.Header("Content-Disposition", disposition)
 	h.auditExport(c, "bulk_transfer_export", data.RowCount, data.Filename)
 	c.Data(http.StatusOK, bulkTransferContentType, data.Workbook)
+}
+
+// ImportResult ingests one uploaded bank result file: every row whose
+// "Nội dung chuyển khoản" carries a minted VFIC code marks its timesheets
+// paid. The uploadguard reads the file BEFORE any other body access so the
+// request cap holds (same ordering as the billing upload endpoint).
+func (h *BulkTransferHandler) ImportResult(c *gin.Context) {
+	data, _, ok := uploadguard.Receive(c, true)
+	if !ok {
+		return
+	}
+	result, err := h.bulk.ImportResult(c.Request.Context(), data)
+	if err != nil {
+		response.HandleDomainError(c, err)
+		return
+	}
+	response.Success(c, result, "đã nhập kết quả chuyển lô")
 }
 
 // parseBulkTransferWindow validates the YYYY-MM-DD inclusive payment window.

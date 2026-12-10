@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -36,8 +37,11 @@ var (
 // MBank eMB_BulkPayment workbook of every approved-but-unpaid timesheet row
 // in the picked window, grouped per employee. This flow seeds one pending
 // window row for the weekly fixture pair, exports it as ketoan, parses the
-// workbook back open and checks the bank row; then it blanks the employee's
-// bank info to prove the exclusion path, and restores everything.
+// workbook back open and checks the bank row carries a minted VFIC code
+// (persisted in transaction_codes); then it blanks the employee's
+// bank info to prove the exclusion path, and finally re-uploads the exported
+// workbook as the bank result to prove the trace-back marks the planted row
+// paid. Everything is restored afterwards.
 func runBulkTransferTests(client *APIClient, data *TestData, reporter *Reporter) {
 	reporter.PrintSection("FLOW: Chuyển lô bulk transfer export")
 
@@ -64,16 +68,24 @@ func runBulkTransferTests(client *APIClient, data *TestData, reporter *Reporter)
 			"UPDATE employees SET bank_account_number = '%s', bank_account_name = '%s', bank_id = %s WHERE id = %d",
 			origBank, origBankName, origBankID, employeeID))
 	}
+	// Codes the server minted for this flow's exports — deleted on the way
+	// out so the fixture leaves no transaction_codes residue.
+	var mintedCodes []string
+	var adminWorkbook []byte
 	restoreBank()
 	defer func() {
 		restoreBank()
 		_ = execPayrollSQL(fmt.Sprintf(
 			"DELETE FROM timesheets WHERE project_id = %d AND employee_id = %d AND date = '%s-15'",
 			projectID, employeeID, thisMonth))
+		for _, code := range mintedCodes {
+			_ = execPayrollSQL(fmt.Sprintf("DELETE FROM transaction_codes WHERE code = '%s'", code))
+		}
 	}()
 
 	// ── Seed: one approved + pending (unpaid) timesheet mid-window ──────────
-	if err := plantPendingTimesheet(projectID, employeeID, thisMonth+"-15"); err != nil {
+	plantedTSID, err := plantPendingTimesheet(projectID, employeeID, thisMonth+"-15")
+	if err != nil {
 		reporter.Skip(flowBulkTransfer, "All tests", fmt.Sprintf("plant pending timesheet: %v", err))
 		return
 	}
@@ -109,6 +121,7 @@ func runBulkTransferTests(client *APIClient, data *TestData, reporter *Reporter)
 		name, _ := f.GetCellValue(sheet, "C3")
 		amount, _ := f.GetCellValue(sheet, "E3")
 		bank, _ := f.GetCellValue(sheet, "D3")
+		detail, _ := f.GetCellValue(sheet, "F3")
 		if acc == "" || name == "" {
 			return fmt.Errorf("data row 3 carries no beneficiary: B3=%q C3=%q", acc, name)
 		}
@@ -117,6 +130,21 @@ func runBulkTransferTests(client *APIClient, data *TestData, reporter *Reporter)
 		}
 		if bank == "" {
 			return fmt.Errorf("bank branch column D3 is empty")
+		}
+		// Nội dung chuyển khoản must trace back to the exact paid timesheets:
+		// the bare VFIC code was persisted with the planted row's id before
+		// the workbook was generated.
+		if !regexp.MustCompile(`^VFIC[0-9a-f]{8}$`).MatchString(detail) {
+			return fmt.Errorf("payment detail F3=%q is not a bare VFIC code", detail)
+		}
+		mintedCodes = append(mintedCodes, detail)
+		data, err := queryPayrollScalar(fmt.Sprintf(
+			"SELECT IFNULL(JSON_EXTRACT(data, '$.bulk_transfer.timesheet_ids'), '') FROM transaction_codes WHERE code = '%s'", detail))
+		if err != nil || data == "" {
+			return fmt.Errorf("code %q missing from transaction_codes: %v (data=%q)", detail, err, data)
+		}
+		if !strings.Contains(data, fmt.Sprintf("%d", plantedTSID)) {
+			return fmt.Errorf("code %q data %q does not carry the planted timesheet id %d", detail, data, plantedTSID)
 		}
 		return nil
 	})
@@ -167,13 +195,15 @@ func runBulkTransferTests(client *APIClient, data *TestData, reporter *Reporter)
 	// Admin runs the whole surface: the casbin /api/* wildcard covers the
 	// workbook export and the email dispatch, matching quanly/ketoan/giamdoc.
 	reporter.RunTest(flowBulkTransfer, "Admin exports the workbook and sends the email", func() error {
-		_, ct, _, status, err := postBulkTransferExport(admin, from, to, "weekly")
+		body, ct, _, status, err := postBulkTransferExport(admin, from, to, "weekly")
 		if err != nil {
 			return fmt.Errorf("admin export: %w", err)
 		}
 		if status != http.StatusOK || !strings.Contains(ct, "spreadsheetml") {
 			return fmt.Errorf("admin export status=%d ct=%q", status, ct)
 		}
+		// Keep the workbook: the result-import roundtrip re-uploads it below.
+		adminWorkbook = body
 		resp, status, err := admin.Post("/api/v1/payrolls/bulk-transfer-email", bulkTransferEmailPayload{
 			FromDate:   from,
 			ToDate:     to,
@@ -249,6 +279,87 @@ func runBulkTransferTests(client *APIClient, data *TestData, reporter *Reporter)
 		}
 		return nil
 	})
+
+	// ── Result import: the exported workbook traces back by its VFIC code ──
+	// The eMB_BulkPayment layout the export produces round-trips through the
+	// result parser, so re-uploading the admin workbook as the bank result
+	// must mark the planted timesheet paid with the minted code as
+	// payment_reference — and a second upload must change nothing.
+	reporter.RunTest(flowBulkTransfer, "Result upload traces the VFIC code and marks the timesheet paid", func() error {
+		if len(adminWorkbook) == 0 {
+			return fmt.Errorf("no exported workbook captured from the admin export test")
+		}
+		af, err := excelize.OpenReader(bytes.NewReader(adminWorkbook))
+		if err != nil {
+			return fmt.Errorf("workbook does not parse: %w", err)
+		}
+		defer func() { _ = af.Close() }()
+		code, _ := af.GetCellValue("eMB_BulkPayment", "F3")
+		if !regexp.MustCompile(`^VFIC[0-9a-f]{8}$`).MatchString(code) {
+			return fmt.Errorf("workbook content F3=%q is not a bare VFIC code", code)
+		}
+		mintedCodes = append(mintedCodes, code)
+
+		outcome, status, err := postBulkTransferResult(ketoan, adminWorkbook)
+		if err != nil {
+			return fmt.Errorf("upload result: %w", err)
+		}
+		if status >= 400 {
+			return fmt.Errorf("result upload returned HTTP %d", status)
+		}
+		if outcome.RowsTotal != 1 || outcome.RowsMatched != 1 || outcome.TimesheetsPaid != 1 || outcome.AlreadyPaid != 0 || len(outcome.Failures) != 0 {
+			return fmt.Errorf("import outcome want 1/1/1/0 no failures, got %+v", outcome)
+		}
+		row, err := queryPayrollScalar(fmt.Sprintf(
+			"SELECT CONCAT_WS('|', payment_status, IFNULL(payment_reference, '')) FROM timesheets WHERE id = %d", plantedTSID))
+		if err != nil || row == "" {
+			return fmt.Errorf("read timesheet payment state: %v", err)
+		}
+		if row != "paid|"+code {
+			return fmt.Errorf("timesheet %d payment state = %q, want paid|%s", plantedTSID, row, code)
+		}
+
+		// Idempotent: re-uploading the settled result file is a no-op.
+		repeat, status, err := postBulkTransferResult(ketoan, adminWorkbook)
+		if err != nil {
+			return fmt.Errorf("re-upload: %w", err)
+		}
+		if status >= 400 {
+			return fmt.Errorf("re-upload returned HTTP %d", status)
+		}
+		if repeat.TimesheetsPaid != 0 || repeat.AlreadyPaid != 1 {
+			return fmt.Errorf("re-import outcome want 0 paid / 1 already, got %+v", repeat)
+		}
+		return nil
+	})
+}
+
+// bulkTransferImportOutcome is the POST /payrolls/bulk-transfer-result payload.
+type bulkTransferImportOutcome struct {
+	RowsTotal      int `json:"rows_total"`
+	RowsMatched    int `json:"rows_matched"`
+	TimesheetsPaid int `json:"timesheets_paid"`
+	AlreadyPaid    int `json:"already_paid"`
+	Failures       []struct {
+		Row    int    `json:"row"`
+		Reason string `json:"reason"`
+	} `json:"failures"`
+}
+
+// postBulkTransferResult uploads one bank result workbook to
+// /payrolls/bulk-transfer-result and decodes the import outcome.
+func postBulkTransferResult(client *APIClient, workbook []byte) (*bulkTransferImportOutcome, int, error) {
+	resp, status, err := client.UploadBytes("/api/v1/payrolls/bulk-transfer-result", "file", "MBank_result.xlsx", workbook, nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	var outcome bulkTransferImportOutcome
+	if status < 400 {
+		if err := json.Unmarshal(resp.Data, &outcome); err != nil {
+			return nil, status, fmt.Errorf("decode import outcome: %w", err)
+		}
+	}
+	return &outcome, status, nil
 }
 
 // postBulkTransferExport issues the export request and returns the raw body
@@ -305,20 +416,34 @@ func ensureFixtureBank(employeeID uint) error {
 }
 
 // plantPendingTimesheet inserts an approved but unpaid timesheet row — the
-// exact cohort the Chuyển lô export selects.
-func plantPendingTimesheet(projectID, employeeID uint, date string) error {
+// exact cohort the Chuyển lô export selects — and returns its id so the flow
+// can assert the payment-detail code carries it.
+func plantPendingTimesheet(projectID, employeeID uint, date string) (int64, error) {
 	ref, err := queryPayrollScalar("SELECT CONCAT(payrate_id, ':', created_by) FROM timesheets ORDER BY id LIMIT 1")
 	if err != nil {
-		return err
+		return 0, err
 	}
 	parts := strings.SplitN(ref, ":", 2)
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		return fmt.Errorf("no reference timesheet to source payrate_id/created_by (got %q)", ref)
+		return 0, fmt.Errorf("no reference timesheet to source payrate_id/created_by (got %q)", ref)
 	}
-	return execPayrollSQL(fmt.Sprintf(
+	if err := execPayrollSQL(fmt.Sprintf(
 		"INSERT INTO timesheets (project_id, employee_id, payrate_id, date, hours_worked, paytype, payrate, amount, timesheet_status, payment_status, created_by, created_at, updated_at) "+
 			"VALUES (%d, %d, %s, '%s', 8.00, 'Cong test', 100000, 750000, 'approved', 'pending', %s, NOW(), NOW())",
-		projectID, employeeID, parts[0], date, parts[1]))
+		projectID, employeeID, parts[0], date, parts[1])); err != nil {
+		return 0, err
+	}
+	id, err := queryPayrollScalar(fmt.Sprintf(
+		"SELECT id FROM timesheets WHERE project_id = %d AND employee_id = %d AND date = '%s' AND payment_status = 'pending' ORDER BY id DESC LIMIT 1",
+		projectID, employeeID, date))
+	if err != nil || id == "" {
+		return 0, fmt.Errorf("resolve planted timesheet id: %v", err)
+	}
+	var parsed int64
+	if _, err := fmt.Sscanf(id, "%d", &parsed); err != nil {
+		return 0, fmt.Errorf("planted timesheet id %q is not numeric", id)
+	}
+	return parsed, nil
 }
 
 // daysInMonth returns the last calendar day of t's month.

@@ -9,8 +9,9 @@ import (
 )
 
 // The chuyển lô email is the payer's instruction sheet: it must render as a
-// full branded document, carry the window/beneficiary/total summary with
-// Vietnamese money grouping, and surface the employees the workbook excluded.
+// full branded document carrying the window/beneficiary/total summary with
+// Vietnamese money grouping. Employees the workbook excluded (incomplete
+// bank details) must NOT be listed in the email.
 func TestRenderBulkTransferEmailBody(t *testing.T) {
 	req := BulkTransferRequest{
 		FromDate: time.Date(2026, 12, 1, 0, 0, 0, 0, clock.DefaultLocation),
@@ -30,23 +31,25 @@ func TestRenderBulkTransferEmailBody(t *testing.T) {
 		"<!DOCTYPE html>",
 		"01/12/2026 – 07/12/2026",
 		"12.345.678 VND",
-		"Trần &lt;Văn&gt; A — thiếu số tài khoản",
 		"Số người thụ hưởng",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("html body missing %q", want)
 		}
 	}
-	// User-supplied names must never reach the markup raw.
-	if strings.Contains(html, "<Văn>") {
-		t.Error("html body leaks unescaped employee name")
+	// Excluded employees never reach the email — neither raw nor escaped.
+	if strings.Contains(html, "Trần") || strings.Contains(html, "thiếu số tài khoản") {
+		t.Error("html body lists excluded employees")
 	}
 
 	text := renderBulkTransferEmailText(data, req)
-	for _, want := range []string{"01/12/2026 – 07/12/2026", "12.345.678 VND", "Trần <Văn> A — thiếu số tài khoản"} {
+	for _, want := range []string{"01/12/2026 – 07/12/2026", "12.345.678 VND"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text body missing %q", want)
 		}
+	}
+	if strings.Contains(text, "Trần") {
+		t.Error("text body lists excluded employees")
 	}
 
 	if got := formatVnd(12345678); got != "12.345.678" {

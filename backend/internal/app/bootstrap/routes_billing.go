@@ -62,6 +62,9 @@ func setupPaymentHistoryRoutes(v1 *gin.RouterGroup, container *Container) {
 		payrolls.GET("/bank-transfer-histories", container.Middleware.Authorization.Authorize(), container.Handlers.PaymentHistory.List)
 		payrolls.GET("/bank-transfer-histories/export", container.Middleware.Authorization.Authorize(), container.Handlers.PaymentHistory.Export)
 		payrolls.POST("/bulk-transfer-export", container.Middleware.Authorization.Authorize(), container.Handlers.BulkTransfer.Export)
+		// Bank result import: the VFIC codes in "Nội dung chuyển khoản" trace
+		// each result row back to its paid timesheets.
+		payrolls.POST("/bulk-transfer-result", container.Middleware.Authorization.Authorize(), container.Handlers.BulkTransfer.ImportResult)
 		payrolls.GET("/bulk-transfer-recipients", container.Middleware.Authorization.Authorize(), container.Handlers.BulkTransfer.GetRecipients)
 		payrolls.PUT("/bulk-transfer-recipients", container.Middleware.Authorization.Authorize(), container.Handlers.BulkTransfer.SaveRecipients)
 		payrolls.POST("/bulk-transfer-email", container.Middleware.Authorization.Authorize(), container.Handlers.BulkTransfer.SendEmail)

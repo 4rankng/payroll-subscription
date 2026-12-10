@@ -22,6 +22,7 @@ type Repositories struct {
 	PushSubscription   domain.PushSubscriptionRepository
 	TransferUpload     domain.TransferUploadRepository
 	EmployeePayCycle   domain.EmployeePayCycleRepository
+	TransactionCode    domain.TransactionCodeRepository
 	BillingReport      domain.BillingReportRepository
 	TimesheetImportJob domain.TimesheetImportJobRepository
 	AuditLog           domain.AuditLogRepository
@@ -45,6 +46,7 @@ func Initialize(db *persistence.Database, eventBus domain.EventBus) *Repositorie
 		PushSubscription:   persistence.NewPushSubscriptionRepository(db.DB),
 		TransferUpload:     persistence.NewTransferUploadRepository(db),
 		EmployeePayCycle:   persistence.NewEmployeePayCycleRepository(db),
+		TransactionCode:    persistence.NewTransactionCodeRepository(db),
 		BillingReport:      persistence.NewBillingReportRepository(db),
 		TimesheetImportJob: persistence.NewTimesheetImportJobRepository(db),
 		AuditLog:           persistence.NewAuditLogRepository(db),

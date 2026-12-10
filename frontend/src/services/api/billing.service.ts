@@ -21,6 +21,7 @@ const ENDPOINTS = {
   bulkTransferExport: '/payrolls/bulk-transfer-export',
   bulkTransferRecipients: '/payrolls/bulk-transfer-recipients',
   bulkTransferSendEmail: '/payrolls/bulk-transfer-email',
+  bulkTransferResult: '/payrolls/bulk-transfer-result',
 } as const;
 
 export interface TransferUploadResult {
@@ -111,6 +112,18 @@ export interface BulkTransferExportParams {
 export interface SendBulkTransferEmailParams extends BulkTransferExportParams {
   to: string[];
   cc?: string[];
+}
+
+/** Outcome of importing one bank result file (POST /payrolls/bulk-transfer-result). */
+export interface BulkTransferImportResult {
+  rows_total: number;
+  /** Result rows whose VFIC code resolved to a transaction_codes row. */
+  rows_matched: number;
+  /** Timesheets newly marked paid by this import. */
+  timesheets_paid: number;
+  /** Timesheets the file covers that were already paid (idempotent re-upload). */
+  already_paid: number;
+  failures: { row: number; account_number?: string; reason: string }[];
 }
 
 /** One project's row of the sao kê statement summary. */
@@ -246,6 +259,22 @@ class BillingService {
       to: response.data?.recipients ?? params.to,
       cc: response.data?.cc ?? params.cc,
     };
+  }
+
+  /**
+   * Upload one bank result workbook ("Kết quả giao dịch" or the exported
+   * eMB_BulkPayment layout): every row whose Nội dung chuyển khoản carries a
+   * minted VFIC code marks its timesheets paid.
+   */
+  async importBulkTransferResult(file: File): Promise<BulkTransferImportResult> {
+    const form = new FormData();
+    form.append('file', file);
+    // The apiClient defaults Content-Type to application/json — FormData needs
+    // an explicit multipart type or the server cannot parse the file.
+    const response = await apiClient.post<BulkTransferImportResult>(ENDPOINTS.bulkTransferResult, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data as BulkTransferImportResult;
   }
 
   /** Download the sao kê Excel workbook for one kỳ lương month. */

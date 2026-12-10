@@ -1,9 +1,12 @@
 package billing
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -15,6 +18,7 @@ import (
 	"api-server/internal/pkg/clock"
 	pkgConstants "api-server/internal/pkg/constants"
 
+	"github.com/google/uuid"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -28,6 +32,7 @@ import (
 type BulkTransferService struct {
 	timesheets domain.TimesheetRepository
 	employees  domain.EmployeeRepository
+	txnCodes   domain.TransactionCodeRepository
 	settings   *appconfig.SettingsService
 	email      *notification.EmailService
 	logger     *slog.Logger
@@ -36,6 +41,7 @@ type BulkTransferService struct {
 func NewBulkTransferService(
 	timesheets domain.TimesheetRepository,
 	employees domain.EmployeeRepository,
+	txnCodes domain.TransactionCodeRepository,
 	settings *appconfig.SettingsService,
 	email *notification.EmailService,
 	logger *slog.Logger,
@@ -46,6 +52,7 @@ func NewBulkTransferService(
 	return &BulkTransferService{
 		timesheets: timesheets,
 		employees:  employees,
+		txnCodes:   txnCodes,
 		settings:   settings,
 		email:      email,
 		logger:     logger,
@@ -116,6 +123,7 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 	}
 
 	amounts := make(map[uint]int64, len(pending))
+	tsIDs := make(map[uint][]uint, len(pending))
 	empSeen := make(map[uint]struct{}, len(pending))
 	empIDs := make([]int64, 0, len(pending))
 	for _, ts := range pending {
@@ -123,10 +131,17 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 			continue
 		}
 		amounts[ts.EmployeeID] += ts.Amount
+		tsIDs[ts.EmployeeID] = append(tsIDs[ts.EmployeeID], ts.ID)
 		if _, seen := empSeen[ts.EmployeeID]; !seen {
 			empSeen[ts.EmployeeID] = struct{}{}
 			empIDs = append(empIDs, int64(ts.EmployeeID))
 		}
+	}
+	// The stored code payload must be deterministic, so the timesheet ids
+	// sort ascending regardless of the repository's row order.
+	for id := range tsIDs {
+		ids := tsIDs[id]
+		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	}
 	if len(amounts) == 0 {
 		return nil, fmt.Errorf("không có dòng công nào chờ thanh toán trong khoảng thời gian đã chọn")
@@ -141,8 +156,8 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 		empByID[e.ID] = e
 	}
 
-	detail := fmt.Sprintf("CHUYEN LUONG %s-%s", from.Format("02/01"), to.Format("02/01/2006"))
 	rows := make([]mbankTransferRow, 0, len(amounts))
+	codes := make([]*domain.TransactionCode, 0, len(amounts))
 	skipped := make([]BulkTransferSkipped, 0)
 	for empID, amount := range amounts {
 		e := empByID[empID]
@@ -158,12 +173,30 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 		if accountName == "" {
 			accountName = e.Fullname
 		}
+		// Nội dung chuyển khoản carries a bare unique code: banks truncate or
+		// limit payment content, and the result upload matches rows by this
+		// code alone. The code → transaction_codes row → timesheet ids is the
+		// whole trace-back contract (old payroll system doctrine).
+		code := mintTransactionCode()
+		payload, err := json.Marshal(domain.TransactionCodeData{
+			BulkTransfer: &domain.BulkTransferPayData{
+				EmployeeID:   empID,
+				TimesheetIDs: tsIDs[empID],
+				Amount:       amount,
+				FromDate:     from,
+				ToDate:       to,
+			},
+		})
+		if err != nil {
+			return nil, fmt.Errorf("bulk transfer: encode transaction code payload: %w", err)
+		}
+		codes = append(codes, &domain.TransactionCode{Code: code, Data: payload})
 		rows = append(rows, mbankTransferRow{
 			accountNumber: e.BankAccountNumber,
 			accountName:   accountName,
 			bankBranch:    e.Bank.BranchName,
 			amountVnd:     amount,
-			detail:        detail,
+			detail:        code,
 		})
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].accountName < rows[j].accountName })
@@ -173,6 +206,13 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 
 	if len(rows) == 0 {
 		return nil, fmt.Errorf("tất cả %d nhân viên trong khoảng thời gian đều thiếu thông tin ngân hàng", len(skipped))
+	}
+
+	// Codes are recorded BEFORE the workbook exists: a download whose codes
+	// were never persisted can never be traced back when the bank result
+	// arrives (old-repo doctrine).
+	if err := s.txnCodes.CreateBatch(ctx, codes); err != nil {
+		return nil, fmt.Errorf("bulk transfer: persist transaction codes: %w", err)
 	}
 
 	workbook, err := buildMBankTransferWorkbook(rows)
@@ -247,11 +287,11 @@ func (s *BulkTransferService) SendEmail(ctx context.Context, req BulkTransferReq
 	}
 
 	payload := &dto.SendEmailRequest{
-		Recipients:  to,
-		Cc:          cc,
-		Subject:     bulkTransferEmailSubject(req),
-		HTMLBody:    renderBulkTransferEmailBody(data, req),
-		TextBody:    renderBulkTransferEmailText(data, req),
+		Recipients: to,
+		Cc:         cc,
+		Subject:    bulkTransferEmailSubject(req),
+		HTMLBody:   renderBulkTransferEmailBody(data, req),
+		TextBody:   renderBulkTransferEmailText(data, req),
 		Attachments: []dto.AttachmentData{{
 			Filename:    data.Filename,
 			ContentType: bulkTransferContentType,
@@ -271,6 +311,165 @@ const bulkTransferContentType = "application/vnd.openxmlformats-officedocument.s
 func bulkTransferFilename() string {
 	now := clock.Now()
 	return fmt.Sprintf("%s_%d%s.xlsx", pkgConstants.MBankPrefix, now.Day(), now.Format("Jan"))
+}
+
+// mintTransactionCode generates one payment-detail code: the VFIC prefix plus
+// 8 hex chars of a fresh UUID — alphanumeric only, 12 characters, the exact
+// format the old payroll system ran through MBank. Uniqueness rides the DB's
+// uk_code constraint: a collision fails the export instead of minting an
+// ambiguous code.
+func mintTransactionCode() string {
+	return "VFIC" + strings.ReplaceAll(uuid.NewString(), "-", "")[:8]
+}
+
+// vficCodePattern extracts the minted payment code from a result row's
+// "Nội dung chuyển khoản" — banks may pad the content they echo back.
+var vficCodePattern = regexp.MustCompile(`VFIC[0-9a-f]{8}`)
+
+// BulkTransferImportResult is the outcome of importing one bank result file
+// into the Chuyển lô trace-back.
+type BulkTransferImportResult struct {
+	RowsTotal      int          `json:"rows_total"`
+	RowsMatched    int          `json:"rows_matched"`
+	TimesheetsPaid int          `json:"timesheets_paid"`
+	AlreadyPaid    int          `json:"already_paid"`
+	Failures       []RowFailure `json:"failures"`
+}
+
+// ImportResult ingests one bank result file — the "Kết quả giao dịch"
+// statement or the eMB_BulkPayment layout the export itself produces — and
+// marks the timesheets each VFIC code covers as paid. Every minted code was
+// persisted at export time with its (employee, timesheet ids, amount,
+// window), so a result row resolves through the code alone. Idempotent:
+// re-uploading a settled result file reports the already-paid rows without
+// touching the books.
+func (s *BulkTransferService) ImportResult(ctx context.Context, data []byte) (*BulkTransferImportResult, error) {
+	rows, err := ParseTransferResultExcel(bytes.NewReader(data))
+	if err != nil {
+		return nil, domain.NewValidationError(fmt.Sprintf("không đọc được file kết quả: %v", err))
+	}
+
+	result := &BulkTransferImportResult{RowsTotal: len(rows)}
+	if len(rows) == 0 {
+		return result, nil
+	}
+
+	// One code per row first: rows without one are per-row failures that
+	// never block the rest of the file (result-upload doctrine).
+	codeByRow := make(map[int]string, len(rows))
+	uniqueCodes := make([]string, 0, len(rows))
+	for _, row := range rows {
+		code := vficCodePattern.FindString(row.Reference)
+		if code == "" {
+			result.Failures = append(result.Failures, RowFailure{
+				Row:     row.RowNumber,
+				Account: row.AccountNumber,
+				Reason:  "nội dung chuyển khoản không chứa mã giao dịch",
+			})
+			continue
+		}
+		codeByRow[row.RowNumber] = code
+		uniqueCodes = append(uniqueCodes, code)
+	}
+	if len(uniqueCodes) == 0 {
+		return result, nil
+	}
+
+	found, err := s.txnCodes.GetByCodes(ctx, uniqueCodes)
+	if err != nil {
+		return nil, fmt.Errorf("bulk transfer: load transaction codes: %w", err)
+	}
+	byCode := make(map[string]*domain.TransactionCode, len(found))
+	for _, tc := range found {
+		byCode[tc.Code] = tc
+	}
+
+	now := clock.Now()
+	nowDate := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	for _, row := range rows {
+		code, ok := codeByRow[row.RowNumber]
+		if !ok {
+			continue // already reported above
+		}
+		tc := byCode[code]
+		if tc == nil {
+			result.Failures = append(result.Failures, RowFailure{
+				Row:     row.RowNumber,
+				Account: row.AccountNumber,
+				Reason:  "mã giao dịch không tồn tại trong hệ thống",
+			})
+			continue
+		}
+		result.RowsMatched++
+
+		var payload domain.TransactionCodeData
+		if err := json.Unmarshal(tc.Data, &payload); err != nil || payload.BulkTransfer == nil {
+			result.Failures = append(result.Failures, RowFailure{
+				Row:     row.RowNumber,
+				Account: row.AccountNumber,
+				Reason:  "mã giao dịch không tồn tại trong hệ thống",
+			})
+			continue
+		}
+		pay := payload.BulkTransfer
+
+		timesheets, err := s.timesheets.GetByEmployee(ctx, pay.EmployeeID, pay.FromDate, pay.ToDate)
+		if err != nil {
+			return nil, fmt.Errorf("bulk transfer: load timesheets for employee %d: %w", pay.EmployeeID, err)
+		}
+
+		var eligible, paid []domain.Timesheet
+		for _, ts := range timesheets {
+			switch {
+			case ts.Status == domain.TimesheetStatusApproved && ts.PaymentStatus == domain.PaymentStatusPending:
+				eligible = append(eligible, *ts)
+			case ts.PaymentStatus == domain.PaymentStatusPaid:
+				paid = append(paid, *ts)
+			}
+		}
+		if len(eligible) == 0 && len(paid) == 0 {
+			result.Failures = append(result.Failures, RowFailure{
+				Row:     row.RowNumber,
+				Account: row.AccountNumber,
+				Reason:  "không có dòng công đã duyệt chờ thanh toán cho mã này",
+			})
+			continue
+		}
+		if len(eligible) == 0 {
+			// Every timesheet the code covers is already paid — a re-upload
+			// of a settled result file must change nothing.
+			result.AlreadyPaid += len(paid)
+			continue
+		}
+
+		updates := make([]domain.PaymentStatusUpdate, 0, len(eligible))
+		for _, ts := range eligible {
+			ref := code
+			amount := ts.Amount
+			updates = append(updates, domain.PaymentStatusUpdate{
+				TimesheetID:      ts.ID,
+				PaymentStatus:    domain.PaymentStatusPaid,
+				PaymentReference: &ref,
+				PaymentDate:      &nowDate,
+				PaidAmount:       &amount,
+				PaidAt:           &now,
+			})
+		}
+		if err := s.timesheets.BulkUpdatePaymentStatus(ctx, updates); err != nil {
+			// One code's batch failing is that row's failure; the rest of
+			// the file still settles.
+			s.logger.Error("bulk transfer mark-paid failed", "code", code, "employee", pay.EmployeeID, "error", err)
+			result.Failures = append(result.Failures, RowFailure{
+				Row:     row.RowNumber,
+				Account: row.AccountNumber,
+				Reason:  fmt.Sprintf("không cập nhật được trạng thái thanh toán: %v", err),
+			})
+			continue
+		}
+		result.TimesheetsPaid += len(eligible)
+		result.AlreadyPaid += len(paid)
+	}
+	return result, nil
 }
 
 // buildMBankTransferWorkbook opens the bank's static eMB_BulkPayment

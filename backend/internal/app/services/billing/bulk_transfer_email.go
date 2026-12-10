@@ -14,8 +14,8 @@ func bulkTransferEmailSubject(req BulkTransferRequest) string {
 // renderBulkTransferEmailBody is the chuyển lô email body: a branded summary
 // card (period, beneficiary count, total) mirroring the house email style of
 // the password-reset template. Every beneficiary row lives only in the
-// attached workbook; employees excluded for incomplete bank details are
-// listed in the body because the payer must chase them before paying.
+// attached workbook; employees excluded for incomplete bank details are NOT
+// listed in the email.
 func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest) string {
 	window := req.FromDate.Format("02/01/2006") + " – " + req.ToDate.Format("02/01/2006")
 
@@ -56,22 +56,6 @@ func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest
                 <td style="padding:12px 16px;border-top:1px solid #e6eaf2;color:#0a7d3c;font-size:16px;line-height:22px;font-weight:700;">` + formatVnd(data.TotalVnd) + ` VND</td>
               </tr>
             </table>`)
-	if len(data.Skipped) > 0 {
-		b.WriteString(`
-            <p style="margin:0 0 6px;color:#b45309;font-size:13px;line-height:20px;font-weight:600;">Chưa đưa vào file — thiếu thông tin ngân hàng:</p>
-            <ul style="margin:0 0 4px;padding:0 0 0 18px;color:#64748b;font-size:13px;line-height:21px;">`)
-		shown := data.Skipped
-		if len(shown) > 10 {
-			shown = shown[:10]
-		}
-		for _, s := range shown {
-			fmt.Fprintf(&b, "<li>%s — %s</li>", escapeHTMLText(s.Name), escapeHTMLText(s.Reason))
-		}
-		b.WriteString(`</ul>`)
-		if extra := len(data.Skipped) - len(shown); extra > 0 {
-			fmt.Fprintf(&b, `<p style="margin:0;color:#64748b;font-size:13px;line-height:21px;">… và %d nhân viên khác.</p>`, extra)
-		}
-	}
 	b.WriteString(`
             <p style="margin:16px 0 0;color:#64748b;font-size:13px;line-height:21px;">Chi tiết từng người thụ hưởng nằm trong file đính kèm (eMB_BulkPayment). Vui lòng kiểm tra lại trước khi chuyển khoản.</p>
           </td>
@@ -98,19 +82,11 @@ func renderBulkTransferEmailText(data *BulkTransferData, req BulkTransferRequest
 		"Kỳ thanh toán: " + window,
 		"Số người thụ hưởng: " + fmt.Sprintf("%d", data.RowCount),
 		"Tổng tiền: " + formatVnd(data.TotalVnd) + " VND",
-	}
-	if len(data.Skipped) > 0 {
-		lines = append(lines, "", "Chưa đưa vào file (thiếu thông tin ngân hàng):")
-		for _, s := range data.Skipped {
-			lines = append(lines, "- "+s.Name+" — "+s.Reason)
-		}
-	}
-	lines = append(lines,
 		"",
 		"Chi tiết từng người thụ hưởng nằm trong file đính kèm (eMB_BulkPayment).",
 		"",
 		"— Email tự động từ TingTing",
-	)
+	}
 	return strings.Join(lines, "\n")
 }
 

@@ -137,7 +137,7 @@ func Initialize(repos *bootstrapRepos.Repositories, cfg *appConfig.Config, logge
 
 	// Chuyển lô bank-file service: MBank workbook export, email dispatch and
 	// the persisted mailing list (same billing roles as sao kê).
-	bulkTransferService := billing.NewBulkTransferService(repos.Timesheet, repos.Employee, settingsService, emailService, logger)
+	bulkTransferService := billing.NewBulkTransferService(repos.Timesheet, repos.Employee, repos.TransactionCode, settingsService, emailService, logger)
 
 	// Create query repositories
 	timesheetAnalyticsRepo := repositories.NewTimesheetAnalyticsRepository(db.DB)

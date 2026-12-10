@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   Dialog,
@@ -13,13 +13,13 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Input } from '@/components/ui/input';
 import { TagInput } from '@/components/ui/tag-input';
 import { ChevronDown, Download01 } from '@untitledui/icons';
-import { useExportBulkTransfer, useSendBulkTransferEmail, useBulkTransferRecipients, bulkTransferKeys } from '@/hooks/api/useBulkTransfer';
+import { useExportBulkTransfer, useSendBulkTransferEmail, useBulkTransferRecipients, useImportBulkTransferResult, bulkTransferKeys } from '@/hooks/api/useBulkTransfer';
 import { useProjects } from '@/hooks/api/useProjects';
 import { useEmployees } from '@/hooks/api/useEmployees';
 import { TimesheetMonthSelector } from '@/components/timesheet/TimesheetMonthSelector';
 import { RecipientChips } from '@/components/dialogs/RecipientChips';
 import { EmailRecipientsDialog } from '@/components/dialogs/EmailRecipientsDialog';
-import { billingService } from '@/services/api/billing.service';
+import { billingService, type BulkTransferImportResult } from '@/services/api/billing.service';
 import type { Employee } from '@/types/api/employee.types';
 import { validateEmail } from '@/utils/validators';
 import { cn } from '@/lib/utils';
@@ -84,9 +84,12 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
   const [employeeIds, setEmployeeIds] = useState<number[]>([]);
   const [configOpen, setConfigOpen] = useState(false);
   const [ccDraft, setCcDraft] = useState<string[] | null>(null);
+  const [importResult, setImportResult] = useState<BulkTransferImportResult | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const exportBulk = useExportBulkTransfer();
   const sendEmail = useSendBulkTransferEmail();
+  const importMutation = useImportBulkTransferResult();
   const recipientsQuery = useBulkTransferRecipients(open);
   const projectsQuery = useProjects(open ? { pageSize: 500 } : undefined);
   const employeesQuery = useEmployees(open ? { pageSize: 500 } : undefined);
@@ -147,6 +150,15 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
     try {
       await sendEmail.mutateAsync({ ...windowParams(), to, cc });
       onOpenChange(false);
+    } catch {
+      // Error notification is owned by the hook; keep the dialog open to retry.
+    }
+  };
+
+  const handleImportResult = async (file: File) => {
+    try {
+      const result = await importMutation.mutateAsync(file);
+      setImportResult(result);
     } catch {
       // Error notification is owned by the hook; keep the dialog open to retry.
     }
@@ -333,6 +345,23 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
               </p>
             </div>
           </div>
+
+          {importResult && (
+            <div className="space-y-1.5 rounded-lg border border-border/60 px-3.5 py-3">
+              <p className="text-xs font-medium text-foreground">
+                Kết quả nhập: {importResult.rows_matched} dòng khớp · {importResult.timesheets_paid} dòng công đã đánh dấu đã thanh toán · {importResult.already_paid} đã thanh toán trước đó
+              </p>
+              {importResult.failures.length > 0 && (
+                <ul className="space-y-0.5">
+                  {importResult.failures.map((f, i) => (
+                    <li key={`${f.row}-${i}`} className="text-[11px] text-destructive">
+                      Dòng {f.row}: {f.reason}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-6 py-4">
@@ -345,6 +374,25 @@ export function ChuyenLoDialog({ open, onOpenChange }: ChuyenLoDialogProps) {
             Hủy
           </Button>
           <div className="flex gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void handleImportResult(file);
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={importMutation.isPending}
+            >
+              {importMutation.isPending ? 'Đang nhập...' : 'Nhập kết quả'}
+            </Button>
             <Button
               type="button"
               variant="outline"
