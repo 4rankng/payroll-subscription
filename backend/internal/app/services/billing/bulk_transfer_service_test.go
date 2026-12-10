@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"runtime"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -182,6 +183,12 @@ func TestExportMintsAndPersistsVFICCodes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
+	if len(data.Files) != 1 || strings.HasSuffix(data.Filename, ".zip") {
+		t.Fatalf("single-window export = %d files named %q, want one xlsx", len(data.Files), data.Filename)
+	}
+	if data.Beneficiaries != 2 {
+		t.Errorf("beneficiaries = %d, want 2", data.Beneficiaries)
+	}
 	if len(codes.batches) != 1 || len(codes.batches[0]) != 2 {
 		t.Fatalf("CreateBatch calls=%d, first batch len=%d, want 1 batch of 2 codes", len(codes.batches), len(codes.batches[0]))
 	}
@@ -221,7 +228,7 @@ func TestExportMintsAndPersistsVFICCodes(t *testing.T) {
 	}
 
 	// The workbook round-trips: beneficiary rows carry the bare codes.
-	f, err := excelize.OpenReader(bytes.NewReader(data.Workbook))
+	f, err := excelize.OpenReader(bytes.NewReader(data.Files[0].Workbook))
 	if err != nil {
 		t.Fatalf("workbook does not parse: %v", err)
 	}
@@ -240,6 +247,110 @@ func TestExportMintsAndPersistsVFICCodes(t *testing.T) {
 	}
 	if rowsSeen != 2 {
 		t.Errorf("workbook carries %d beneficiary rows, want 2", rowsSeen)
+	}
+}
+
+// TestExportSplitsWindowAbovePerFileCap pins the 400-million-VND rule: rows
+// pack into part-files of at most the cap, an employee whose window total
+// exceeds the cap pays in several tranches (one code per tranche), and a
+// split export numbers its parts and downloads as a ZIP.
+func TestExportSplitsWindowAbovePerFileCap(t *testing.T) {
+	chdirBackendRoot(t)
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, clock.DefaultLocation)
+	to := time.Date(2026, 12, 7, 0, 0, 0, 0, clock.DefaultLocation)
+	m := int64(1_000_000)
+
+	ts := &timesheetStub{listRows: []*domain.Timesheet{
+		// Employee 7 sorts first by name: 150M × 3 = 450M over the cap →
+		// two tranches [ts1+ts2 = 300M] and [ts3 = 150M].
+		bulkTs(1, 7, 150*m, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+		bulkTs(2, 7, 150*m, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+		bulkTs(3, 7, 150*m, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+		// Employee 8: one 390M row.
+		bulkTs(4, 8, 390*m, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+		// Employee 9: 50M + 320M fits one row of 370M.
+		bulkTs(5, 9, 50*m, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+		bulkTs(6, 9, 320*m, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+	}}
+	emp := &employeeStub{byIDs: map[uint]*domain.Employee{
+		7: bulkEmployee(7, "Nguyễn A", "0700111222"),
+		8: bulkEmployee(8, "Trần B", "0700333444"),
+		9: bulkEmployee(9, "Văn C", "0700555666"),
+	}}
+	codes := &txnCodeStub{}
+	svc := NewBulkTransferService(ts, emp, codes, nil, nil, nil)
+
+	data, err := svc.Export(context.Background(), BulkTransferRequest{FromDate: from, ToDate: to})
+	if err != nil {
+		t.Fatalf("export: %v", err)
+	}
+
+	// Rows in name order: A(300M) A(150M) B(390M) C(370M). First-fit packing:
+	// A300+A150=450>400 → each big row lands in its own file.
+	if len(data.Files) != 4 {
+		t.Fatalf("split export produced %d files, want 4", len(data.Files))
+	}
+	wantTotals := []int64{300 * m, 150 * m, 390 * m, 370 * m}
+	for i, f := range data.Files {
+		if f.TotalVnd != wantTotals[i] {
+			t.Errorf("file %d total = %d, want %d", i+1, f.TotalVnd, wantTotals[i])
+		}
+		if f.TotalVnd > bulkTransferMaxFileVnd {
+			t.Errorf("file %d total %d exceeds the %d cap", i+1, f.TotalVnd, bulkTransferMaxFileVnd)
+		}
+		if f.Filename == "" || !strings.HasSuffix(f.Filename, ".xlsx") {
+			t.Errorf("file %d named %q, want a numbered part .xlsx", i+1, f.Filename)
+		}
+	}
+	if !strings.HasSuffix(data.Filename, ".zip") {
+		t.Errorf("split export download name = %q, want .zip", data.Filename)
+	}
+	if data.Beneficiaries != 3 || data.RowCount != 4 {
+		t.Errorf("beneficiaries/rows = %d/%d, want 3/4", data.Beneficiaries, data.RowCount)
+	}
+	if data.TotalVnd != 1210*m {
+		t.Errorf("total = %d, want %d", data.TotalVnd, 1210*m)
+	}
+
+	// The employee over the cap carries one code per tranche: [ts1, ts2] and
+	// [ts3], amounts 300M and 150M.
+	perEmp := make(map[uint][]domain.BulkTransferPayData)
+	if len(codes.batches) != 1 || len(codes.batches[0]) != 4 {
+		t.Fatalf("CreateBatch calls=%d len=%d, want one batch of 4 codes", len(codes.batches), len(codes.batches[0]))
+	}
+	for _, tc := range codes.batches[0] {
+		var payload domain.TransactionCodeData
+		if err := json.Unmarshal(tc.Data, &payload); err != nil || payload.BulkTransfer == nil {
+			t.Fatalf("stored payload does not decode: %v", err)
+		}
+		perEmp[payload.BulkTransfer.EmployeeID] = append(perEmp[payload.BulkTransfer.EmployeeID], *payload.BulkTransfer)
+	}
+	if len(perEmp[7]) != 2 {
+		t.Fatalf("employee 7 has %d tranches, want 2", len(perEmp[7]))
+	}
+	if len(perEmp[7][0].TimesheetIDs) != 2 || perEmp[7][0].Amount != 300*m {
+		t.Errorf("employee 7 tranche 1 = %v @ %d, want [1 2] @ 300000000", perEmp[7][0].TimesheetIDs, perEmp[7][0].Amount)
+	}
+	if len(perEmp[7][1].TimesheetIDs) != 1 || perEmp[7][1].TimesheetIDs[0] != 3 || perEmp[7][1].Amount != 150*m {
+		t.Errorf("employee 7 tranche 2 = %v @ %d, want [3] @ 150000000", perEmp[7][1].TimesheetIDs, perEmp[7][1].Amount)
+	}
+
+	// Every part workbook carries only bare VFIC codes, STT restarting at 1.
+	codeFormat := regexp.MustCompile(`^VFIC[0-9a-f]{8}$`)
+	for i, f := range data.Files {
+		pf, err := excelize.OpenReader(bytes.NewReader(f.Workbook))
+		if err != nil {
+			t.Fatalf("part %d does not parse: %v", i+1, err)
+		}
+		stt, _ := pf.GetCellValue("eMB_BulkPayment", "A3")
+		if stt != "1" {
+			t.Errorf("part %d first STT = %q, want 1", i+1, stt)
+		}
+		detail, _ := pf.GetCellValue("eMB_BulkPayment", "F3")
+		if !codeFormat.MatchString(detail) {
+			t.Errorf("part %d content F3 = %q, want a bare VFIC code", i+1, detail)
+		}
+		_ = pf.Close()
 	}
 }
 

@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"fmt"
 	"net/http"
@@ -64,15 +66,51 @@ func (h *BulkTransferHandler) Export(c *gin.Context) {
 		return
 	}
 
-	// The filename is ASCII (MBank_<day><Mon>.xlsx, e.g. MBank_10Dec.xlsx) so
-	// the plain attachment form is always valid; escape defensively anyway.
+	// One part streams as the xlsx itself; a window split over the per-file
+	// cap streams as one ZIP bundling the numbered part-workbooks so the
+	// payer downloads everything in one click.
+	payload := []byte(nil)
+	contentType := bulkTransferContentType
+	if len(data.Files) > 1 {
+		payload, err = zipBulkTransferFiles(data.Files)
+		if err != nil {
+			response.InternalServerError(c, "không nén được các file chuyển lô")
+			return
+		}
+		contentType = "application/zip"
+	} else if len(data.Files) == 1 {
+		payload = data.Files[0].Workbook
+	}
+
+	// The filename is ASCII (MBank_<day><Mon>.xlsx/.zip) so the plain
+	// attachment form is always valid; escape defensively anyway.
 	disposition := fmt.Sprintf("attachment; filename=%s", data.Filename)
 	if encoded := url.PathEscape(data.Filename); encoded != data.Filename {
 		disposition = fmt.Sprintf("attachment; filename*=UTF-8''%s", encoded)
 	}
 	c.Header("Content-Disposition", disposition)
 	h.auditExport(c, "bulk_transfer_export", data.RowCount, data.Filename)
-	c.Data(http.StatusOK, bulkTransferContentType, data.Workbook)
+	c.Data(http.StatusOK, contentType, payload)
+}
+
+// zipBulkTransferFiles bundles the part-workbooks of a split export into one
+// ZIP so the download stays a single file.
+func zipBulkTransferFiles(files []billing.BulkTransferFile) ([]byte, error) {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for _, f := range files {
+		w, err := zw.Create(f.Filename)
+		if err != nil {
+			return nil, fmt.Errorf("zip member %s: %w", f.Filename, err)
+		}
+		if _, err := w.Write(f.Workbook); err != nil {
+			return nil, fmt.Errorf("zip member %s: %w", f.Filename, err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		return nil, fmt.Errorf("close zip: %w", err)
+	}
+	return buf.Bytes(), nil
 }
 
 // ImportResult ingests one uploaded bank result file: every row whose

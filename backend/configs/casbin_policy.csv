@@ -234,6 +234,11 @@ p, giamdoc, /api/v1/payrolls/bank-transfer-histories/export, GET, allow
 p, quanly, /api/v1/payrolls/bulk-transfer-export, POST, allow
 p, ketoan, /api/v1/payrolls/bulk-transfer-export, POST, allow
 p, giamdoc, /api/v1/payrolls/bulk-transfer-export, POST, allow
+# Chuyển lô result import: the bank result file marks the paid timesheets —
+# same billing roles as the export (admin wildcard covers admin).
+p, quanly, /api/v1/payrolls/bulk-transfer-result, POST, allow
+p, ketoan, /api/v1/payrolls/bulk-transfer-result, POST, allow
+p, giamdoc, /api/v1/payrolls/bulk-transfer-result, POST, allow
 # Chuyển lô email: persisted mailing list + dispatch — same billing roles as
 # the export (admin wildcard covers admin), mirroring the sao kê email grants.
 p, quanly, /api/v1/payrolls/bulk-transfer-recipients, GET, allow

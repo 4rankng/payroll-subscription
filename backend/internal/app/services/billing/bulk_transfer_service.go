@@ -75,17 +75,37 @@ type BulkTransferSkipped struct {
 	Reason     string `json:"reason"`
 }
 
-// BulkTransferData carries the generated workbook plus what the caller needs
-// to audit and report it.
-type BulkTransferData struct {
-	Filename string                `json:"filename"`
-	RowCount int                   `json:"row_count"`
-	TotalVnd int64                 `json:"total_vnd"`
-	Skipped  []BulkTransferSkipped `json:"skipped"`
-	Workbook []byte                `json:"-"`
+// bulkTransferMaxFileVnd caps one Chuyển lô workbook: the bank refuses bulk
+// files totalling more than 400 million VND, so a bigger window is split
+// into several numbered part-files.
+const bulkTransferMaxFileVnd int64 = 400_000_000
+
+// BulkTransferFile is one part-workbook of the export: a bank-importable
+// xlsx whose beneficiary rows total at most bulkTransferMaxFileVnd.
+type BulkTransferFile struct {
+	Filename string `json:"filename"`
+	RowCount int    `json:"row_count"`
+	TotalVnd int64  `json:"total_vnd"`
+	Workbook []byte `json:"-"`
 }
 
-// mbankTransferRow is one beneficiary line of the eMB_BulkPayment sheet.
+// BulkTransferData carries the generated part-workbook(s) plus what the
+// caller needs to audit and report them. A window over the per-file cap
+// splits into several numbered part-files; Filename is then the ZIP that
+// bundles them for the download.
+type BulkTransferData struct {
+	Filename string `json:"filename"`
+	RowCount int    `json:"row_count"`
+	// Beneficiaries counts distinct employees (an employee over the per-file
+	// cap contributes several transfer rows but is one beneficiary).
+	Beneficiaries int                   `json:"beneficiaries"`
+	TotalVnd      int64                 `json:"total_vnd"`
+	Skipped       []BulkTransferSkipped `json:"skipped"`
+	Files         []BulkTransferFile    `json:"-"`
+}
+
+// mbankTransferRow is one beneficiary line of the eMB_BulkPayment sheet,
+// carrying the transaction code persisted for that exact row.
 type mbankTransferRow struct {
 	stt           int
 	accountNumber string
@@ -93,6 +113,7 @@ type mbankTransferRow struct {
 	bankBranch    string
 	amountVnd     int64
 	detail        string
+	code          *domain.TransactionCode
 }
 
 // Export builds the MBank workbook for the request window. The window is
@@ -124,6 +145,7 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 
 	amounts := make(map[uint]int64, len(pending))
 	tsIDs := make(map[uint][]uint, len(pending))
+	amountByID := make(map[uint]int64, len(pending))
 	empSeen := make(map[uint]struct{}, len(pending))
 	empIDs := make([]int64, 0, len(pending))
 	for _, ts := range pending {
@@ -132,6 +154,7 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 		}
 		amounts[ts.EmployeeID] += ts.Amount
 		tsIDs[ts.EmployeeID] = append(tsIDs[ts.EmployeeID], ts.ID)
+		amountByID[ts.ID] = ts.Amount
 		if _, seen := empSeen[ts.EmployeeID]; !seen {
 			empSeen[ts.EmployeeID] = struct{}{}
 			empIDs = append(empIDs, int64(ts.EmployeeID))
@@ -147,6 +170,31 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 		return nil, fmt.Errorf("không có dòng công nào chờ thanh toán trong khoảng thời gian đã chọn")
 	}
 
+	// Split each employee's window into transfer rows that individually fit
+	// the per-file cap: the bank refuses a bulk file totalling more than 400
+	// million VND, so an employee over the cap pays in several tranches —
+	// same account, ascending timesheet order, one trace-back code per row.
+	chunksByEmp := make(map[uint][][]uint, len(amounts))
+	amountsByEmp := make(map[uint][]int64, len(amounts))
+	for empID, ids := range tsIDs {
+		var chunkIDs []uint
+		var chunkSum int64
+		for _, id := range ids {
+			amt := amountByID[id]
+			if len(chunkIDs) > 0 && chunkSum+amt > bulkTransferMaxFileVnd {
+				chunksByEmp[empID] = append(chunksByEmp[empID], chunkIDs)
+				amountsByEmp[empID] = append(amountsByEmp[empID], chunkSum)
+				chunkIDs, chunkSum = nil, 0
+			}
+			chunkIDs = append(chunkIDs, id)
+			chunkSum += amt
+		}
+		if len(chunkIDs) > 0 {
+			chunksByEmp[empID] = append(chunksByEmp[empID], chunkIDs)
+			amountsByEmp[empID] = append(amountsByEmp[empID], chunkSum)
+		}
+	}
+
 	employees, err := s.employees.GetByIDs(ctx, empIDs)
 	if err != nil {
 		return nil, fmt.Errorf("bulk transfer: load employees: %w", err)
@@ -157,9 +205,9 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 	}
 
 	rows := make([]mbankTransferRow, 0, len(amounts))
-	codes := make([]*domain.TransactionCode, 0, len(amounts))
 	skipped := make([]BulkTransferSkipped, 0)
-	for empID, amount := range amounts {
+	beneficiaries := 0
+	for empID := range amounts {
 		e := empByID[empID]
 		if e == nil {
 			skipped = append(skipped, BulkTransferSkipped{EmployeeID: empID, Reason: "missing_employee"})
@@ -173,63 +221,108 @@ func (s *BulkTransferService) Export(ctx context.Context, req BulkTransferReques
 		if accountName == "" {
 			accountName = e.Fullname
 		}
-		// Nội dung chuyển khoản carries a bare unique code: banks truncate or
-		// limit payment content, and the result upload matches rows by this
-		// code alone. The code → transaction_codes row → timesheet ids is the
-		// whole trace-back contract (old payroll system doctrine).
-		code := mintTransactionCode()
-		payload, err := json.Marshal(domain.TransactionCodeData{
-			BulkTransfer: &domain.BulkTransferPayData{
-				EmployeeID:   empID,
-				TimesheetIDs: tsIDs[empID],
-				Amount:       amount,
-				FromDate:     from,
-				ToDate:       to,
-			},
-		})
-		if err != nil {
-			return nil, fmt.Errorf("bulk transfer: encode transaction code payload: %w", err)
+		beneficiaries++
+		for i, chunk := range chunksByEmp[empID] {
+			// Nội dung chuyển khoản carries a bare unique code: banks truncate
+			// or limit payment content, and the result upload matches rows by
+			// this code alone. The code → transaction_codes row → timesheet
+			// ids is the whole trace-back contract (old payroll doctrine).
+			code := mintTransactionCode()
+			payload, err := json.Marshal(domain.TransactionCodeData{
+				BulkTransfer: &domain.BulkTransferPayData{
+					EmployeeID:   empID,
+					TimesheetIDs: chunk,
+					Amount:       amountsByEmp[empID][i],
+					FromDate:     from,
+					ToDate:       to,
+				},
+			})
+			if err != nil {
+				return nil, fmt.Errorf("bulk transfer: encode transaction code payload: %w", err)
+			}
+			rows = append(rows, mbankTransferRow{
+				accountNumber: e.BankAccountNumber,
+				accountName:   accountName,
+				bankBranch:    e.Bank.BranchName,
+				amountVnd:     amountsByEmp[empID][i],
+				detail:        code,
+				code:          &domain.TransactionCode{Code: code, Data: payload},
+			})
 		}
-		codes = append(codes, &domain.TransactionCode{Code: code, Data: payload})
-		rows = append(rows, mbankTransferRow{
-			accountNumber: e.BankAccountNumber,
-			accountName:   accountName,
-			bankBranch:    e.Bank.BranchName,
-			amountVnd:     amount,
-			detail:        code,
-		})
 	}
-	sort.Slice(rows, func(i, j int) bool { return rows[i].accountName < rows[j].accountName })
-	for i := range rows {
-		rows[i].stt = i + 1
-	}
+	// Stable sort keeps an employee's tranches in their ascending-timesheet
+	// order when they share an account name.
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].accountName < rows[j].accountName })
 
 	if len(rows) == 0 {
 		return nil, fmt.Errorf("tất cả %d nhân viên trong khoảng thời gian đều thiếu thông tin ngân hàng", len(skipped))
 	}
 
-	// Codes are recorded BEFORE the workbook exists: a download whose codes
+	// Pack rows into part-files of at most the cap, first-fit in name order:
+	// a row never moves back to an earlier file, so the payer works through
+	// the numbered parts in order.
+	var parts [][]mbankTransferRow
+	var partTotals []int64
+	for _, r := range rows {
+		n := len(parts)
+		if n > 0 && partTotals[n-1]+r.amountVnd <= bulkTransferMaxFileVnd {
+			parts[n-1] = append(parts[n-1], r)
+			partTotals[n-1] += r.amountVnd
+			continue
+		}
+		parts = append(parts, []mbankTransferRow{r})
+		partTotals = append(partTotals, r.amountVnd)
+	}
+	// The bank template numbers rows from 1 on each sheet.
+	for _, part := range parts {
+		for i := range part {
+			part[i].stt = i + 1
+		}
+	}
+
+	// Codes are recorded BEFORE any workbook exists: a download whose codes
 	// were never persisted can never be traced back when the bank result
 	// arrives (old-repo doctrine).
-	if err := s.txnCodes.CreateBatch(ctx, codes); err != nil {
+	allCodes := make([]*domain.TransactionCode, 0, len(rows))
+	for _, r := range rows {
+		allCodes = append(allCodes, r.code)
+	}
+	if err := s.txnCodes.CreateBatch(ctx, allCodes); err != nil {
 		return nil, fmt.Errorf("bulk transfer: persist transaction codes: %w", err)
 	}
 
-	workbook, err := buildMBankTransferWorkbook(rows)
-	if err != nil {
-		return nil, err
-	}
-
+	baseName := bulkTransferBaseName()
+	split := len(parts) > 1
+	files := make([]BulkTransferFile, 0, len(parts))
 	var total int64
-	for _, r := range rows {
-		total += r.amountVnd
+	for i, part := range parts {
+		workbook, err := buildMBankTransferWorkbook(part)
+		if err != nil {
+			return nil, err
+		}
+		name := baseName + ".xlsx"
+		if split {
+			name = fmt.Sprintf("%s_%02d.xlsx", baseName, i+1)
+		}
+		total += partTotals[i]
+		files = append(files, BulkTransferFile{
+			Filename: name,
+			RowCount: len(part),
+			TotalVnd: partTotals[i],
+			Workbook: workbook,
+		})
+	}
+	filename := baseName + ".xlsx"
+	if split {
+		filename = baseName + ".zip"
 	}
 	return &BulkTransferData{
-		Filename: bulkTransferFilename(),
-		RowCount: len(rows),
-		TotalVnd: total,
-		Skipped:  skipped,
-		Workbook: workbook,
+		Filename:      filename,
+		RowCount:      len(rows),
+		TotalVnd:      total,
+		Skipped:       skipped,
+		Beneficiaries: beneficiaries,
+		Files:         files,
 	}, nil
 }
 
@@ -286,17 +379,22 @@ func (s *BulkTransferService) SendEmail(ctx context.Context, req BulkTransferReq
 		return "", err
 	}
 
-	payload := &dto.SendEmailRequest{
-		Recipients: to,
-		Cc:         cc,
-		Subject:    bulkTransferEmailSubject(req),
-		HTMLBody:   renderBulkTransferEmailBody(data, req),
-		TextBody:   renderBulkTransferEmailText(data, req),
-		Attachments: []dto.AttachmentData{{
-			Filename:    data.Filename,
+	attachments := make([]dto.AttachmentData, 0, len(data.Files))
+	for _, f := range data.Files {
+		attachments = append(attachments, dto.AttachmentData{
+			Filename:    f.Filename,
 			ContentType: bulkTransferContentType,
-			Content:     data.Workbook,
-		}},
+			Content:     f.Workbook,
+		})
+	}
+
+	payload := &dto.SendEmailRequest{
+		Recipients:  to,
+		Cc:          cc,
+		Subject:     bulkTransferEmailSubject(req),
+		HTMLBody:    renderBulkTransferEmailBody(data, req),
+		TextBody:    renderBulkTransferEmailText(data, req),
+		Attachments: attachments,
 	}
 	return s.email.SendGenericEmail(ctx, payload)
 }
@@ -305,12 +403,13 @@ func (s *BulkTransferService) SendEmail(ctx context.Context, req BulkTransferReq
 // the download and the email attachment.
 const bulkTransferContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-// bulkTransferFilename names the workbook like the payer labels the bank
-// upload: MBank_<day><Mon>.xlsx dated today in the canonical timezone,
-// e.g. MBank_10Dec.xlsx.
-func bulkTransferFilename() string {
+// bulkTransferBaseName names the workbook like the payer labels the bank
+// upload: MBank_<day><Mon> dated today in the canonical timezone,
+// e.g. MBank_10Dec — the delivery adds the .xlsx/.zip suffix and, for a
+// split export, the per-part number.
+func bulkTransferBaseName() string {
 	now := clock.Now()
-	return fmt.Sprintf("%s_%d%s.xlsx", pkgConstants.MBankPrefix, now.Day(), now.Format("Jan"))
+	return fmt.Sprintf("%s_%d%s", pkgConstants.MBankPrefix, now.Day(), now.Format("Jan"))
 }
 
 // mintTransactionCode generates one payment-detail code: the VFIC prefix plus

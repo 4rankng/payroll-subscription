@@ -18,6 +18,13 @@ func bulkTransferEmailSubject(req BulkTransferRequest) string {
 // listed in the email.
 func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest) string {
 	window := req.FromDate.Format("02/01/2006") + " – " + req.ToDate.Format("02/01/2006")
+	// A window split over the per-file cap attaches several part-files; say
+	// so plainly so the payer knows to import them in order.
+	intro := "File Excel chuyển lô cho kỳ thanh toán <strong>" + window + "</strong> được đính kèm theo email này. Vui lòng nhập file vào ứng dụng MBank để thực hiện chuyển khoản hàng loạt."
+	if len(data.Files) > 1 {
+		intro = fmt.Sprintf("Kỳ thanh toán <strong>%s</strong> vượt hạn mức %s VND một file nên được tách thành <strong>%d file Excel</strong> đính kèm theo email này (đánh số thứ tự). Vui lòng nhập lần lượt vào ứng dụng MBank.",
+			window, formatVnd(bulkTransferMaxFileVnd), len(data.Files))
+	}
 
 	var b strings.Builder
 	b.WriteString(`<!DOCTYPE html>
@@ -41,7 +48,7 @@ func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest
             <p style="margin:0 0 8px;color:#64748b;font-size:13px;line-height:20px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;">Chuyển lô thanh toán lương</p>
             <h1 style="margin:0;color:#111827;font-size:22px;line-height:30px;font-weight:700;">File chuyển lô MBank</h1>
             <p style="margin:16px 0 0;color:#334155;font-size:15px;line-height:24px;">Xin chào,</p>
-            <p style="margin:8px 0 0;color:#334155;font-size:15px;line-height:24px;">File Excel chuyển lô cho kỳ thanh toán <strong>` + window + `</strong> được đính kèm theo email này. Vui lòng nhập file vào ứng dụng MBank để thực hiện chuyển khoản hàng loạt.</p>
+            <p style="margin:8px 0 0;color:#334155;font-size:15px;line-height:24px;">` + intro + `</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;border:1px solid #e6eaf2;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden;">
               <tr>
                 <td style="padding:12px 16px;color:#64748b;font-size:13px;line-height:20px;width:45%;">Kỳ thanh toán</td>
@@ -49,7 +56,7 @@ func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest
               </tr>
               <tr>
                 <td style="padding:12px 16px;border-top:1px solid #e6eaf2;color:#64748b;font-size:13px;line-height:20px;">Số người thụ hưởng</td>
-                <td style="padding:12px 16px;border-top:1px solid #e6eaf2;color:#111827;font-size:14px;line-height:20px;font-weight:600;">` + fmt.Sprintf("%d", data.RowCount) + `</td>
+                <td style="padding:12px 16px;border-top:1px solid #e6eaf2;color:#111827;font-size:14px;line-height:20px;font-weight:600;">` + fmt.Sprintf("%d", data.Beneficiaries) + `</td>
               </tr>
               <tr>
                 <td style="padding:12px 16px;border-top:1px solid #e6eaf2;color:#64748b;font-size:13px;line-height:20px;">Tổng tiền</td>
@@ -73,14 +80,19 @@ func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest
 // summary for clients that strip HTML.
 func renderBulkTransferEmailText(data *BulkTransferData, req BulkTransferRequest) string {
 	window := req.FromDate.Format("02/01/2006") + " – " + req.ToDate.Format("02/01/2006")
+	intro := "File Excel chuyển lô MBank cho kỳ thanh toán " + window + " được đính kèm theo email này."
+	if len(data.Files) > 1 {
+		intro = fmt.Sprintf("Kỳ thanh toán %s vượt hạn mức %s VND một file nên được tách thành %d file Excel đính kèm (đánh số thứ tự).",
+			window, formatVnd(bulkTransferMaxFileVnd), len(data.Files))
+	}
 	lines := []string{
 		"Xin chào,",
 		"",
-		"File Excel chuyển lô MBank cho kỳ thanh toán " + window + " được đính kèm theo email này.",
+		intro,
 		"Vui lòng nhập file vào ứng dụng MBank để thực hiện chuyển khoản hàng loạt.",
 		"",
 		"Kỳ thanh toán: " + window,
-		"Số người thụ hưởng: " + fmt.Sprintf("%d", data.RowCount),
+		"Số người thụ hưởng: " + fmt.Sprintf("%d", data.Beneficiaries),
 		"Tổng tiền: " + formatVnd(data.TotalVnd) + " VND",
 		"",
 		"Chi tiết từng người thụ hưởng nằm trong file đính kèm (eMB_BulkPayment).",
