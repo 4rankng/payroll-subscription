@@ -15,115 +15,134 @@
           "DayNum": 21,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-21T00:00:00Z"
+          "FullDate": "2026-08-21T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 21,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-21T00:00:00Z"
+          "FullDate": "2026-08-21T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 29,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-29T00:00:00Z"
+          "FullDate": "2026-08-29T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 30,
           "ShiftLabel": "CN",
           "Hours": 0,
-          "FullDate": "2026-08-30T00:00:00Z"
+          "FullDate": "2026-08-30T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 30,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-30T00:00:00Z"
+          "FullDate": "2026-08-30T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         }
       ]
     },
@@ -141,85 +160,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 8,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -237,85 +270,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 9,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 1,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 8,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -333,85 +380,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 8,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 8,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -429,85 +490,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 8,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 8,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -525,85 +600,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 9,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 2,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 9,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 2,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -621,85 +710,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 8,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -717,85 +820,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 9,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 1,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 9,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 1,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -813,85 +930,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 9,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 1,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 8,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -909,85 +1040,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 8,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 8,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 8,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 8,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 8,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -1005,85 +1150,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 8,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 9,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 2,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -1101,85 +1260,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 8,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -1197,85 +1370,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 9,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 2,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 8,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -1293,85 +1480,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 9,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 2,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 9,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 2,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -1389,85 +1590,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 8,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -1485,85 +1700,99 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 8,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 2.5,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 27,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-27T00:00:00Z"
+          "FullDate": "2026-08-27T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 28,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-28T00:00:00Z"
+          "FullDate": "2026-08-28T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     },
@@ -1581,61 +1810,71 @@
           "DayNum": 22,
           "ShiftLabel": "T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 22,
           "ShiftLabel": "OT T7",
           "Hours": 0,
-          "FullDate": "2026-08-22T00:00:00Z"
+          "FullDate": "2026-08-22T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 23,
           "ShiftLabel": "OT CN",
           "Hours": 0,
-          "FullDate": "2026-08-23T00:00:00Z"
+          "FullDate": "2026-08-23T00:00:00Z",
+          "labelDayType": "ngày nghỉ"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "NT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 24,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-24T00:00:00Z"
+          "FullDate": "2026-08-24T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 25,
           "ShiftLabel": "OT",
           "Hours": 2,
-          "FullDate": "2026-08-25T00:00:00Z"
+          "FullDate": "2026-08-25T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "NT",
           "Hours": 9,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         },
         {
           "DayNum": 26,
           "ShiftLabel": "OT",
           "Hours": 0,
-          "FullDate": "2026-08-26T00:00:00Z"
+          "FullDate": "2026-08-26T00:00:00Z",
+          "labelDayType": "ngày thường"
         }
       ]
     }
