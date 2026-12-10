@@ -3,6 +3,7 @@ import { useUpdateEmployeeProjectAssignment } from "@/hooks/api/useProjectEmploy
 import { validateFullname, validateMobileNotCCCD } from "@/lib/validation";
 import { toast } from "@/components/ui/sonner";
 import type { Employee } from "@/types/api/employee.types";
+import type { EmployeeFormData } from "@/components/employees/details/types";
 
 interface UseEmployeeFormProps {
   employee: Employee | null;
@@ -64,13 +65,16 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
   const [projectChanges, setProjectChanges] = useState<Record<number, AssignmentChange>>({});
   const updateEmployeeProjectMutation = useUpdateEmployeeProjectAssignment();
 
-  const [formData, setFormData] = useState<Partial<Employee>>({
+  const [formData, setFormData] = useState<EmployeeFormData>({
     fullname: "",
     email: "",
     cccd: "",
     address: "",
     mobile: "",
     date_of_birth: "",
+    bank_id: "",
+    bank_account_number: "",
+    bank_account_name: "",
   });
 
   useEffect(() => {
@@ -82,12 +86,19 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
         address: employee.address || "",
         mobile: employee.mobile || "",
         date_of_birth: employee.date_of_birth || "",
+        bank_id: employee.bank?.id ?? "",
+        bank_account_number: employee.bank_account_number || "",
+        bank_account_name: employee.bank_account_name || "",
       });
       setProjectChanges({});
     }
   }, [employee, isEditing]);
 
-  const handleInputChange = (field: keyof Employee, value: string) => {
+  const handleInputChange = (field: keyof Employee | "bank_id", value: string) => {
+    if (field === "bank_id") {
+      setFormData(prev => ({ ...prev, bank_id: value === "" ? "" : Number(value) }));
+      return;
+    }
     setFormData(prev => ({
       ...prev,
       [field]: value
@@ -175,7 +186,9 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
     });
   };
 
-  const handleSave = async () => {
+  // Returns false when validation failed or the API call errored, so the
+  // caller can keep the editor open instead of discarding the operator's input.
+  const handleSave = async (): Promise<boolean> => {
     if (employee) {
       try {
         // Validate fullname only when the operator actually edits it: legacy
@@ -189,7 +202,7 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
               description: fullnameValidation.error || "Họ tên không hợp lệ",
               variant: "destructive"
             });
-            return;
+            return false;
           }
         }
 
@@ -203,8 +216,23 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
               description: mobileGuard.error || "Số điện thoại không hợp lệ",
               variant: "destructive"
             });
-            return;
+            return false;
           }
+        }
+
+        // Bank capture is complete-or-none (same rule the backend enforces):
+        // any bank field filled requires all three.
+        const bankId = typeof formData.bank_id === "number" ? formData.bank_id : undefined;
+        const bankAccount = formData.bank_account_number?.trim() || "";
+        const bankHolder = formData.bank_account_name?.trim() || "";
+        const hasAnyBankField = bankId !== undefined || bankAccount !== "" || bankHolder !== "";
+        if (hasAnyBankField && (bankId === undefined || bankAccount === "" || bankHolder === "")) {
+          toast({
+            title: "Lỗi xác thực",
+            description: "Nhập đủ cả ba trường ngân hàng: ngân hàng, số TK và chủ TK",
+            variant: "destructive"
+          });
+          return false;
         }
 
         // Save employee data
@@ -216,6 +244,11 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
             updateData[key] = value;
           }
         });
+        if (hasAnyBankField) {
+          updateData.bank_id = bankId;
+          updateData.bank_account_number = bankAccount;
+          updateData.bank_account_name = bankHolder;
+        }
 
         await onUpdate(employee.id, updateData);
 
@@ -239,11 +272,14 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
         // Clear project changes and exit edit mode
         setProjectChanges({});
         setIsEditing(false);
+        return true;
       } catch (error) {
         // Error handling is already done in the API hooks
         console.error('Failed to save employee or project changes:', error);
+        return false;
       }
     }
+    return false;
   };
 
   const resetFormData = () => {
@@ -255,6 +291,9 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
         address: employee.address || "",
         mobile: employee.mobile || "",
         date_of_birth: employee.date_of_birth || "",
+        bank_id: employee.bank?.id ?? "",
+        bank_account_number: employee.bank_account_number || "",
+        bank_account_name: employee.bank_account_name || "",
       });
       setProjectChanges({});
     }
@@ -268,13 +307,20 @@ export const useEmployeeForm = ({ employee, onUpdate }: UseEmployeeFormProps) =>
   const isDirty = useMemo(() => {
     if (!employee) return false;
 
-    const fields: (keyof typeof formData)[] = [
+    const personalFields = [
       'fullname', 'email', 'cccd', 'address', 'mobile', 'date_of_birth',
-    ];
+    ] as const;
 
-    for (const f of fields) {
-      if ((formData[f] ?? '') !== (employee[f] ?? '')) return true;
-    }
+    const personalDirty = personalFields.some(
+      f => (formData[f] ?? '') !== (employee[f] ?? ''),
+    );
+    // Responses carry the joined `bank` object, not the flat bank_id.
+    const bankDirty =
+      (formData.bank_id ?? '') !== (employee.bank?.id ?? '') ||
+      (formData.bank_account_number ?? '') !== (employee.bank_account_number ?? '') ||
+      (formData.bank_account_name ?? '') !== (employee.bank_account_name ?? '');
+
+    if (personalDirty || bankDirty) return true;
 
     if (Object.keys(projectChanges).length > 0) return true;
 

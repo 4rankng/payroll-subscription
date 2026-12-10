@@ -1,9 +1,17 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useBanks } from "@/hooks/api/useBanks";
 import { formatVietnameseName } from "@/lib/validation";
 import { cn } from "@/lib/utils";
-import { User, AlertCircle } from "lucide-react";
+import { User, Landmark, AlertCircle } from "lucide-react";
 import type { EmployeeFormProps } from "../types";
 
 function FieldGroup({ children }: { children: React.ReactNode }) {
@@ -52,6 +60,7 @@ export function EmployeeEditForm({
   focusMobile = false,
 }: EmployeeFormProps) {
   const [nameWarning, setNameWarning] = useState(false);
+  const banksQuery = useBanks();
 
   return (
     <div className="space-y-3">
@@ -135,6 +144,55 @@ export function EmployeeEditForm({
             onChange={(e) => onInputChange("address", e.target.value)}
           />
         </Field>
+      </FieldGroup>
+
+      {/* Optional bank account — complete-or-none, same rule as create.
+          Changes persist through PUT /employees/:id (bank_id,
+          bank_account_number, bank_account_name). */}
+      <FieldGroup>
+        <SectionTitle icon={Landmark} label="Tài khoản ngân hàng (không bắt buộc)" />
+
+        <Field id="bank_id" label="Ngân hàng">
+          {/* Radix Select: styled in-app popover instead of the unstyleable
+              OS-drawn native <select> menu. Root value '' renders the
+              SelectValue placeholder (repo pattern, EntryRow dayType). */}
+          <Select
+            value={formData.bank_id ? String(formData.bank_id) : ''}
+            onValueChange={(value) => onInputChange("bank_id", value)}
+          >
+            <SelectTrigger id="bank_id" className="h-11 w-full text-sm sm:h-8">
+              <SelectValue placeholder="— Chọn ngân hàng —" />
+            </SelectTrigger>
+            <SelectContent>
+              {(banksQuery.data ?? []).map((bank) => (
+                <SelectItem key={bank.id} value={String(bank.id)}>{bank.branch_name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+          <Field id="bank_account_number" label="Số tài khoản">
+            <Input
+              id="bank_account_number"
+              placeholder="0123456789"
+              inputMode="numeric"
+              className="h-11 text-sm sm:h-8 font-mono tracking-wide"
+              value={formData.bank_account_number || ''}
+              onChange={(e) => onInputChange("bank_account_number", e.target.value)}
+            />
+          </Field>
+
+          <Field id="bank_account_name" label="Tên chủ tài khoản">
+            <Input
+              id="bank_account_name"
+              placeholder="NGUYEN VAN A"
+              className="h-11 text-sm sm:h-8 uppercase"
+              value={formData.bank_account_name || ''}
+              onChange={(e) => onInputChange("bank_account_name", e.target.value)}
+            />
+          </Field>
+        </div>
       </FieldGroup>
     </div>
   );

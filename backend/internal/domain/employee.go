@@ -318,6 +318,13 @@ func (e *Employee) IsValid() error {
 	if err := e.ValidateMobile(); err != nil {
 		return err
 	}
+	// Optional bank capture is complete-or-none. Create validates this
+	// explicitly alongside the bank-reference lookup; every other write
+	// (update) reaches persistence through here, so a partial bank edit can
+	// never land.
+	if err := e.ValidateBankingInfo(); err != nil {
+		return err
+	}
 	return nil
 }
 

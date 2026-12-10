@@ -442,6 +442,15 @@ func (h *Handler) UpdateEmployee(c *gin.Context) {
 		}
 		employee.DateOfBirth = &parsed
 	}
+	if req.BankID != nil {
+		employee.BankID = req.BankID
+	}
+	if req.BankAccountNumber != nil {
+		employee.BankAccountNumber = *req.BankAccountNumber
+	}
+	if req.BankAccountName != nil {
+		employee.BankAccountName = *req.BankAccountName
+	}
 
 	if err := h.employeeService.UpdateEmployee(c.Request.Context(), employee, userID.(uint)); err != nil {
 		logger := observability.GetLogger()

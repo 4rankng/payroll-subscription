@@ -192,7 +192,10 @@ export function EmployeeDetailsSheet({
   }, [setIsEditing]);
 
   const handleSaveClick = useCallback(async () => {
-    await handleSave();
+    const saved = await handleSave();
+    // Validation failure or API error keeps the editor open so the operator
+    // can fix the fields instead of losing the typed values.
+    if (!saved) return;
     // Cache is already updated with backend response in useUpdateEmployee hook
     setIsEditing(false);
   }, [handleSave, setIsEditing]);

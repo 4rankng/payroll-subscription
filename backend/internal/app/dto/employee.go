@@ -19,12 +19,15 @@ type CreateEmployeeRequest struct {
 
 // UpdateEmployeeRequest represents the request to update an employee
 type UpdateEmployeeRequest struct {
-	Fullname    *string `json:"fullname,omitempty"`
-	Email       *string `json:"email,omitempty" binding:"omitempty,email"`
-	CCCD        *string `json:"cccd,omitempty"`
-	Address     *string `json:"address,omitempty"`
-	Mobile      *string `json:"mobile,omitempty"`
-	DateOfBirth *string `json:"date_of_birth,omitempty"`
+	Fullname          *string `json:"fullname,omitempty"`
+	Email             *string `json:"email,omitempty" binding:"omitempty,email"`
+	CCCD              *string `json:"cccd,omitempty"`
+	Address           *string `json:"address,omitempty"`
+	Mobile            *string `json:"mobile,omitempty"`
+	DateOfBirth       *string `json:"date_of_birth,omitempty"`
+	BankID            *uint   `json:"bank_id,omitempty"`
+	BankAccountNumber *string `json:"bank_account_number,omitempty"`
+	BankAccountName   *string `json:"bank_account_name,omitempty"`
 }
 
 // ChangeEmployeePasswordRequest represents the request to change an employee's password

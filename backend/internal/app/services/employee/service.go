@@ -261,6 +261,8 @@ func (s *EmployeeService) UpdateEmployee(ctx context.Context, employee *domain.E
 		// Sanitize identifiers and contact fields
 		employee.CCCD = strings.TrimSpace(employee.CCCD)
 		employee.Mobile = strings.TrimSpace(employee.Mobile)
+		employee.BankAccountNumber = strings.TrimSpace(employee.BankAccountNumber)
+		employee.BankAccountName = strings.TrimSpace(employee.BankAccountName)
 		if employee.Email != nil {
 			trimmedEmail := strings.TrimSpace(*employee.Email)
 			if trimmedEmail == "" {
@@ -284,6 +286,14 @@ func (s *EmployeeService) UpdateEmployee(ctx context.Context, employee *domain.E
 		// 1. Validate employee data (domain entity validation)
 		if err := employee.IsValid(); err != nil {
 			return err
+		}
+
+		// Bank-reference guard: a supplied bank must be a seeded branch so a
+		// bogus id surfaces as a 400 instead of a FK failure (same as create).
+		if employee.BankID != nil {
+			if _, err := s.BankRepo.GetByID(txCtx, *employee.BankID); err != nil {
+				return domain.NewValidationError(fmt.Sprintf("bank %d does not exist", *employee.BankID))
+			}
 		}
 
 		// 1a. Duplicate mobile guard (self-excluded): only fires when the edit
