@@ -123,6 +123,8 @@ type PaginationResponse struct {
 type TimesheetSummaryResponse struct {
 	TotalEntries         int       `json:"totalEntries"`
 	TotalEmployees       int       `json:"totalEmployees"`
+	TotalHours           float64   `json:"totalHours"`
+	TotalAmount          int64     `json:"totalAmount"`
 	PendingApproval      int       `json:"pendingApproval"`
 	PendingEmployees     int       `json:"pendingEmployees"`
 	PendingPaymentAmount int64     `json:"pendingPaymentAmount"`

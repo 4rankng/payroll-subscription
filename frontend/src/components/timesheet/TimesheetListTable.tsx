@@ -55,6 +55,8 @@ export function TimesheetListTable() {
       <TimesheetGroupedTable
         timesheets={state.timesheets}
         userRole={state.userRole}
+        sorting={state.sorting}
+        onSortingChange={actions.sortingChange}
         expandedGroups={expandedGroups}
         onToggleGroup={toggleGroup}
         onRowClick={handleRowClick}

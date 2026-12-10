@@ -528,6 +528,8 @@ func (r *TimesheetQueryRepository) ListGroupedByEmployee(ctx context.Context, fi
 			sortBy = "total_hours"
 		case "total_amount":
 			sortBy = "total_amount"
+		case "entry_count":
+			sortBy = "entry_count"
 		case "date":
 			sortBy = "MAX(timesheets.date)"
 		default:

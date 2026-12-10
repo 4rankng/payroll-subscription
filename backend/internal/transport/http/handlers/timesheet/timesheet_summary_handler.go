@@ -79,6 +79,8 @@ func (h *Handler) GetSummary(c *gin.Context) {
 	summaryResponse := dto.TimesheetSummaryResponse{
 		TotalEntries:         stats.TotalEntries,
 		TotalEmployees:       stats.TotalEmployees,
+		TotalHours:           stats.TotalHours,
+		TotalAmount:          stats.TotalAmount,
 		PendingApproval:      stats.PendingApproval,
 		PendingEmployees:     stats.PendingEmployees,
 		PendingPaymentAmount: stats.PendingPaymentAmount,

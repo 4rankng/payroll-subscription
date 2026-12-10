@@ -9,8 +9,12 @@ import {
   Moon,
   SunMedium,
   TimerReset,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import type { SortingState, OnChangeFn } from "@tanstack/react-table";
 import { Timesheet } from "@/types/api/timesheet.types";
 import {
   TIMESHEET_STRIP_COLORS,
@@ -40,6 +44,9 @@ import { getPayrateUnit } from "./timesheet-pay-unit";
 export interface TimesheetGroupedTableProps {
   timesheets: Timesheet[];
   userRole: "admin" | "giamdoc" | "quanly" | "ketoan";
+  /** Active server-side sort; column ids match SORT_FIELD_MAP in useTimesheetManagement. */
+  sorting?: SortingState;
+  onSortingChange?: OnChangeFn<SortingState>;
   expandedGroups: Set<string>;
   onToggleGroup: (groupKey: string) => void;
   onRowClick: (timesheet: Timesheet) => void;
@@ -58,6 +65,8 @@ function getStatusStripBg(status: string, paymentStatus?: string): string {
 export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
   timesheets,
   userRole,
+  sorting,
+  onSortingChange,
   expandedGroups,
   onToggleGroup,
   onRowClick,
@@ -65,6 +74,16 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
   const grouped = useMemo(
     () => groupTimesheetsByEmployee(timesheets),
     [timesheets],
+  );
+
+  // Cross-employee order comes from the server (sortBy/sortOrder on the grouped
+  // endpoint paginate employees server-side). The server groups per employee,
+  // but this table splits an employee into uniform-status rows — order those
+  // sibling rows by the active sort so displayed subtotals stay monotonic
+  // instead of first-seen order.
+  const ordered = useMemo(
+    () => orderSiblingRows(grouped, sorting),
+    [grouped, sorting],
   );
 
   if (grouped.length === 0) {
@@ -93,29 +112,47 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
         <TableHeader>
           <TableRow className="bg-muted/30 hover:bg-muted/30 border-b border-border/60">
             <TableHead className="sticky top-0 z-20 bg-slate-50 dark:bg-card p-0"><span className="sr-only">Trạng thái</span></TableHead>
-            <TableHead className="sticky left-0 top-0 z-30 border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
-              {userRole !== "admin" ? "Nhân viên · Ngày" : "Nhân viên"}
-            </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
-              {userRole !== "admin" ? "Dự án · Loại ngày" : "Loại ngày"}
-            </TableHead>
+            <SortableTableHead
+              label={userRole !== "admin" ? "Nhân viên · Ngày" : "Nhân viên"}
+              columnId="employee"
+              sorting={sorting}
+              onSortingChange={onSortingChange}
+              headClassName="sticky left-0 top-0 z-30 border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap"
+            />
+            <SortableTableHead
+              label={userRole !== "admin" ? "Dự án · Loại ngày" : "Loại ngày"}
+              columnId="shifts"
+              sorting={sorting}
+              onSortingChange={onSortingChange}
+              headClassName="sticky top-0 z-20 border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap"
+            />
             <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
               Ca làm · Trạng thái
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-l border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
-              Giờ
-            </TableHead>
+            <SortableTableHead
+              label="Giờ"
+              columnId="hours"
+              align="right"
+              sorting={sorting}
+              onSortingChange={onSortingChange}
+              headClassName="sticky top-0 z-20 border-b border-l border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap"
+            />
             <TableHead className="sticky top-0 z-20 hidden border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap lg:table-cell" style={{ letterSpacing: "0.03em" }}>
               {userRole === "admin" ? "Dự án · Đơn giá" : "Đơn giá"}
             </TableHead>
-            <TableHead className="sticky top-0 z-20 border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap" style={{ letterSpacing: "0.03em" }}>
-              Thành tiền
-            </TableHead>
+            <SortableTableHead
+              label="Thành tiền"
+              columnId="amount"
+              align="right"
+              sorting={sorting}
+              onSortingChange={onSortingChange}
+              headClassName="sticky top-0 z-20 border-b border-border/60 bg-slate-50 dark:bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.03em] leading-[1.35] text-muted-foreground text-right whitespace-nowrap"
+            />
             <TableHead className="sticky top-0 z-20 bg-slate-50 dark:bg-card border-b border-border/60 px-2 py-2"><span className="sr-only">Chi tiết</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {grouped.map((group, idx) => (
+          {ordered.map((group, idx) => (
             <GroupRow
               key={group.groupKey}
               group={group}
@@ -131,6 +168,106 @@ export const TimesheetGroupedTable = memo(function TimesheetGroupedTable({
     </div>
   );
 });
+
+// ── Column sorting ──────────────────────────────────────────────────────────
+
+/** Sortable grouped-table columns; the ids must match SORT_FIELD_MAP in
+ *  useTimesheetManagement, which maps them to the grouped endpoint's
+ *  server-side sort fields. Trạng thái and Dự án stay fixed: status already
+ *  has a dedicated filter, and a group can span several projects. */
+type SortableColumnId = "employee" | "shifts" | "hours" | "amount";
+
+interface SortableTableHeadProps {
+  label: string;
+  columnId: SortableColumnId;
+  sorting?: SortingState;
+  onSortingChange?: OnChangeFn<SortingState>;
+  headClassName: string;
+  align?: "left" | "right";
+}
+
+/** Header cell whose label toggles asc → desc → default order, with the
+ *  ArrowUpDown/ArrowUp/ArrowDown indicator used by the shared DataTable. */
+const SortableTableHead = memo(function SortableTableHead({
+  label,
+  columnId,
+  sorting,
+  onSortingChange,
+  headClassName,
+  align = "left",
+}: SortableTableHeadProps) {
+  const active = sorting?.[0]?.id === columnId ? sorting[0] : undefined;
+
+  const handleClick = useCallback(() => {
+    if (!onSortingChange) return;
+    onSortingChange((prev) => {
+      const current = prev[0];
+      if (current?.id !== columnId) return [{ id: columnId, desc: false }];
+      if (!current.desc) return [{ id: columnId, desc: true }];
+      return []; // third click returns to the default (server) order
+    });
+  }, [columnId, onSortingChange]);
+
+  const icon = active?.desc
+    ? <ArrowDown className="h-3 w-3 shrink-0 text-foreground" />
+    : active
+      ? <ArrowUp className="h-3 w-3 shrink-0 text-foreground" />
+      : <ArrowUpDown className="h-3 w-3 shrink-0 opacity-40 group-hover/sort:opacity-100 transition-opacity" />;
+
+  return (
+    <TableHead
+      className={headClassName}
+      style={{ letterSpacing: "0.03em" }}
+      aria-sort={active ? (active.desc ? "descending" : "ascending") : undefined}
+    >
+      <button
+        type="button"
+        onClick={handleClick}
+        className={cn(
+          "group/sort inline-flex min-h-6 items-center gap-1 rounded-sm uppercase tracking-[0.03em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+          align === "right" && "flex-row-reverse",
+        )}
+      >
+        <span className="transition-colors group-hover/sort:text-foreground">{label}</span>
+        {icon}
+      </button>
+    </TableHead>
+  );
+});
+
+/** Server groups per employee; the UI splits an employee into uniform-status
+ *  rows. Backend order already sorts employees, so only reorder the sibling
+ *  rows of one employee — by the column the sort is on, in the sort direction
+ *  — and leave everything else untouched. */
+function orderSiblingRows(
+  groups: EmployeeGroupedTimesheet[],
+  sorting?: SortingState,
+): EmployeeGroupedTimesheet[] {
+  const first = sorting?.[0];
+  if (!first) return groups;
+
+  const siblingValue = (group: EmployeeGroupedTimesheet): number => {
+    switch (first.id) {
+      case "shifts": return group.entries.length;
+      case "hours": return group.totalHours;
+      case "amount": return group.totalAmount;
+      default: return 0; // employee name is identical across siblings
+    }
+  };
+
+  const direction = first.desc ? -1 : 1;
+  const out: EmployeeGroupedTimesheet[] = [];
+  let i = 0;
+  while (i < groups.length) {
+    let j = i;
+    while (j < groups.length && groups[j].employeeId === groups[i].employeeId) j++;
+    const run = groups.slice(i, j);
+    if (run.length > 1) run.sort((a, b) => (siblingValue(a) - siblingValue(b)) * direction);
+    out.push(...run);
+    i = j;
+  }
+  return out;
+}
 
 // ── Group row (collapsible header + children) ──────────────────────────────
 

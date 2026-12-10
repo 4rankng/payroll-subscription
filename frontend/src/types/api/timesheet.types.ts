@@ -48,6 +48,10 @@ export interface Timesheet {
 export interface TimesheetSummary {
   totalEntries: number;
   totalEmployees?: number;
+  /** Month-wide sums over the same filter scope as the counts — the KPI
+   *  strip's source of truth (loaded rows are one page of employees). */
+  totalHours?: number;
+  totalAmount?: number;
   pendingApproval: number;
   pendingEmployees?: number;
   pendingPaymentAmount: number;

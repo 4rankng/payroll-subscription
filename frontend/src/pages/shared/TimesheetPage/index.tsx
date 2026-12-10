@@ -200,18 +200,14 @@ export default function TimesheetPage() {
     [timesheetManagement],
   );
 
-  // Hours/pay strip values are summed over the timesheet rows currently
-  // loaded for the active filters (the grouped endpoint pages by employee).
-  const loadedTimesheets = timesheetManagement.timesheets;
-  const totalHours = useMemo(
-    () => loadedTimesheets.reduce((sum, t) => sum + (t.hours_worked || 0), 0),
-    [loadedTimesheets],
-  );
-  const totalPay = useMemo(
-    () => loadedTimesheets.reduce((sum, t) => sum + (t.amount || 0), 0),
-    [loadedTimesheets],
-  );
+  // KPI strip reads month-wide aggregates from the summary endpoint — the
+  // same scope as the Chờ duyệt / Đã duyệt counts beside them. The grouped
+  // list only holds the current page of employees, so summing loaded rows
+  // under-reports the month (47,9M ₫ shown for a 405M ₫ month).
+  const totalHours = timesheetStats.summary?.totalHours ?? 0;
+  const totalPay = timesheetStats.summary?.totalAmount ?? 0;
 
+  const loadedTimesheets = timesheetManagement.timesheets;
   const pendingTimesheets = useMemo(
     () => loadedTimesheets.filter((t) => t.status === "pending_approval"),
     [loadedTimesheets],
@@ -333,18 +329,19 @@ export default function TimesheetPage() {
                 Nhập KQ
               </Button>
             )}
-            {!isAdmin && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setChuyenLoOpen(true)}
-                className="h-8 gap-1.5 rounded-md px-3 text-xs font-medium"
-              >
-                <BankNote01 className="h-3.5 w-3.5" aria-hidden="true" />
-                Chuyển lô
-              </Button>
-            )}
+            {/* Admin exports Chuyển lô like quanly/ketoan: casbin admin is
+                wildcard on POST /payrolls/bulk-transfer-export and the mobile
+                sheet already shows it — desktop parity. */}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setChuyenLoOpen(true)}
+              className="h-8 gap-1.5 rounded-md px-3 text-xs font-medium"
+            >
+              <BankNote01 className="h-3.5 w-3.5" aria-hidden="true" />
+              Chuyển lô
+            </Button>
             {!isAdmin && (
               <Button
                 type="button"

@@ -440,7 +440,7 @@ func (h *Handler) GetTimesheetsByProjectAndDate(c *gin.Context) {
 // @Param from_date query string false "Filter by date from (YYYY-MM-DD)"
 // @Param to_date query string false "Filter by date to (YYYY-MM-DD)"
 // @Param status query []string false "Filter by status (pending_approval,approved,rejected,paid,failed,cancelled)"
-// @Param sortBy query string false "Sort by field (employee_name,employee_code,total_hours,total_amount)" default(employee_code)
+// @Param sortBy query string false "Sort by field (employee_name,employee_code,total_hours,total_amount,entry_count)" default(employee_code)
 // @Param sortOrder query string false "Sort order (asc/desc)" default(asc)
 // @Success 200 {object} dto.ListGroupedTimesheetsResponse
 // @Failure 400 {object} response.ErrorResponse

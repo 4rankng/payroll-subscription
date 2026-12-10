@@ -579,7 +579,9 @@ func (s *TimesheetService) GetSummaryStats(ctx context.Context, filters domain.T
 
 // generateSummaryStatsCacheKey creates a deterministic cache key from filters
 func (s *TimesheetService) generateSummaryStatsCacheKey(filters domain.TimesheetFilters) string {
-	params := []string{"summary_stats"}
+	// v2: added totalHours/totalAmount — old cached entries lack them, so the
+	// version bump prevents five minutes of zeroed KPI cells after deploy.
+	params := []string{"summary_stats_v2"}
 
 	// Include relevant filter values in cache key
 	if len(filters.ProjectIDs) > 0 {

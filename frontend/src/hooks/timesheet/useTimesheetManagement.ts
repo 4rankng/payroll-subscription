@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useCallback, useMemo, type SetStateAction } from 'react';
 import { SortingState } from '@tanstack/react-table';
 import { Timesheet, TimesheetFilters } from '@/types/api/timesheet.types';
 import {
@@ -40,17 +40,14 @@ export function useTimesheetManagement(config: TimesheetManagementConfig = {}) {
   const [pageSize, setPageSize] = useState(20);
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  // Column ID to API field mapping
+  // Grouped-table column ids → grouped-endpoint sort fields. The allow-list on
+  // the backend lives in TimesheetQueryRepository.ListGroupedByEmployee
+  // (employee_name, employee_code, total_hours, total_amount, entry_count, date).
   const SORT_FIELD_MAP: Record<string, string> = useMemo(() => ({
-    employeeName: 'employee_name',
-    projectName: 'project_name',
-    date: 'date',
-    paytype: 'paytype',
-    hours_payrate: 'hours_worked',
-    payment_summary: 'amount',
-    status: 'status',
-    created_at: 'created_at',
-    created_by: 'created_by',
+    employee: 'employee_name',
+    shifts: 'entry_count',
+    hours: 'total_hours',
+    amount: 'total_amount',
   }), []);
 
   const { openTimesheetDetails } = useTimesheetModals();
@@ -302,6 +299,12 @@ export function useTimesheetManagement(config: TimesheetManagementConfig = {}) {
     setCurrentPage(1);
   };
 
+  // Sorting resets to the first page so the top of the new order is visible
+  const setSortingWithReset = useCallback((updater: SetStateAction<SortingState>) => {
+    setSorting(updater);
+    setCurrentPage(1);
+  }, []);
+
   const setSelectedMonthWithReset = (month: string) => {
     setSelectedMonth(month);
     setCurrentPage(1);
@@ -465,7 +468,7 @@ export function useTimesheetManagement(config: TimesheetManagementConfig = {}) {
 
     // Sorting
     sorting,
-    setSorting,
+    setSorting: setSortingWithReset,
 
     // Pagination
     paginationInfo,

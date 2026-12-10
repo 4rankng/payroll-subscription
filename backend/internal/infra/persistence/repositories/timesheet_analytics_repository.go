@@ -45,6 +45,8 @@ func (r *TimesheetAnalyticsRepository) GetSummaryStats(ctx context.Context, filt
 		PendingApproval int       `gorm:"column:pending_approval"`
 		ApprovedEntries int       `gorm:"column:approved_entries"`
 		RejectedEntries int       `gorm:"column:rejected_entries"`
+		TotalHours      float64   `gorm:"column:total_hours"`
+		TotalAmount     int64     `gorm:"column:total_amount"`
 		PaidEntries     int       `gorm:"column:paid_entries"`
 		PaidAmount      int64     `gorm:"column:paid_amount"`
 		PaidEmployees   int       `gorm:"column:paid_employees"`
@@ -57,6 +59,8 @@ func (r *TimesheetAnalyticsRepository) GetSummaryStats(ctx context.Context, filt
 			COALESCE(SUM(timesheet_status = 'pending_approval'), 0)                                                        AS pending_approval,
 			COALESCE(SUM(timesheet_status = 'approved'), 0)                                                               AS approved_entries,
 			COALESCE(SUM(timesheet_status = 'rejected'), 0)                                                                AS rejected_entries,
+			COALESCE(SUM(timesheets.hours_worked), 0)                                                                      AS total_hours,
+			COALESCE(SUM(timesheets.amount), 0)                                                                            AS total_amount,
 			COALESCE(SUM(payment_status = 'paid'), 0)                                                                      AS paid_entries,
 			COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN paid_amount ELSE 0 END), 0)                                AS paid_amount,
 			COUNT(DISTINCT CASE WHEN payment_status = 'paid' THEN timesheets.employee_id END)                              AS paid_employees,
@@ -72,6 +76,8 @@ func (r *TimesheetAnalyticsRepository) GetSummaryStats(ctx context.Context, filt
 	stats.ApprovedEntries = main.ApprovedEntries
 	stats.RejectedEntries = main.RejectedEntries
 	stats.TotalEntries = main.PendingApproval + main.ApprovedEntries + main.RejectedEntries
+	stats.TotalHours = main.TotalHours
+	stats.TotalAmount = main.TotalAmount
 	stats.PaidEntries = main.PaidEntries
 	stats.PaidAmount = main.PaidAmount
 	stats.PaidEmployees = main.PaidEmployees
