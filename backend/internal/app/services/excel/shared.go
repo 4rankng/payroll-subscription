@@ -59,6 +59,32 @@ func normHeader(s string) string {
 	return excelkit.NormalizeHeader(s)
 }
 
+// normalizeCCCD repairs Excel's numeric-cell leading-zero loss on 12-digit
+// citizen IDs: a CCCD typed as a number drops its single leading '0'
+// (12 → 11 digits) — Vietnamese CCCD province codes are 01-96, never '00',
+// so an 11-digit all-number value is unambiguous and is padded back.
+// Everything else (text cells, legacy short codes, other lengths) passes
+// through untouched.
+func normalizeCCCD(val string) string {
+	v := strings.TrimSpace(val)
+	if len(v) == 11 && isAllDigits(v) {
+		return "0" + v
+	}
+	return v
+}
+
+func isAllDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // bccCell reads one cell's formatted string value by 1-based coordinates,
 // trimmed; read errors surface as "". Delegate to excelkit.
 func bccCell(f *excelize.File, sheet string, col, row int) string {

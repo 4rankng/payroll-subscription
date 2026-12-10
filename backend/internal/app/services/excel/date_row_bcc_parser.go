@@ -92,7 +92,7 @@ func parseDateRowBCCSheet(f *excelize.File, sheet string) ([]BCCEmployeeData, er
 
 	var employees []BCCEmployeeData
 	for row := shiftRow + 1; row <= shiftRow+500; row++ {
-		cccd := bccCell(f, sheet, hm.cccdCol, row)
+		cccd := normalizeCCCD(bccCell(f, sheet, hm.cccdCol, row))
 		name := bccCell(f, sheet, hm.nameCol, row)
 
 		// Stop when both CCCD and name are empty, or at a totals row. A single

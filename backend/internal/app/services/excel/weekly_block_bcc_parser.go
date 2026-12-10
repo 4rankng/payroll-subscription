@@ -312,7 +312,7 @@ func parseWeeklyBlockBCCSheet(f *excelize.File, sheet, forMonth string) ([]Weekl
 	blankStreak := 0
 	for row := lay.labelRow + 1; row <= lay.labelRow+weeklyBlockRosterMaxRows; row++ {
 		stt := bccCell(f, sheet, lay.sttCol, row)
-		cccd := bccCell(f, sheet, lay.empCodeCol, row)
+		cccd := normalizeCCCD(bccCell(f, sheet, lay.empCodeCol, row))
 		name := bccCell(f, sheet, lay.nameCol, row)
 
 		if stt == "" && cccd == "" && name == "" {

@@ -93,7 +93,7 @@ func ParseSTKSheet(f *excelize.File) ([]STKRow, error) {
 		if len(row) <= 1 {
 			continue
 		}
-		cccd := stkCell(row, cols.cccd)
+		cccd := normalizeCCCD(stkCell(row, cols.cccd))
 		fullName := stkCell(row, cols.name)
 
 		// Stop when both CCCD and Name are empty

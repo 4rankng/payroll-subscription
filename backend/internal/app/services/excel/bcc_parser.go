@@ -367,7 +367,7 @@ func buildShiftRates(f *excelize.File, sheet string, colToShift map[int]string, 
 func parseEmployees(f *excelize.File, sheet string, hm *bccHeaderMap, colToDayNum map[int]int, colToShift map[int]string, startCol, stopCol, startRow int) []BCCEmployeeData {
 	var employees []BCCEmployeeData
 	for row := startRow; ; row++ {
-		cccd := bccCell(f, sheet, hm.cccdCol, row)
+		cccd := normalizeCCCD(bccCell(f, sheet, hm.cccdCol, row))
 		name := bccCell(f, sheet, hm.nameCol, row)
 
 		// Stop when both CCCD and Name are empty (e.g. end of active rows, or a summary row)
