@@ -586,15 +586,44 @@ func saoKeFilename(workMonth string) string {
 	return "sao_ke_tt_" + workMonth + ".xlsx"
 }
 
-// renderSaoKeEmailBody is the statement email body: one line pointing at the
-// attachment followed by the CHI TIẾT GIAO DỊCH table.
+// renderSaoKeEmailBody is the statement email body: a branded summary card
+// mirroring the chuyển lô email — greeting, one context line, the CHI TIẾT
+// GIAO DỊCH table, and an explicit informational note. The sao kê tells the
+// customer what has been paid for their employees; it never requests money,
+// so it carries no deadline and no transfer instructions.
 func renderSaoKeEmailBody(data *SaoKeData) string {
+	month := saoKeMonthLabel(data.WorkMonth)
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf(
-		"<p>File Excel sao kê thanh toán lương kỳ lương tháng %s được đính kèm theo email này để Quý Công ty tiện theo dõi và đối chiếu.</p>",
-		saoKeMonthLabel(data.WorkMonth)))
-	b.WriteString(`<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;">`)
-	b.WriteString("<tr><th>STT</th><th>Kỳ lương từ</th><th>Đến</th><th>Dự án</th><th>Số tiền</th></tr>")
+	b.WriteString(`<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sao kê thanh toán lương</title>
+</head>
+<body style="margin:0;padding:0;background:#f5f7fb;color:#172033;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f7fb;margin:0;padding:28px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="width:100%;max-width:520px;border-collapse:separate;border-spacing:0;">
+        <tr>
+          <td style="padding:0 0 14px;">
+            <img src="https://pay.tingtingsoft.vn/email-banner.jpg?v=20261128" alt="TingTing Soft" width="520" style="display:block;width:100%;max-width:520px;height:auto;border:0;border-radius:16px;">
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#ffffff;border:1px solid #e6eaf2;border-radius:16px;padding:30px 32px;box-shadow:0 10px 30px rgba(15,23,42,0.06);">
+            <p style="margin:0 0 8px;color:#64748b;font-size:13px;line-height:20px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;">Sao kê thanh toán lương</p>
+            <h1 style="margin:0;color:#111827;font-size:22px;line-height:30px;font-weight:700;">Sao kê kỳ lương tháng ` + month + `</h1>
+            <p style="margin:16px 0 0;color:#334155;font-size:15px;line-height:24px;">Kính gửi Quý Công ty,</p>
+            <p style="margin:8px 0 0;color:#334155;font-size:15px;line-height:24px;">TingTing Soft gửi đính kèm sao kê thanh toán lương kỳ lương tháng <strong>` + month + `</strong> để Quý Công ty tiện theo dõi và đối chiếu các khoản lương đã thanh toán cho người lao động trong kỳ.</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;border:1px solid #e6eaf2;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden;">
+              <tr>
+                <th style="padding:10px 12px;background:#f8fafc;color:#64748b;font-size:12px;line-height:18px;font-weight:600;text-align:left;width:9%;">STT</th>
+                <th style="padding:10px 12px;background:#f8fafc;color:#64748b;font-size:12px;line-height:18px;font-weight:600;text-align:left;width:17%;">Kỳ lương từ</th>
+                <th style="padding:10px 12px;background:#f8fafc;color:#64748b;font-size:12px;line-height:18px;font-weight:600;text-align:left;width:17%;">Đến</th>
+                <th style="padding:10px 12px;background:#f8fafc;color:#64748b;font-size:12px;line-height:18px;font-weight:600;text-align:left;">Dự án</th>
+                <th style="padding:10px 12px;background:#f8fafc;color:#64748b;font-size:12px;line-height:18px;font-weight:600;text-align:right;width:24%;">Số tiền (VND)</th>
+              </tr>`)
 	// PRD §6.3: the body carries ONLY the CHI TIẾT GIAO DỊCH table — one
 	// aggregated row per project, never the per-timesheet detail. Detail
 	// rows live in the attached workbook (whose Summary sheet lists them per
@@ -605,11 +634,23 @@ func renderSaoKeEmailBody(data *SaoKeData) string {
 	sort.Slice(projects, func(i, j int) bool { return projects[i].ProjectID < projects[j].ProjectID })
 	for i, g := range projects {
 		fmt.Fprintf(&b,
-			"<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td style=\"text-align:right;\">%d</td></tr>",
-			i+1, g.WindowFrom, g.WindowTo, escapeHTMLText(g.ProjectName), g.Total)
+			"<tr><td style=\"padding:10px 12px;border-top:1px solid #e6eaf2;color:#111827;font-size:13px;line-height:20px;\">%d</td><td style=\"padding:10px 12px;border-top:1px solid #e6eaf2;color:#111827;font-size:13px;line-height:20px;\">%s</td><td style=\"padding:10px 12px;border-top:1px solid #e6eaf2;color:#111827;font-size:13px;line-height:20px;\">%s</td><td style=\"padding:10px 12px;border-top:1px solid #e6eaf2;color:#111827;font-size:13px;line-height:20px;\">%s</td><td style=\"padding:10px 12px;border-top:1px solid #e6eaf2;color:#111827;font-size:13px;line-height:20px;text-align:right;\">%s</td></tr>",
+			i+1, g.WindowFrom, g.WindowTo, escapeHTMLText(g.ProjectName), formatVnd(g.Total))
 	}
-	fmt.Fprintf(&b, "<tr><td colspan=\"4\"><strong>TỔNG CỘNG</strong></td><td style=\"text-align:right;\"><strong>%d</strong></td></tr>", data.Total)
-	b.WriteString("</table>")
+	fmt.Fprintf(&b,
+		"<tr><td colspan=\"4\" style=\"padding:10px 12px;border-top:2px solid #e6eaf2;color:#111827;font-size:14px;line-height:20px;\"><strong>TỔNG CỘNG</strong></td><td style=\"padding:10px 12px;border-top:2px solid #e6eaf2;color:#0a7d3c;font-size:15px;line-height:20px;text-align:right;\"><strong>%s</strong></td></tr>",
+		formatVnd(data.Total))
+	b.WriteString(`</table>
+            <p style="margin:16px 0 0;color:#64748b;font-size:13px;line-height:21px;">Sao kê chỉ phục vụ mục đích theo dõi và đối chiếu; Quý Công ty không cần thực hiện thanh toán theo email này.</p>
+            <p style="margin:20px 0 0;color:#334155;font-size:15px;line-height:24px;">Trân trọng,<br><strong>TING TING SOFT</strong></p>
+          </td>
+        </tr>
+        <tr><td style="padding:16px 8px 0;text-align:center;color:#94a3b8;font-size:12px;line-height:18px;">Email tự động từ TingTing. Vui lòng phản hồi nếu Quý Công ty cần hỗ trợ đối chiếu.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`)
 	return b.String()
 }
 

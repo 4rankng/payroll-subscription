@@ -37,6 +37,36 @@ func saoKeTestData() *SaoKeData {
 	}
 }
 
+// The sao kê email is informational: it tells the customer what has been
+// paid for their employees. It never requests money — no deadline, no
+// transfer instructions, no payment wording.
+func TestRenderSaoKeEmailBodyInformational(t *testing.T) {
+	html := renderSaoKeEmailBody(saoKeTestData())
+	for _, want := range []string{
+		"<!DOCTYPE html>",
+		"Kính gửi Quý Công ty,",
+		"Sao kê kỳ lương tháng 10/2026",
+		"Dự án Alpha",
+		"1.050.000",
+		"TỔNG CỘNG",
+		"không cần thực hiện thanh toán",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("sao kê email body missing %q", want)
+		}
+	}
+	for _, banned := range []string{
+		"Hạn thanh toán",
+		"thanh toán trước",
+		"Thông tin chuyển khoản",
+		"Chủ tài khoản",
+	} {
+		if strings.Contains(html, banned) {
+			t.Errorf("sao kê email body demands payment: contains %q", banned)
+		}
+	}
+}
+
 func openSaoKeWorkbook(t *testing.T, data *SaoKeData) *excelize.File {
 	t.Helper()
 	raw, _, err := renderSaoKeWorkbook(data)

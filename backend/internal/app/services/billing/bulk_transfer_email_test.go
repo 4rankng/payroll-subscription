@@ -29,9 +29,11 @@ func TestRenderBulkTransferEmailBody(t *testing.T) {
 	html := renderBulkTransferEmailBody(data, req)
 	for _, want := range []string{
 		"<!DOCTYPE html>",
+		"Kính gửi Quý Công ty,",
 		"01/12/2026 – 07/12/2026",
 		"12.345.678 VND",
 		"Số người thụ hưởng",
+		"Trân trọng",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("html body missing %q", want)
@@ -43,7 +45,7 @@ func TestRenderBulkTransferEmailBody(t *testing.T) {
 	}
 
 	text := renderBulkTransferEmailText(data, req)
-	for _, want := range []string{"01/12/2026 – 07/12/2026", "12.345.678 VND"} {
+	for _, want := range []string{"Kính gửi Quý Công ty,", "01/12/2026 – 07/12/2026", "12.345.678 VND"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text body missing %q", want)
 		}
@@ -57,5 +59,42 @@ func TestRenderBulkTransferEmailBody(t *testing.T) {
 	}
 	if got := formatVnd(500); got != "500" {
 		t.Errorf("formatVnd(500) = %q, want 500", got)
+	}
+}
+
+// A window over the per-file cap attaches numbered part-files; the email
+// names the split once and tells the payer to import the parts in order.
+func TestRenderBulkTransferEmailSplitFiles(t *testing.T) {
+	req := BulkTransferRequest{
+		FromDate: time.Date(2026, 12, 1, 0, 0, 0, 0, clock.DefaultLocation),
+		ToDate:   time.Date(2026, 12, 7, 0, 0, 0, 0, clock.DefaultLocation),
+	}
+	data := &BulkTransferData{
+		Filename:      "MBank_10Dec.zip",
+		RowCount:      6,
+		Beneficiaries: 5,
+		TotalVnd:      494608343,
+		Files: []BulkTransferFile{
+			{Filename: "MBank_10Dec_1.xlsx", RowCount: 4, TotalVnd: 300000000},
+			{Filename: "MBank_10Dec_2.xlsx", RowCount: 2, TotalVnd: 194608343},
+		},
+	}
+
+	html := renderBulkTransferEmailBody(data, req)
+	for _, want := range []string{
+		"chia thành <strong>2 file</strong>",
+		"nhập lần lượt vào ứng dụng MBank",
+		"494.608.343 VND",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("split html body missing %q", want)
+		}
+	}
+
+	text := renderBulkTransferEmailText(data, req)
+	for _, want := range []string{"chia thành 2 file", "nhập lần lượt vào ứng dụng MBank"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("split text body missing %q", want)
+		}
 	}
 }

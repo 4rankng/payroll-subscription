@@ -18,12 +18,11 @@ func bulkTransferEmailSubject(req BulkTransferRequest) string {
 // listed in the email.
 func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest) string {
 	window := req.FromDate.Format("02/01/2006") + " – " + req.ToDate.Format("02/01/2006")
-	// A window split over the per-file cap attaches several part-files; say
-	// so plainly so the payer knows to import them in order.
-	intro := "File Excel chuyển lô cho kỳ thanh toán <strong>" + window + "</strong> được đính kèm theo email này. Vui lòng nhập file vào ứng dụng MBank để thực hiện chuyển khoản hàng loạt."
+	// A window split over the per-file cap attaches several part-files; one
+	// clause names the split so the payer imports the parts in order.
+	intro := "TingTing Soft gửi đính kèm file Excel chuyển lô thanh toán lương kỳ <strong>" + window + "</strong> để Quý Công ty nhập vào ứng dụng MBank thực hiện chuyển khoản lương cho người lao động."
 	if len(data.Files) > 1 {
-		intro = fmt.Sprintf("Kỳ thanh toán <strong>%s</strong> vượt hạn mức %s VND một file nên được tách thành <strong>%d file Excel</strong> đính kèm theo email này (đánh số thứ tự). Vui lòng nhập lần lượt vào ứng dụng MBank.",
-			window, formatVnd(bulkTransferMaxFileVnd), len(data.Files))
+		intro += fmt.Sprintf(" Do tổng số tiền vượt quá hạn mức của một file chuyển khoản, kỳ này được chia thành <strong>%d file</strong> (đánh số thứ tự); Quý Công ty vui lòng nhập lần lượt vào ứng dụng MBank.", len(data.Files))
 	}
 
 	var b strings.Builder
@@ -47,7 +46,7 @@ func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest
           <td style="background:#ffffff;border:1px solid #e6eaf2;border-radius:16px;padding:30px 32px;box-shadow:0 10px 30px rgba(15,23,42,0.06);">
             <p style="margin:0 0 8px;color:#64748b;font-size:13px;line-height:20px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;">Chuyển lô thanh toán lương</p>
             <h1 style="margin:0;color:#111827;font-size:22px;line-height:30px;font-weight:700;">File chuyển lô MBank</h1>
-            <p style="margin:16px 0 0;color:#334155;font-size:15px;line-height:24px;">Xin chào,</p>
+            <p style="margin:16px 0 0;color:#334155;font-size:15px;line-height:24px;">Kính gửi Quý Công ty,</p>
             <p style="margin:8px 0 0;color:#334155;font-size:15px;line-height:24px;">` + intro + `</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;border:1px solid #e6eaf2;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden;">
               <tr>
@@ -64,7 +63,8 @@ func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest
               </tr>
             </table>`)
 	b.WriteString(`
-            <p style="margin:16px 0 0;color:#64748b;font-size:13px;line-height:21px;">Chi tiết từng người thụ hưởng nằm trong file đính kèm (eMB_BulkPayment). Vui lòng kiểm tra lại trước khi chuyển khoản.</p>
+            <p style="margin:16px 0 0;color:#64748b;font-size:13px;line-height:21px;">Chi tiết danh sách người thụ hưởng nằm trong file đính kèm (eMB_BulkPayment). Vui lòng kiểm tra kỹ thông tin trước khi thực hiện chuyển khoản.</p>
+            <p style="margin:20px 0 0;color:#334155;font-size:15px;line-height:24px;">Trân trọng,<br><strong>TING TING SOFT</strong></p>
           </td>
         </tr>
         <tr><td style="padding:16px 8px 0;text-align:center;color:#94a3b8;font-size:12px;line-height:18px;">Email tự động từ TingTing — vui lòng không trả lời.</td></tr>
@@ -80,22 +80,24 @@ func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest
 // summary for clients that strip HTML.
 func renderBulkTransferEmailText(data *BulkTransferData, req BulkTransferRequest) string {
 	window := req.FromDate.Format("02/01/2006") + " – " + req.ToDate.Format("02/01/2006")
-	intro := "File Excel chuyển lô MBank cho kỳ thanh toán " + window + " được đính kèm theo email này."
+	intro := "TingTing Soft gửi đính kèm file Excel chuyển lô thanh toán lương kỳ " + window + " để Quý Công ty nhập vào ứng dụng MBank thực hiện chuyển khoản lương cho người lao động."
 	if len(data.Files) > 1 {
-		intro = fmt.Sprintf("Kỳ thanh toán %s vượt hạn mức %s VND một file nên được tách thành %d file Excel đính kèm (đánh số thứ tự).",
-			window, formatVnd(bulkTransferMaxFileVnd), len(data.Files))
+		intro += fmt.Sprintf(" Do tổng số tiền vượt quá hạn mức của một file chuyển khoản, kỳ này được chia thành %d file (đánh số thứ tự); Quý Công ty vui lòng nhập lần lượt vào ứng dụng MBank.", len(data.Files))
 	}
 	lines := []string{
-		"Xin chào,",
+		"Kính gửi Quý Công ty,",
 		"",
 		intro,
-		"Vui lòng nhập file vào ứng dụng MBank để thực hiện chuyển khoản hàng loạt.",
 		"",
 		"Kỳ thanh toán: " + window,
 		"Số người thụ hưởng: " + fmt.Sprintf("%d", data.Beneficiaries),
 		"Tổng tiền: " + formatVnd(data.TotalVnd) + " VND",
 		"",
-		"Chi tiết từng người thụ hưởng nằm trong file đính kèm (eMB_BulkPayment).",
+		"Chi tiết danh sách người thụ hưởng nằm trong file đính kèm (eMB_BulkPayment).",
+		"Vui lòng kiểm tra kỹ thông tin trước khi thực hiện chuyển khoản.",
+		"",
+		"Trân trọng,",
+		"TING TING SOFT",
 		"",
 		"— Email tự động từ TingTing",
 	}
