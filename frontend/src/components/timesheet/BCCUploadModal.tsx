@@ -404,7 +404,7 @@ const ResultFailure = memo(function ResultFailure({ result, projectName }: Resul
               {countMatch ? (
                 <>
                   Phát hiện{' '}
-                  <span className="font-semibold text-red-600 dark:text-red-400">
+                  <span className="font-semibold text-red-700 dark:text-red-400">
                     {countMatch[1]} lỗi
                   </span>
                   {summaryText.slice(countMatch[0].length)}
