@@ -18,12 +18,9 @@ func bulkTransferEmailSubject(req BulkTransferRequest) string {
 // listed in the email.
 func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest) string {
 	window := req.FromDate.Format("02/01/2006") + " – " + req.ToDate.Format("02/01/2006")
-	// A window split over the per-file cap attaches several part-files; one
-	// clause names the split so the payer imports the parts in order.
+	// A window over the per-file cap attaches numbered part-files; the part
+	// numbers in the filenames carry the order, the email never explains it.
 	intro := "TingTing Soft gửi đính kèm file Excel chuyển lô thanh toán lương kỳ <strong>" + window + "</strong> để Quý Công ty nhập vào ứng dụng MBank thực hiện chuyển khoản lương cho người lao động."
-	if len(data.Files) > 1 {
-		intro += fmt.Sprintf(" Do tổng số tiền vượt quá hạn mức của một file chuyển khoản, kỳ này được chia thành <strong>%d file</strong> (đánh số thứ tự); Quý Công ty vui lòng nhập lần lượt vào ứng dụng MBank.", len(data.Files))
-	}
 
 	var b strings.Builder
 	b.WriteString(`<!DOCTYPE html>
@@ -81,9 +78,6 @@ func renderBulkTransferEmailBody(data *BulkTransferData, req BulkTransferRequest
 func renderBulkTransferEmailText(data *BulkTransferData, req BulkTransferRequest) string {
 	window := req.FromDate.Format("02/01/2006") + " – " + req.ToDate.Format("02/01/2006")
 	intro := "TingTing Soft gửi đính kèm file Excel chuyển lô thanh toán lương kỳ " + window + " để Quý Công ty nhập vào ứng dụng MBank thực hiện chuyển khoản lương cho người lao động."
-	if len(data.Files) > 1 {
-		intro += fmt.Sprintf(" Do tổng số tiền vượt quá hạn mức của một file chuyển khoản, kỳ này được chia thành %d file (đánh số thứ tự); Quý Công ty vui lòng nhập lần lượt vào ứng dụng MBank.", len(data.Files))
-	}
 	lines := []string{
 		"Kính gửi Quý Công ty,",
 		"",

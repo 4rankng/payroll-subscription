@@ -63,7 +63,7 @@ func TestRenderBulkTransferEmailBody(t *testing.T) {
 }
 
 // A window over the per-file cap attaches numbered part-files; the email
-// names the split once and tells the payer to import the parts in order.
+// never explains the split — the numbered filenames carry the order.
 func TestRenderBulkTransferEmailSplitFiles(t *testing.T) {
 	req := BulkTransferRequest{
 		FromDate: time.Date(2026, 12, 1, 0, 0, 0, 0, clock.DefaultLocation),
@@ -80,21 +80,19 @@ func TestRenderBulkTransferEmailSplitFiles(t *testing.T) {
 		},
 	}
 
-	html := renderBulkTransferEmailBody(data, req)
-	for _, want := range []string{
-		"chia thành <strong>2 file</strong>",
-		"nhập lần lượt vào ứng dụng MBank",
-		"494.608.343 VND",
-	} {
-		if !strings.Contains(html, want) {
-			t.Errorf("split html body missing %q", want)
+	for _, banned := range []string{"chia thành", "vượt quá hạn mức", "nhập lần lượt"} {
+		if strings.Contains(renderBulkTransferEmailBody(data, req), banned) {
+			t.Errorf("split html body explains the file split: contains %q", banned)
+		}
+		if strings.Contains(renderBulkTransferEmailText(data, req), banned) {
+			t.Errorf("split text body explains the file split: contains %q", banned)
 		}
 	}
 
-	text := renderBulkTransferEmailText(data, req)
-	for _, want := range []string{"chia thành 2 file", "nhập lần lượt vào ứng dụng MBank"} {
-		if !strings.Contains(text, want) {
-			t.Errorf("split text body missing %q", want)
+	html := renderBulkTransferEmailBody(data, req)
+	for _, want := range []string{"Kính gửi Quý Công ty,", "01/12/2026 – 07/12/2026", "494.608.343 VND"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("split html body missing %q", want)
 		}
 	}
 }
