@@ -29,7 +29,7 @@ type PositionEmployeeData struct {
 // PositionEntryData represents a single non-zero hours entry with resolved rate.
 type PositionEntryData struct {
 	DayNum  int
-	RateVND int // resolved VND rate from row 5 (int matches Flatten() return type)
+	RateVND int // resolved VND rate from the rate row (int matches Flatten() return type)
 	Hours   float64
 }
 
@@ -52,8 +52,11 @@ func ParseMultiPositionFile(f *excelize.File, sheetNames []string) (*MultiPositi
 	return result, nil
 }
 
-// headerMap stores the column indices for key fields detected from row 4.
+// headerMap stores the column indices for key fields detected from the
+// anchored header row, plus that row's number so the rate row and employee
+// rows stay relative to it.
 type headerMap struct {
+	headerRow   int         // 1-based row holding STT/Mã nhân viên/Họ và tên
 	sttCol      int
 	empCodeCol  int         // "Mã nhân viên"
 	fullNameCol int         // "Họ và tên"
@@ -64,16 +67,16 @@ type headerMap struct {
 
 // parsePositionSheet parses a single position sheet.
 func parsePositionSheet(f *excelize.File, sheetName string) (*PositionSheetData, error) {
-	// Step 1: Build header map from row 4
+	// Step 1: Build header map from the anchored header row
 	hm, err := buildHeaderMap(f, sheetName)
 	if err != nil {
 		return nil, err
 	}
 
-	// Step 2: Build rate map from row 5
+	// Step 2: Build rate map from the row under the header
 	rateByCol := buildRateMap(f, sheetName, hm)
 
-	// Step 3: Parse employees from row 7+
+	// Step 3: Parse employees from headerRow+3 (below the rate and shift-label rows)
 	employees := parsePositionEmployees(f, sheetName, hm, rateByCol)
 
 	return &PositionSheetData{
@@ -82,19 +85,29 @@ func parsePositionSheet(f *excelize.File, sheetName string) (*PositionSheetData,
 	}, nil
 }
 
-// buildHeaderMap reads row 4 to find column roles and day columns.
+// buildHeaderMap anchors on the row carrying the identity headers (found by
+// findPositionHeaderRow) to find column roles and day columns. Partner
+// templates pad the header block with 2-3 junk rows (company name, MST, sheet
+// title), so the anchor row varies within the family; the rate row sits
+// directly under it (headerRow+1) and employee rows start at headerRow+3.
 func buildHeaderMap(f *excelize.File, sheet string) (*headerMap, error) {
 	hm := &headerMap{
 		dayCols: make(map[int]int),
 		stopCol: 200,
 	}
 
+	headerRow := findPositionHeaderRow(f, sheet)
+	if headerRow == 0 {
+		return nil, fmt.Errorf("không tìm thấy dòng tiêu đề (STT, Mã nhân viên, Họ và tên)")
+	}
+	hm.headerRow = headerRow
+
 	rows, err := f.GetRows(sheet)
-	if err != nil || len(rows) < 4 {
-		return nil, fmt.Errorf("sheet has fewer than 4 rows")
+	if err != nil || len(rows) < headerRow {
+		return nil, fmt.Errorf("sheet has fewer than %d rows", headerRow)
 	}
 
-	row4 := rows[3] // Row 4 is index 3
+	row4 := rows[headerRow-1]
 
 	// Find header columns
 	for colIdx, cell := range row4 {
@@ -111,7 +124,7 @@ func buildHeaderMap(f *excelize.File, sheet string) (*headerMap, error) {
 	}
 
 	if hm.empCodeCol == 0 || hm.fullNameCol == 0 {
-		return nil, fmt.Errorf("could not find required headers (Mã nhân viên, Họ và tên) in row 4")
+		return nil, fmt.Errorf("could not find required headers (Mã nhân viên, Họ và tên) in row %d", headerRow)
 	}
 
 	// Scan for day numbers starting after the last header column
@@ -121,7 +134,7 @@ func buildHeaderMap(f *excelize.File, sheet string) (*headerMap, error) {
 	for colIdx := lastHeaderCol + 1; colIdx < 200; colIdx++ {
 		if colIdx >= len(row4) {
 			// Try reading directly from excelize for cells beyond the row data
-			cn, err := excelize.CoordinatesToCellName(colIdx+1, 4)
+			cn, err := excelize.CoordinatesToCellName(colIdx+1, headerRow)
 			if err != nil {
 				break
 			}
@@ -177,13 +190,13 @@ func buildHeaderMap(f *excelize.File, sheet string) (*headerMap, error) {
 	}
 
 	if len(hm.dayCols) == 0 {
-		return nil, fmt.Errorf("no day columns found in row 4")
+		return nil, fmt.Errorf("no day columns found in header row %d", headerRow)
 	}
 
 	return hm, nil
 }
 
-// buildRateMap reads row 5 rate values and resolves them per column.
+// buildRateMap reads the rate row (headerRow+1) and resolves values per column.
 // Sparse rates are propagated within day groups.
 func buildRateMap(f *excelize.File, sheet string, hm *headerMap) map[int]int {
 	rateByCol := make(map[int]int)
@@ -192,7 +205,7 @@ func buildRateMap(f *excelize.File, sheet string, hm *headerMap) map[int]int {
 		return rateByCol
 	}
 
-	// Read rate values from row 5
+	// Read rate values from the row under the header
 	lastKnownRate := 0
 	lastKnownDay := 0
 
@@ -202,7 +215,7 @@ func buildRateMap(f *excelize.File, sheet string, hm *headerMap) map[int]int {
 			continue
 		}
 
-		cn, err := excelize.CoordinatesToCellName(colIdx+1, 5)
+		cn, err := excelize.CoordinatesToCellName(colIdx+1, hm.headerRow+1)
 		if err != nil {
 			continue
 		}
@@ -233,12 +246,13 @@ func buildRateMap(f *excelize.File, sheet string, hm *headerMap) map[int]int {
 	return rateByCol
 }
 
-// parsePositionEmployees reads employee rows starting from row 7.
+// parsePositionEmployees reads employee rows starting at headerRow+3 (below
+// the rate and shift-label rows).
 func parsePositionEmployees(f *excelize.File, sheet string, hm *headerMap, rateByCol map[int]int) []PositionEmployeeData {
 	var employees []PositionEmployeeData
 	consecutiveBlank := 0
 
-	for row := 7; row < 500; row++ {
+	for row := hm.headerRow + 3; row < 500; row++ {
 		// Read employee code and full name using header-detected columns
 		empCode := bccCell(f, sheet, hm.empCodeCol+1, row) // +1 for 1-based coords
 		fullName := bccCell(f, sheet, hm.fullNameCol+1, row)

@@ -389,3 +389,63 @@ func TestDetectFormat_WeeklyPayment_NoShiftRow(t *testing.T) {
 		t.Fatalf("DetectFormat() result = %#v, want error for a weekly-payment header without shift codes", result)
 	}
 }
+
+// TestDetectFormat_MultiPosition_HeaderRowVariants pins the content-anchored
+// position-sheet fingerprint: partner templates pad the header block with a
+// variable number of junk rows, so the identity headers may sit at row 3 (SDS
+// weekly "Chia chọn"/"Lái xe nâng" sheets) as well as row 4 (the same family's
+// "Ca đêm" sheet adds a title line). A fixed-row check silently dropped every
+// variant it did not match — 27 of 30 employees in the SDS weekly file.
+func TestDetectFormat_MultiPosition_HeaderRowVariants(t *testing.T) {
+	t.Parallel()
+
+	for _, headerRow := range []int{3, 4} {
+		f := excelize.NewFile()
+		sheet := "Chia chọn"
+		idx, err := f.NewSheet(sheet)
+		if err != nil {
+			t.Fatalf("create sheet: %v", err)
+		}
+		f.SetActiveSheet(idx)
+		// Junk rows above the header: company name + MST.
+		_ = f.SetCellValue(sheet, "A1", "Công ty TNHH Test")
+		_ = f.SetCellValue(sheet, "D2", "MST: 0123456789")
+		_ = f.SetCellValue(sheet, "A"+string(rune('0'+headerRow)), "STT")
+		_ = f.SetCellValue(sheet, "B"+string(rune('0'+headerRow)), "Mã nhân viên")
+		_ = f.SetCellValue(sheet, "C"+string(rune('0'+headerRow)), "Họ và tên")
+		// Day columns with a rate row under the header.
+		_ = f.SetCellValue(sheet, "E"+string(rune('0'+headerRow)), 1)
+		_ = f.SetCellValue(sheet, "E"+string(rune('0'+headerRow+1)), 37500)
+		_ = f.SetCellValue(sheet, "A"+string(rune('0'+headerRow+3)), "0")
+		_ = f.SetCellValue(sheet, "B"+string(rune('0'+headerRow+3)), "033076005704")
+		_ = f.SetCellValue(sheet, "C"+string(rune('0'+headerRow+3)), "Đặng Xuân Núi")
+		_ = f.SetCellValue(sheet, "E"+string(rune('0'+headerRow+3)), 7.5)
+		_, _ = f.NewSheet("Stk")
+
+		result, err := DetectFormat(f)
+		if err != nil {
+			t.Fatalf("header row %d: DetectFormat returned error: %v", headerRow, err)
+		}
+		if result.Format != FormatMultiPosition {
+			t.Errorf("header row %d: Format = %v, want FormatMultiPosition", headerRow, result.Format)
+		}
+		if len(result.PositionSheets) != 1 || result.PositionSheets[0] != sheet {
+			t.Errorf("header row %d: PositionSheets = %v, want [%q]", headerRow, result.PositionSheets, sheet)
+		}
+
+		parsed, perr := ParseMultiPositionFile(f, result.PositionSheets)
+		if perr != nil {
+			t.Fatalf("header row %d: ParseMultiPositionFile: %v", headerRow, perr)
+		}
+		if len(parsed.Sheets) != 1 || len(parsed.Sheets[0].Employees) != 1 {
+			t.Fatalf("header row %d: parsed %+v, want 1 sheet with 1 employee", headerRow, parsed.Sheets)
+		}
+		emp := parsed.Sheets[0].Employees[0]
+		if emp.EmployeeCode != "033076005704" || emp.FullName != "Đặng Xuân Núi" {
+			t.Errorf("header row %d: employee = %s/%s", headerRow, emp.EmployeeCode, emp.FullName)
+		}
+		if len(emp.Entries) != 1 || emp.Entries[0].DayNum != 1 || emp.Entries[0].Hours != 7.5 || emp.Entries[0].RateVND != 37500 {
+			t.Errorf("header row %d: entries = %+v, want day 1, 7.5h at 37500", headerRow, emp.Entries)
+		}
+	}
+}

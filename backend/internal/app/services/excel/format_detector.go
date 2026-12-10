@@ -52,34 +52,59 @@ func DetectFormat(f *excelize.File) (*FormatDetectionResult, error) {
 	return nil, ErrUnknownBCCFormat
 }
 
-// isPositionSheet checks if a sheet has the expected header pattern in row 4:
-// "STT" + "Mã nhân viên" + "Họ và tên"
+// isPositionSheet checks if a sheet carries the multi-position header
+// pattern: "STT" + "Mã nhân viên" + "Họ và tên" on one row.
 func isPositionSheet(f *excelize.File, sheetName string) bool {
-	rows, err := f.GetRows(sheetName)
-	if err != nil || len(rows) < 4 {
-		return false
+	return findPositionHeaderRow(f, sheetName) > 0
+}
+
+// findPositionHeaderRow returns the 1-based row holding the multi-position
+// identity headers (STT + Mã nhân viên + Họ và tên), scanning the top of the
+// sheet; 0 when no row carries all three.
+//
+// The row is found by content, not by fixed position: partner templates pad
+// the header block with a variable number of junk rows (company name, MST,
+// sheet title), so one template family ships with its header at row 3 (SDS
+// weekly "Chia chọn"/"Lái xe nâng" sheets) or row 4 (the same family's "Ca
+// đêm" sheet adds a title line). A hardcoded row silently drops every variant
+// it does not match. Detection (isPositionSheet) and parsing (buildHeaderMap)
+// share this one definition, so a sheet accepted for import always parses at
+// the same anchor.
+func findPositionHeaderRow(f *excelize.File, sheet string) int {
+	rows, err := f.GetRows(sheet)
+	if err != nil {
+		return 0
 	}
-
-	// Row 4 is index 3
-	row := rows[3]
-	hasSTT := false
-	hasMaNV := false
-	hasHoTen := false
-
-	for _, cell := range row {
-		val := strings.TrimSpace(cell)
-		if val == "STT" {
-			hasSTT = true
+	limit := min(len(rows), 10)
+	for i := range limit {
+		hasSTT, hasMaNV, hasHoTen, hasWPSalary := false, false, false, false
+		for _, cell := range rows[i] {
+			val := strings.TrimSpace(cell)
+			if val == "STT" {
+				hasSTT = true
+			}
+			if headerContainsAny(val, "Mã nhân viên", "Ma nhan vien") {
+				hasMaNV = true
+			}
+			if headerContainsAny(val, "Họ và tên", "Ho va ten", "Họ và Tên") {
+				hasHoTen = true
+			}
+			if weeklyPaymentHeaderMatchesFold(val, wpHeaderSalaryVariants...) {
+				hasWPSalary = true
+			}
 		}
-		if headerContainsAny(val, "Mã nhân viên", "Ma nhan vien") {
-			hasMaNV = true
+		if hasWPSalary {
+			// A row carrying the weekly-payment salary label belongs to that
+			// family, even when its shift-code row is missing (corrupt
+			// upload): re-interpreting it as a multi-position sheet would
+			// paper over the malformation instead of rejecting the file.
+			continue
 		}
-		if headerContainsAny(val, "Họ và tên", "Ho va ten", "Họ và Tên") {
-			hasHoTen = true
+		if hasSTT && hasMaNV && hasHoTen {
+			return i + 1
 		}
 	}
-
-	return hasSTT && hasMaNV && hasHoTen
+	return 0
 }
 
 // ExtractShiftType extracts the shift type from a weekly BCC sheet name.
