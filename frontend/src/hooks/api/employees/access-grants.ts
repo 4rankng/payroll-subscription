@@ -59,6 +59,9 @@ export const useRevokeEmployeeAccess = () => {
       queryClient.invalidateQueries({ queryKey: QueryKeys.employees.lists() });
       queryClient.invalidateQueries({ queryKey: QueryKeys.employees.summary() });
       queryClient.invalidateQueries({ queryKey: QueryKeys.employees.detail(employeeId) });
+      // Project rosters include the removed row: drop them so the next
+      // roster fetch re-applies visibility (same coverage claim/release get).
+      queryClient.invalidateQueries({ queryKey: QueryKeys.projects.all });
 
       if (response.message) {
         showSuccessNotification(response.message);

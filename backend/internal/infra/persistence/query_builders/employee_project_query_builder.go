@@ -298,6 +298,13 @@ func (b *EmployeeProjectQueryBuilder) BuildMissingMobileCountQuery(filters domai
 	return query.Where(missingMobilePredicate)
 }
 
+// BuildCountAllProjectsQuery counts the employee set ListWithAllProjects
+// returns — the same applyFilters WHERE (access scope incl. the
+// employee_view_hidden exclusion) without preloads, ordering, or pagination.
+func (b *EmployeeProjectQueryBuilder) BuildCountAllProjectsQuery(filters domain.EmployeeFilters) *gorm.DB {
+	return b.applyFilters(b.db.Model(&domain.Employee{}), filters)
+}
+
 // BuildUnassignedAtDateQuery builds a query for getting unassigned employees at a specific date
 func (b *EmployeeProjectQueryBuilder) BuildUnassignedAtDateQuery(atDate time.Time, filters domain.EmployeeFilters) *gorm.DB {
 	query := b.db.Model(&domain.Employee{}).Preload("Creator")

@@ -157,14 +157,18 @@ export const useAssignableProjects = () => {
   });
 };
 
-// Get projects available for timesheet creation
+// Get projects available for timesheet creation. scope=mine keeps released
+// projects out of the entry dropdown: a project whose whole team the user
+// removed ("Gỡ dự án") no longer contributes a non-hidden employee to their
+// view, so it must not offer timesheet entry. Admins get the full list (the
+// backend ignores scope outside the quanly branch) under a distinct key.
 export const useTimesheetProjects = (options?: { enabled?: boolean }) => {
   const userRole = authManager.getUserRole();
   const hasPermission = (userRole === 'admin' || userRole === 'quanly') && userRole !== null;
 
   return useQuery({
-    queryKey: QueryKeys.projects.list({ pageSize: 50 }),
-    queryFn: () => projectService.getProjects({ pageSize: 50 }),
+    queryKey: QueryKeys.projects.list({ pageSize: 50, scope: 'mine' }),
+    queryFn: () => projectService.getProjects({ pageSize: 50, scope: 'mine' }),
     enabled: hasPermission && (options?.enabled !== undefined ? options.enabled : true),
     retry: false,
   });

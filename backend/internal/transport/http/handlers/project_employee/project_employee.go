@@ -65,9 +65,11 @@ func (h *Handler) ListProjectEmployees(c *gin.Context) {
 	// Add free-text search across denormalized employee fields
 	filters.Search = c.Query("search")
 
-	// Roster visibility: quanly without full project access only sees the
-	// employees granted to them; every other role sees the full roster. The
-	// rule lives in the app layer so workers and schedulers can reuse it.
+	// Roster visibility: every quanly goes through the fetch-all + filter
+	// branch so the requester's view-hidden rows (employee_view_hidden) are
+	// subtracted; every other role uses DB-level pagination on the full
+	// roster. The rule lives in the app layer so workers and schedulers can
+	// reuse it.
 	userRole := c.GetString(constants.CtxUserRole)
 	userID, exists := c.Get(constants.CtxUserID)
 	if !exists {
@@ -88,9 +90,10 @@ func (h *Handler) ListProjectEmployees(c *gin.Context) {
 	accessibleEmployeeIDs := visibility.AccessibleEmployeeIDs // Use map for O(1) lookup
 	hasLimitedAccess := visibility.Limited
 
-	// If user has limited access, we need to get all assignments and filter them
-	// Otherwise, we can use pagination at the DB level
-	if hasLimitedAccess {
+	// Quanly needs the in-memory branch: limited access filters to granted
+	// rows, and every quanly also drops rows removed from their own view.
+	// Other roles have no view-hidden rows and use DB-level pagination.
+	if userRole == string(domain.RoleQuanly) {
 		// Get all assignments for the project without pagination
 		allFilters := filters
 		allFilters.Limit = 10000 // Large limit to get all
@@ -102,12 +105,17 @@ func (h *Handler) ListProjectEmployees(c *gin.Context) {
 			return
 		}
 
-		// Filter assignments to only those the user can access
+		// Filter assignments: limited access keeps only granted rows, and the
+		// requester's own-view hidden rows always drop.
 		var filteredAssignments []*domain.ProjectEmployee
 		for _, assignment := range assignments {
-			if accessibleEmployeeIDs[assignment.EmployeeID] {
-				filteredAssignments = append(filteredAssignments, assignment)
+			if hasLimitedAccess && !accessibleEmployeeIDs[assignment.EmployeeID] {
+				continue
 			}
+			if visibility.HiddenEmployeeIDs[assignment.EmployeeID] {
+				continue
+			}
+			filteredAssignments = append(filteredAssignments, assignment)
 		}
 
 		// Apply pagination to filtered results

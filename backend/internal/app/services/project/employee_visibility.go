@@ -11,9 +11,13 @@ import (
 // ProjectRosterVisibility states which employees of a project roster the user
 // may see. Limited=false means the full roster; Limited=true restricts the
 // roster to AccessibleEmployeeIDs (employees explicitly granted to the user).
+// HiddenEmployeeIDs lists the rows the user removed from their own view
+// (employee_view_hidden, PAYSUB-134); roster endpoints subtract them for
+// quanly regardless of Limited.
 type ProjectRosterVisibility struct {
 	Limited               bool
 	AccessibleEmployeeIDs map[uint]bool
+	HiddenEmployeeIDs     map[uint]bool
 }
 
 // EmployeeVisibilityService owns the roster-visibility rule previously inlined
@@ -44,6 +48,21 @@ func (s *EmployeeVisibilityService) ResolveForProject(ctx context.Context, proje
 		return &ProjectRosterVisibility{}, nil
 	}
 
+	// Fetch once for every quanly: rows hidden from the user's own view leave
+	// the roster whether access is full or limited.
+	hiddenIDs, err := s.employeePermission.ListViewHiddenEmployeeIDs(ctx, userID)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "Failed to list view-hidden employee IDs",
+			"user_id", userID,
+			"error", err,
+		)
+		return nil, err
+	}
+	hidden := make(map[uint]bool, len(hiddenIDs))
+	for _, empID := range hiddenIDs {
+		hidden[empID] = true
+	}
+
 	// Full project access (creator or explicit project_users grant) means the
 	// quanly sees all employees; otherwise only the granted subset.
 	canModify, err := s.projectPermission.CanUserModifyProject(ctx, projectID, userID)
@@ -56,7 +75,7 @@ func (s *EmployeeVisibilityService) ResolveForProject(ctx context.Context, proje
 		return nil, err
 	}
 	if canModify {
-		return &ProjectRosterVisibility{}, nil
+		return &ProjectRosterVisibility{HiddenEmployeeIDs: hidden}, nil
 	}
 
 	grantedEmployeeIDs, err := s.employeePermission.GetAccessibleEmployeeIDs(ctx, userID)
@@ -72,5 +91,5 @@ func (s *EmployeeVisibilityService) ResolveForProject(ctx context.Context, proje
 	for _, empID := range grantedEmployeeIDs {
 		accessible[empID] = true
 	}
-	return &ProjectRosterVisibility{Limited: true, AccessibleEmployeeIDs: accessible}, nil
+	return &ProjectRosterVisibility{Limited: true, AccessibleEmployeeIDs: accessible, HiddenEmployeeIDs: hidden}, nil
 }

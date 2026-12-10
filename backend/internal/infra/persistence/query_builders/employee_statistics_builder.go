@@ -22,28 +22,6 @@ func NewEmployeeStatisticsBuilder(db *gorm.DB) *EmployeeStatisticsBuilder {
 	}
 }
 
-// BuildCountQuery builds a query for counting employees with filters
-func (b *EmployeeStatisticsBuilder) BuildCountQuery(filters domain.EmployeeFilters) *gorm.DB {
-	// If AccessibleBy filter is present, use two separate queries approach for accurate count
-	if filters.AccessibleBy != nil {
-		return b.BuildCountWithAccessibilityQuery(filters)
-	}
-
-	// For other filters, use the original single query approach
-	query := b.db.Model(&domain.Employee{})
-	return b.applyFilters(query, filters)
-}
-
-// BuildCountWithAccessibilityQuery performs separate count queries for better accuracy with AccessibleBy filter
-// This avoids the complex subquery issues and provides accurate counting
-func (b *EmployeeStatisticsBuilder) BuildCountWithAccessibilityQuery(filters domain.EmployeeFilters) *gorm.DB {
-	// This method returns a query that will count with accessibility
-	// The actual counting logic is implemented in the repository
-	// as it requires executing multiple queries and aggregating results
-	query := b.db.Model(&domain.Employee{})
-	return b.applyFilters(query, filters)
-}
-
 // BuildSummaryQuery builds a query for employee summary statistics
 func (b *EmployeeStatisticsBuilder) BuildSummaryQuery() *gorm.DB {
 	now := clock.Now()

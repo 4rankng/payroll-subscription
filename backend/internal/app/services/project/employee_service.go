@@ -451,12 +451,13 @@ func (s *ProjectEmployeeService) RemoveEmployeesBatch(ctx context.Context, proje
 // invalidateEmployeeListCache drops the cached scoped employee list/count
 // snapshots — project membership feeds the partner roster, whose cache key
 // carries only the request filters (mirror of the EmployeePermissionService
-// helper; see its doc comment).
+// helper; see its doc comment). Project snapshots drop alongside the
+// employee ones so the mine-scope project list follows membership changes.
 func (s *ProjectEmployeeService) invalidateEmployeeListCache(ctx context.Context) {
 	if s.cache == nil {
 		return
 	}
-	for _, pattern := range []string{"employees:all_projects*", "employees:count*"} {
+	for _, pattern := range []string{"employees:all_projects*", "employees:count*", "projects:list*", "projects:count*"} {
 		if err := s.cache.DeletePattern(ctx, pattern); err != nil {
 			observability.GetLogger().Warn("failed to invalidate employee list cache", "pattern", pattern, "error", err)
 		}

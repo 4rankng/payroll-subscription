@@ -47,12 +47,15 @@ func NewEmployeePermissionService(
 // content also depends on mutable visibility inputs — claim rows
 // (employee_users), own-view hidden rows (employee_view_hidden) and project
 // memberships — so every access mutation must drop them or partners read a
-// stale roster for up to EmployeeListCacheTTL after the change.
+// stale roster for up to EmployeeListCacheTTL after the change. Visibility
+// mutations also change which projects still contribute a non-hidden
+// employee to the user's view (PAYSUB-155 mine scope), so the project
+// list/count snapshots drop too.
 func (s *EmployeePermissionService) invalidateEmployeeListCache(ctx context.Context) {
 	if s.cache == nil {
 		return
 	}
-	for _, pattern := range []string{"employees:all_projects*", "employees:count*"} {
+	for _, pattern := range []string{"employees:all_projects*", "employees:count*", "projects:list*", "projects:count*"} {
 		if err := s.cache.DeletePattern(ctx, pattern); err != nil {
 			observability.GetLogger().Warn("failed to invalidate employee list cache", "pattern", pattern, "error", err)
 		}
@@ -262,6 +265,8 @@ func (s *EmployeePermissionService) ClaimProjectEmployees(ctx context.Context, p
 		}
 	}
 
+	s.invalidateEmployeeListCache(ctx)
+
 	return claimed, alreadyManaged, nil
 }
 
@@ -319,6 +324,8 @@ func (s *EmployeePermissionService) ReleaseProjectEmployees(ctx context.Context,
 			}
 		}
 	}
+
+	s.invalidateEmployeeListCache(ctx)
 
 	return released, nil
 }
@@ -393,6 +400,12 @@ func (s *EmployeePermissionService) RevokeEmployeeAccess(ctx context.Context, em
 // is_claimed annotation for the self-service remove action.
 func (s *EmployeePermissionService) ListClaimedEmployeeIDs(ctx context.Context, userID uint) ([]uint, error) {
 	return s.employeeUserRepo.GetUserEmployees(ctx, userID)
+}
+
+// ListViewHiddenEmployeeIDs returns the employee IDs the user removed from
+// their own "Nhân viên của tôi" view (PAYSUB-134).
+func (s *EmployeePermissionService) ListViewHiddenEmployeeIDs(ctx context.Context, userID uint) ([]uint, error) {
+	return s.viewHiddenRepo.ListHiddenIDs(ctx, userID)
 }
 
 // GetEmployeeUsers retrieves all users with access to an employee, including the owner.
