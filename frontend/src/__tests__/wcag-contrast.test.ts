@@ -302,14 +302,6 @@ describe("Tailwind palette gate (ad-hoc text-* classes in src/)", () => {
   // The two surfaces where text actually lives in this app.
   const lightSurfaces = { white: "255 255 255", muted: rootToken("muted") };
 
-  // Classes that are allowed to fail on light surfaces because they are
-  // exclusively used inside dark containers (modal headers, dark cards).
-  // Each entry is a string matched against the class; if the class appears in
-  // src/ without a `dark:` prefix AND inside one of these files, it is skipped.
-  const DARK_CONTEXT_FILES = new Set([
-    "frontend/src/lib/typography.ts", // theme presets: `dark: "text-slate-100 dark:text-slate-900"`
-  ]);
-
   /** Recursively collect .tsx/.ts files under a directory. */
   function collectFiles(dir: string, out: string[] = []): string[] {
     const { readdirSync, statSync } = require("node:fs") as typeof import("node:fs");
@@ -346,7 +338,6 @@ describe("Tailwind palette gate (ad-hoc text-* classes in src/)", () => {
 
     for (const file of files) {
       const rel = relative(repoRoot, file);
-      if (DARK_CONTEXT_FILES.has(rel)) continue;
       const src = readFileSync(file, "utf8");
       let m: RegExpExecArray | null;
       textClassRe.lastIndex = 0;
