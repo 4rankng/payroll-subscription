@@ -72,4 +72,44 @@ describe('TransferUploadPanel upload errors', () => {
     });
     expect(screen.queryByText(/Tải lên thất bại/)).not.toBeInTheDocument();
   });
+
+  it('renders per-row matched (with ₫) and bank-account failure rows inline', () => {
+    mutate.mockImplementation((_vars, options) => {
+      options?.onSuccess?.({
+        upload_id: 42,
+        status: 'verified',
+        duplicate: false,
+        rows_total: 2,
+        rows_ok: 1,
+        rows_failed: 1,
+        matched: [
+          {
+            row: 12,
+            account_number: '0111222333',
+            full_name: 'Nguyễn Văn A',
+            amount: 1_500_000,
+            reference: 'VFICa1b2c3d4',
+            timesheets_paid: 2,
+          },
+        ],
+        failures: [
+          {
+            row: 13,
+            account_number: '0444555666',
+            reason: 'giao dịch ngân hàng thất bại (Thất bại): Sai số tài khoản',
+          },
+        ],
+      });
+    });
+    renderPanelAndSubmit();
+
+    expect(screen.getByText(/Đã xác minh — 1\/2 dòng khớp/)).toBeInTheDocument();
+    expect(screen.getByText(/1 dòng lệch\/lỗi/)).toBeInTheDocument();
+    expect(screen.getByText('0111222333')).toBeInTheDocument();
+    expect(screen.getByText('Nguyễn Văn A')).toBeInTheDocument();
+    expect(screen.getByText(/1\.500\.000\s*₫/)).toBeInTheDocument();
+    expect(screen.getByText('0444555666')).toBeInTheDocument();
+    expect(screen.getByText(/Sai số tài khoản/)).toBeInTheDocument();
+    expect(onUploaded).toHaveBeenCalledTimes(1);
+  });
 });

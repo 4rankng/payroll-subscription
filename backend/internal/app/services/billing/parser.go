@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -18,6 +19,8 @@ import (
 // statement, OnePay eMB_BulkPayment) carry no CCCD, so those rows are keyed
 // by the beneficiary account number instead. Amount is VND; reference is the
 // optional bank transaction reference preserved onto the timesheet.
+// For MBank statement exports carrying a status column, BankFailed is true
+// whenever the bank did not report a completed transfer.
 type ParsedTransferRow struct {
 	RowNumber     int    `json:"row"`
 	CCCD          string `json:"cccd,omitempty"`
@@ -25,6 +28,9 @@ type ParsedTransferRow struct {
 	FullName      string `json:"full_name,omitempty"`
 	Amount        int64  `json:"amount"`
 	Reference     string `json:"reference,omitempty"`
+	BankStatus    string `json:"bank_status,omitempty"`
+	BankFailed    bool   `json:"bank_failed,omitempty"`
+	BankError     string `json:"bank_error,omitempty"`
 }
 
 // ParseTransferResultExcel reads the uploaded workbook, auto-detecting the
@@ -43,7 +49,7 @@ type ParsedTransferRow struct {
 // are 1-based Excel row numbers so per-row failures point straight at the
 // file.
 func ParseTransferResultExcel(r io.Reader) ([]ParsedTransferRow, error) {
-	f, err := excelize.OpenReader(r)
+	f, err := excelkit.OpenReader(r)
 	if err != nil {
 		return nil, fmt.Errorf("transfer result: open workbook: %w", err)
 	}
@@ -76,29 +82,30 @@ func ParseTransferResultExcel(r io.Reader) ([]ParsedTransferRow, error) {
 func parseCCCDRows(rows [][]string) ([]ParsedTransferRow, error) {
 	colCCCD, colAmount, colRef, colName, headerRow := -1, -1, -1, -1, -1
 	for i, row := range rows {
+		cCCCD, cAmount, cRef, cName := -1, -1, -1, -1
 		for j, cell := range row {
 			norm := normalizeHeader(cell)
 			if norm == "" {
 				continue
 			}
 			if norm == "cccd" {
-				colCCCD, headerRow = j, i
-			} else if colAmount < 0 && isAmountHeader(norm) {
-				colAmount = j
-			} else if colRef < 0 && isReferenceHeader(norm) {
-				colRef = j
-			} else if colName < 0 && isNameHeader(norm) {
-				colName = j
+				cCCCD = j
+			} else if cAmount < 0 && isAmountHeader(norm) {
+				cAmount = j
+			} else if cRef < 0 && isReferenceHeader(norm) {
+				cRef = j
+			} else if cName < 0 && isNameHeader(norm) {
+				cName = j
 			}
 		}
-		if colCCCD >= 0 {
+		if cCCCD >= 0 {
+			colCCCD, colAmount, colRef, colName, headerRow = cCCCD, cAmount, cRef, cName, i
 			break
 		}
 	}
 	if colCCCD < 0 {
 		return nil, fmt.Errorf("transfer result: no CCCD column found in header")
 	}
-
 	var out []ParsedTransferRow
 	for i := headerRow + 1; i < len(rows); i++ {
 		row := rows[i]
@@ -154,12 +161,22 @@ func parseMBankStatementRows(rows [][]string) ([]ParsedTransferRow, error) {
 		if parseErr != nil {
 			return nil, fmt.Errorf("transfer result: row %d: unreadable amount: %w", rowNum, parseErr)
 		}
+		statusStr := statementCell(row, cols.Status)
+		bankRefOrErr := statementCell(row, cols.BankRef)
+		bankFailed := !isMBankStatusSuccess(statusStr)
+		bankError := ""
+		if bankFailed {
+			bankError = bankRefOrErr
+		}
 		out = append(out, ParsedTransferRow{
 			RowNumber:     rowNum,
 			AccountNumber: accountNumber,
 			FullName:      statementCell(row, cols.AccountName),
 			Amount:        amount,
 			Reference:     transactionCode,
+			BankStatus:    statusStr,
+			BankFailed:    bankFailed,
+			BankError:     bankError,
 		})
 	}
 	if len(out) == 0 {
@@ -168,26 +185,58 @@ func parseMBankStatementRows(rows [][]string) ([]ParsedTransferRow, error) {
 	return out, nil
 }
 
+// isMBankStatusSuccess reports whether an MBank statement status cell
+// represents a completed transfer. Failure phrases are checked before
+// success phrases so "Không thành công" is never misread as "Thành công".
+func isMBankStatusSuccess(statusStr string) bool {
+	normalized := normalizeStatementHeader(statusStr)
+	if normalized == "" {
+		return false
+	}
+	for _, fail := range []string{
+		"không thành công", "khong thanh cong",
+		"thất bại", "that bai",
+		"từ chối", "tu choi",
+		"hủy", "huy",
+		"failed", "fail", "error", "lỗi", "loi", "rejected", "canceled", "cancelled",
+	} {
+		if strings.Contains(normalized, fail) {
+			return false
+		}
+	}
+	for _, ok := range []string{"thành công", "thanh cong", "success", "completed", "đã chuyển", "da chuyen"} {
+		if strings.Contains(normalized, ok) {
+			return true
+		}
+	}
+	return false
+}
+
 // parseOnePayRows parses an OnePay eMB_BulkPayment workbook (the layout the
-// Chuyển lô export produces): header row with "số tài khoản", "số tiền" and
-// "nội dung chuyển khoản", then one beneficiary row per transfer.
+// Chuyển lô export produces): header row with "số tài khoản" (or "số tk"),
+// "số tiền" and "nội dung chuyển khoản" (or "nội dung"), then one
+// beneficiary row per transfer.
 func parseOnePayRows(rows [][]string) ([]ParsedTransferRow, error) {
 	colAccount, colName, colAmount, colDetail, headerRow := -1, -1, -1, -1, -1
 	for i, row := range rows {
+		cAccount, cName, cAmount, cDetail := -1, -1, -1, -1
 		for j, cell := range row {
 			norm := normalizeStatementHeader(cell)
 			switch {
-			case colAccount < 0 && strings.Contains(norm, "số tài khoản"):
-				colAccount, headerRow = j, i
-			case colName < 0 && strings.Contains(norm, "tên người thụ hưởng"):
-				colName = j
-			case colAmount < 0 && strings.Contains(norm, "số tiền"):
-				colAmount = j
-			case colDetail < 0 && strings.Contains(norm, "nội dung chuyển khoản"):
-				colDetail = j
+			case strings.Contains(norm, "ngân hàng thụ hưởng"):
+				// Skip beneficiary bank column so it does not claim Name.
+			case cAccount < 0 && (strings.Contains(norm, "số tài khoản") || strings.Contains(norm, "số tk")):
+				cAccount = j
+			case cAmount < 0 && strings.Contains(norm, "số tiền"):
+				cAmount = j
+			case cDetail < 0 && (strings.Contains(norm, "nội dung chuyển khoản") || strings.Contains(norm, "nội dung") || strings.Contains(norm, "chi tiết thanh toán")):
+				cDetail = j
+			case cName < 0 && (strings.Contains(norm, "tên người thụ hưởng") || strings.Contains(norm, "thụ hưởng") || strings.Contains(norm, "tên")):
+				cName = j
 			}
 		}
-		if colAccount >= 0 && colAmount >= 0 && colDetail >= 0 {
+		if cAccount >= 0 && cAmount >= 0 && cDetail >= 0 {
+			colAccount, colName, colAmount, colDetail, headerRow = cAccount, cName, cAmount, cDetail, i
 			break
 		}
 	}
@@ -253,21 +302,41 @@ func isNameHeader(norm string) bool {
 	return norm == "họ tên" || norm == "ho ten" || norm == "fullname" || norm == "full name" || norm == "name"
 }
 
-// parseVND accepts "1234567", "1.234.567", "1,234,567" and " 1 234 567 đ".
+var (
+	dotDecimalVND   = regexp.MustCompile(`^\d+(?:,\d{3})*\.\d{1,2}$`)
+	commaDecimalVND = regexp.MustCompile(`^\d+(?:\.\d{3})*,\d{1,2}$`)
+	currencySuffix  = regexp.MustCompile(`(?i)\b(vn[dđ])\b`)
+)
+
+// parseVND accepts integer and bank-formatted VND amounts: "1234567",
+// "1.234.567", "1,234,567", "930000.0", "1,500,000.00", "1.500.000,00",
+// "2 000 000 ₫", and "1,500,000 VND".
 func parseVND(s string) (int64, error) {
-	clean := strings.Map(func(r rune) rune {
+	trimmed := currencySuffix.ReplaceAllString(strings.TrimSpace(s), "")
+	compact := strings.Map(func(r rune) rune {
 		switch r {
-		case '.', ',', ' ', '₫', 'đ':
+		case ' ', '\u00a0', '₫', 'đ', 'Đ':
 			return -1
 		}
 		return r
-	}, strings.TrimSpace(s))
-	if clean == "" {
+	}, trimmed)
+	if compact == "" {
 		return 0, nil
 	}
-	v, err := strconv.ParseFloat(clean, 64)
-	if err != nil || v < 0 || v > math.MaxInt64 {
+
+	var normalized string
+	switch {
+	case dotDecimalVND.MatchString(compact):
+		normalized = strings.ReplaceAll(compact, ",", "")
+	case commaDecimalVND.MatchString(compact):
+		normalized = strings.ReplaceAll(strings.ReplaceAll(compact, ".", ""), ",", ".")
+	default:
+		normalized = strings.NewReplacer(".", "", ",", "").Replace(compact)
+	}
+
+	v, err := strconv.ParseFloat(normalized, 64)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v < 0 || v > math.MaxInt64 {
 		return 0, fmt.Errorf("not a valid VND amount: %q", s)
 	}
-	return int64(v), nil
+	return int64(math.Round(v)), nil
 }

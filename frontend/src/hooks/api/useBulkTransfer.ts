@@ -1,12 +1,12 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   billingService,
   type BulkTransferExportParams,
   type SendBulkTransferEmailParams,
 } from '@/services/api/billing.service';
+import { QueryKeys } from '@/lib/queryKeys';
 import { showErrorNotification, showSuccessNotification } from '@/utils/error-handler';
-
 /**
  * Chuyển lô hooks: the bank-file export from the timesheet page's Chuyển lô
  * dialog plus its mailing list, email dispatch and bank-result import. Keys
@@ -43,9 +43,17 @@ export const useSendBulkTransferEmail = () =>
  * Upload one bank result file into the Chuyển lô trace-back. No success
  * toast: the dialog renders the per-row summary and failures inline.
  */
-export const useImportBulkTransferResult = () =>
-  useMutation({
+export const useImportBulkTransferResult = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: (file: File) => billingService.importBulkTransferResult(file),
     mutationKey: bulkTransferKeys.result,
+    onSuccess: (result) => {
+      if (result.timesheets_paid > 0) {
+        void queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.all });
+        void queryClient.invalidateQueries({ queryKey: QueryKeys.billing.all });
+      }
+    },
     onError: (error: Error) => showErrorNotification(error),
   });
+};

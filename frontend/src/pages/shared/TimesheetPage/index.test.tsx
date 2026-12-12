@@ -116,4 +116,11 @@ describe("TimesheetPage Nhập KQ gate", () => {
 
     expect(screen.getByRole("button", { name: "Nhập KQ" })).toBeInTheDocument();
   });
+
+  it("shows the upload action for Admin on desktop (mobile parity)", () => {
+    mocks.auth.role = "admin";
+    renderPage();
+
+    expect(screen.getByRole("button", { name: "Nhập KQ" })).toBeInTheDocument();
+  });
 });

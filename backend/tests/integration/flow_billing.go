@@ -230,11 +230,23 @@ func runBillingTests(client *APIClient, data *TestData, reporter *Reporter) {
 
 // billingUploadOutcome is the POST /billing/uploads payload.
 type billingUploadOutcome struct {
-	UploadID  uint64 `json:"upload_id"`
-	Status    string `json:"status"`
-	Duplicate bool   `json:"duplicate"`
-	RowsTotal int    `json:"rows_total"`
-	RowsOK    int    `json:"rows_ok"`
+	UploadID   uint64 `json:"upload_id"`
+	Status     string `json:"status"`
+	Duplicate  bool   `json:"duplicate"`
+	RowsTotal  int    `json:"rows_total"`
+	RowsOK     int    `json:"rows_ok"`
+	RowsFailed int    `json:"rows_failed"`
+	Matched    []struct {
+		Row            int    `json:"row"`
+		AccountNumber  string `json:"account_number"`
+		Amount         int64  `json:"amount"`
+		TimesheetsPaid int    `json:"timesheets_paid"`
+	} `json:"matched"`
+	Failures []struct {
+		Row           int    `json:"row"`
+		AccountNumber string `json:"account_number"`
+		Reason        string `json:"reason"`
+	} `json:"failures"`
 }
 
 // billingUploadRow is one GET /billing/uploads list row.
@@ -372,8 +384,100 @@ func runUploadRoundTripTests(admin *APIClient, reporter *Reporter, projectID, em
 		}
 		return nil
 	})
+
+	// ── PAYSUB-138: MBank "Kết quả giao dịch" statement upload ────────────
+	// One Thành công row (matched by account + amount) and one Thất bại row
+	// in the same file: matched row marks Kỳ 3 pending timesheet paid +
+	// records transfer_uploads & employee_pay_cycles; failed bank row is
+	// reported in failures and never blocks the valid row.
+	reporter.RunTest(flowBilling, "MBank statement upload reconciles Thành công row and rejects Thất bại row", func() error {
+		origAcc, origName, origBankID := fixtureEmployeeBank(employeeID)
+		defer func() {
+			_ = execPayrollSQL(fmt.Sprintf(
+				"UPDATE employees SET bank_account_number = '%s', bank_account_name = '%s', bank_id = %s WHERE id = %d",
+				origAcc, origName, origBankID, employeeID))
+		}()
+		if err := ensureFixtureBank(employeeID); err != nil {
+			return fmt.Errorf("ensure fixture bank: %w", err)
+		}
+		acc, _, _ := fixtureEmployeeBank(employeeID)
+		if acc == "" {
+			return fmt.Errorf("fixture employee still has empty bank_account_number")
+		}
+
+		ky3Date := thisMonth + "-16"
+		if err := plantPaidTimesheet(projectID, employeeID, ky3Date); err != nil {
+			return fmt.Errorf("plant ky3 timesheet: %w", err)
+		}
+		if err := execPayrollSQL(fmt.Sprintf(
+			"UPDATE timesheets SET payment_status = 'pending', payment_date = NULL, paid_at = NULL WHERE project_id = %d AND employee_id = %d AND date = '%s'",
+			projectID, employeeID, ky3Date)); err != nil {
+			return fmt.Errorf("flip ky3 timesheet to pending: %w", err)
+		}
+
+		mbankBytes, err := buildMBankStatementWorkbook(acc, fmt.Sprintf("CL-%s", stamp))
+		if err != nil {
+			return fmt.Errorf("build mbank workbook: %w", err)
+		}
+		mbankName := fmt.Sprintf("it-billing-%s-mbank.xlsx", stamp)
+		resp, status, err := admin.UploadBytes("/api/v1/billing/uploads", "file", mbankName, mbankBytes, map[string]string{
+			"cycle":      "3",
+			"work_month": thisMonth,
+		})
+		if err != nil {
+			return fmt.Errorf("upload mbank: %w", err)
+		}
+		if status >= 400 || resp.Status == "error" {
+			return fmt.Errorf("upload mbank HTTP %d: %s", status, resp.Message)
+		}
+		var mbankOut billingUploadOutcome
+		if err := json.Unmarshal(resp.Data, &mbankOut); err != nil {
+			return fmt.Errorf("decode mbank outcome: %w", err)
+		}
+		if mbankOut.Status != "verified" || mbankOut.RowsTotal != 2 || mbankOut.RowsOK != 1 || mbankOut.RowsFailed != 1 {
+			return fmt.Errorf("mbank outcome want verified 2/1/1, got %+v", mbankOut)
+		}
+		if len(mbankOut.Matched) != 1 || mbankOut.Matched[0].AccountNumber != acc || mbankOut.Matched[0].Amount != 800000 {
+			return fmt.Errorf("mbank matched = %+v, want 1 row for %s @ 800000", mbankOut.Matched, acc)
+		}
+		if len(mbankOut.Failures) != 1 {
+			return fmt.Errorf("mbank failures = %+v, want 1 failed bank row", mbankOut.Failures)
+		}
+		payState, err := queryPayrollScalar(fmt.Sprintf(
+			"SELECT CONCAT_WS('|', payment_status, CASE WHEN paid_at IS NULL THEN 'null' ELSE 'set' END) FROM timesheets WHERE project_id = %d AND employee_id = %d AND date = '%s' LIMIT 1",
+			projectID, employeeID, ky3Date))
+		if err != nil || payState != "paid|set" {
+			return fmt.Errorf("ky3 timesheet state = %q (err=%v), want paid|set", payState, err)
+		}
+		return nil
+	})
 }
 
+// buildMBankStatementWorkbook renders an MBank "Kết quả giao dịch" statement
+// with a banner block, one Thành công row for acc @ 800000.0, and one Thất
+// bại row.
+func buildMBankStatementWorkbook(acc, ref string) ([]byte, error) {
+	f := excelize.NewFile()
+	sheet := f.GetSheetName(0)
+	rows := [][]interface{}{
+		{"NGÂN HÀNG TMCP QUÂN ĐỘI"},
+		{"THÔNG TIN CHI TIẾT GIAO DỊCH LÔ"},
+		{"(Detailed Statement of Bulk Transfer)"},
+		{"STT", "Số Tài khoản(A/C No.)", "Tên người thụ hưởng(Beneficiary)", "Ngân hàng thụ hưởng", "Số tiền(Amount)", "Chi tiết thanh toán(Payment Detail)", "Trạng thái giao dịch(Status)", "Bút toán tài khoản phụ"},
+		{float64(1), acc, "NGUYEN VAN IT", "MB", "800000.0", ref, "Thành công", "FT9001"},
+		{float64(2), "9999000011", "FAILED USER", "MB", "500000.0", ref + "-F", "Thất bại", "Sai số tài khoản"},
+	}
+	for i, row := range rows {
+		if err := f.SetSheetRow(sheet, fmt.Sprintf("A%d", i+1), &row); err != nil {
+			return nil, err
+		}
+	}
+	var buf bytes.Buffer
+	if err := f.Write(&buf); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
 // cleanupBillingFixtures removes this flow's planted rows (idempotent across
 // runs — the file_hash/original_filename stamp scopes the delete).
 func cleanupBillingFixtures(projectID, employeeID uint, stamp string) {

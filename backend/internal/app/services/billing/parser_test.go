@@ -166,3 +166,58 @@ func TestParseTransferResultExcel_UnrecognisedFormat(t *testing.T) {
 		t.Fatal("unrecognised workbook must be rejected")
 	}
 }
+
+func TestParseTransferResultExcel_MBankStatementStatusAndDecimalAmount(t *testing.T) {
+	// 11-row MBank banner including applicant "Số Tài khoản" & "Tổng số tiền"
+	// that must not confuse the locator, plus mixed Thành công / Thất bại /
+	// Không thành công rows and decimal amounts ("930000.0", "1,500,000.00").
+	rows := [][]interface{}{
+		{"NGÂN HÀNG TMCP QUÂN ĐỘI"},
+		{"THÔNG TIN CHI TIẾT GIAO DỊCH LÔ"},
+		{"(Detailed Statement of Bulk Transfer)"},
+		{""},
+		{"Đơn vị/Người chuyển", "CTY TNHH ABC"},
+		{"Số Tài khoản(A/C No.)", "271866699", "Loại tiền", "VND", "Tổng số tiền", "399206690.0"},
+		{""},
+		{""},
+		{""},
+		{"BẢNG CHI TIẾT GIAO DỊCH TRONG LÔ"},
+		{""},
+		{"STT", "Số TK", "Tên", "Ngân hàng thụ hưởng", "Số tiền", "Nội dung", "Trạng thái", "Tài khoản phụ"},
+		{float64(1), "0123456789", "NGUYEN VAN A", "MB", "930000.0", "VFICa1b2c3d4", "Thành công", "FT2601"},
+		{float64(2), "0987654321", "TRAN THI B", "MB", "1,500,000.00", "VFICe5f60708", "Thất bại", "Tài khoản không hợp lệ"},
+		{float64(3), "0555666777", "LE VAN C", "MB", "2.000.000,00", "CL0003", "Không thành công", "Hết hạn mức"},
+	}
+	got, err := ParseTransferResultExcel(bytes.NewReader(buildWorkbook(t, rows)))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(got) != 3 {
+		t.Fatalf("want 3 rows, got %d: %+v", len(got), got)
+	}
+	if got[0].Amount != 930000 || got[0].BankFailed || got[0].Reference != "VFICa1b2c3d4" {
+		t.Fatalf("row 0 (success) mismatch: %+v", got[0])
+	}
+	if got[1].Amount != 1500000 || !got[1].BankFailed || got[1].BankError != "Tài khoản không hợp lệ" {
+		t.Fatalf("row 1 (failed) mismatch: %+v", got[1])
+	}
+	if got[2].Amount != 2000000 || !got[2].BankFailed || got[2].BankError != "Hết hạn mức" {
+		t.Fatalf("row 2 (không thành công) must be BankFailed: %+v", got[2])
+	}
+}
+
+func TestParseTransferResultExcel_OnePayBannerDoesNotStealColumns(t *testing.T) {
+	// Row 1 mentions "Số tiền" in a banner cell at col 0; actual header is row 2.
+	rows := [][]interface{}{
+		{"Tổng số tiền: 1,500,000 VND", "", "", "", "", ""},
+		{"STT", "Số tài khoản", "Tên người thụ hưởng", "Ngân hàng thụ hưởng", "Số tiền", "Nội dung chuyển khoản"},
+		{float64(1), "0123456789", "NGUYEN VAN A", "MB", "1,500,000 VND", "VFIC11223344"},
+	}
+	got, err := ParseTransferResultExcel(bytes.NewReader(buildWorkbook(t, rows)))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(got) != 1 || got[0].Amount != 1500000 || got[0].AccountNumber != "0123456789" || got[0].Reference != "VFIC11223344" {
+		t.Fatalf("row 0 mismatch: %+v", got)
+	}
+}

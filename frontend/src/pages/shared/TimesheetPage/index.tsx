@@ -20,6 +20,7 @@ import { useTimesheetStatsConfig } from "@/hooks/useTimesheetStatsConfig";
 import { useApproveAllTimesheets, useResetAllTimesheets, useTimesheetSummary } from "@/hooks/api/useTimesheets";
 import { TransferUploadPanel } from "@/components/billing/TransferUploadPanel";
 import { billingKeys, useBankTransferExport } from "@/hooks/api/useBilling";
+import { QueryKeys } from "@/lib/queryKeys";
 import { useAuth } from "@/contexts";
 import { hasCapability } from "@/lib/rbac";
 import { parseTimesheetStatusFilter } from "@/utils/timesheetFilterHelpers";
@@ -156,6 +157,8 @@ export default function TimesheetPage() {
 
   const handleTransferUploaded = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: billingKeys.all });
+    void queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.all });
+    void queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.legacyAll });
   }, [queryClient]);
 
   const statsFilters = useMemo(() => ({
@@ -314,10 +317,10 @@ export default function TimesheetPage() {
                 </Button>
               </>
             )}
-            {/* PAYSUB-145 ruling 01/12: upload = quanly/ketoan (casbin
-                POST /billing/uploads); giamdoc is GET-only, admin uses its
-                own console dialogs here. */}
-            {canUploadTransferResult(user?.role) && !isAdmin && (
+            {/* PAYSUB-145 ruling 01/12: upload = admin/quanly/ketoan (casbin
+                POST /billing/uploads); giamdoc is GET-only. Desktop matches
+                mobile parity (TimesheetPageHeaderMobile). */}
+            {canUploadTransferResult(user?.role) && (
               <Button
                 type="button"
                 variant="outline"

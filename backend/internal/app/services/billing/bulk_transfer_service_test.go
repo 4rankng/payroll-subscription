@@ -510,6 +510,46 @@ func TestImportResultRejectsUnreadableFile(t *testing.T) {
 	}
 }
 
+// TestImportResultSkipsBankFailedMBankRow ensures a failed bank transfer in
+// an MBank "Kết quả giao dịch" statement never marks timesheets paid even
+// when the row echoes a valid minted VFIC code.
+func TestImportResultSkipsBankFailedMBankRow(t *testing.T) {
+	code := "VFICdead1234"
+	payload, err := json.Marshal(domain.TransactionCodeData{
+		BulkTransfer: &domain.BulkTransferPayData{
+			EmployeeID:   7,
+			TimesheetIDs: []uint{12},
+			Amount:       500000,
+			FromDate:     time.Date(2026, 12, 1, 0, 0, 0, 0, clock.DefaultLocation),
+			ToDate:       time.Date(2026, 12, 7, 0, 0, 0, 0, clock.DefaultLocation),
+		},
+	})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	rows := [][]interface{}{
+		{"THÔNG TIN CHI TIẾT GIAO DỊCH LÔ"},
+		{"STT", "Số Tài khoản", "Tên người thụ hưởng", "Ngân hàng thụ hưởng", "Số tiền", "Chi tiết thanh toán", "Trạng thái giao dịch", "Bút toán tài khoản phụ"},
+		{float64(1), "0700111222", "NGUYEN VAN A", "MB", "500000.0", code, "Thất bại", "TK bị khóa"},
+	}
+	ts := &timesheetStub{byEmployee: map[uint][]*domain.Timesheet{7: {
+		bulkTs(12, 7, 500000, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+	}}}
+	codes := &txnCodeStub{byCode: map[string]*domain.TransactionCode{code: {Code: code, Data: payload}}}
+	svc := NewBulkTransferService(ts, &employeeStub{}, codes, nil, nil, nil)
+
+	res, err := svc.ImportResult(context.Background(), buildWorkbook(t, rows))
+	if err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	if res.TimesheetsPaid != 0 || res.RowsMatched != 0 || len(res.Failures) != 1 {
+		t.Fatalf("failed bank row must not mark paid: %+v", res)
+	}
+	if !strings.Contains(res.Failures[0].Reason, "Thất bại") {
+		t.Errorf("failure reason = %q, want bank failure detail", res.Failures[0].Reason)
+	}
+}
+
 // --- small helpers -------------------------------------------------------
 
 func keysOf(m map[uint]domain.PaymentStatusUpdate) []uint {

@@ -20,11 +20,23 @@ import {
 } from '@/components/ui/card';
 import { AlertTriangle } from 'lucide-react';
 import { InlineAlert } from '@/components/shared/InlineAlert';
-import type { TransferUploadResult } from '@/services/api/billing.service';
+import type {
+  TransferUploadResult,
+  TransferUploadRowFailure,
+  TransferUploadRowMatch,
+} from '@/services/api/billing.service';
+import { formatCurrency } from '@/utils/formatters';
 
 const CYCLES = [1, 2, 3, 4] as const;
 
-/** Error copy for a failed upload: what failed plus the recovery path. */
+/** Current Kỳ (1..4) from today's day of month, matching ChuyenLoDialog. */
+const currentKy = (): number => {
+  const day = new Date().getDate();
+  if (day <= 7) return 1;
+  if (day <= 14) return 2;
+  if (day <= 21) return 3;
+  return 4;
+};
 function uploadErrorMessage(error: unknown): string {
   const apiError = error as { message?: string; http_status?: number } | null;
   if (apiError?.http_status === 403) {
@@ -47,13 +59,12 @@ interface TransferUploadPanelProps {
  * a whole-file rejection means zero rows processed.
  */
 export function TransferUploadPanel({ workMonth, onUploaded }: TransferUploadPanelProps) {
-  const [cycle, setCycle] = useState<number>(1);
+  const [cycle, setCycle] = useState<number>(currentKy);
   const [file, setFile] = useState<File | null>(null);
   const [outcome, setOutcome] = useState<TransferUploadResult | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const upload = useTransferUpload(workMonth);
-
   const canSubmit = file !== null && workMonth.length === 7 && !upload.isPending;
 
   const handleSubmit = () => {
@@ -85,7 +96,7 @@ export function TransferUploadPanel({ workMonth, onUploaded }: TransferUploadPan
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           <div className="space-y-2">
             <Label htmlFor="billing-cycle">Kỳ</Label>
             <Select value={String(cycle)} onValueChange={(v) => setCycle(Number(v))}>
@@ -138,6 +149,7 @@ function UploadOutcome({ outcome }: { outcome: TransferUploadResult }) {
   }
 
   const rejected = outcome.status === 'rejected';
+  const matched = outcome.matched ?? [];
 
   return (
     <div
@@ -147,39 +159,76 @@ function UploadOutcome({ outcome }: { outcome: TransferUploadResult }) {
     >
       <p className="font-medium">
         {rejected ? 'Từ chối toàn bộ file' : 'Đã xác minh'} — {outcome.rows_ok}/{outcome.rows_total} dòng
-        hợp lệ
+        khớp
+        {outcome.rows_failed > 0 ? ` · ${outcome.rows_failed} dòng lệch/lỗi` : ''}
       </p>
       {rejected && (
         <p className="mt-1">Đã gửi thông báo đẩy đến tất cả quản trị viên. Kỳ bị đóng băng cho đến khi có file sửa đúng.</p>
       )}
+      {matched.length > 0 && <RowMatches matched={matched} />}
       {outcome.failures.length > 0 && <RowFailures failures={outcome.failures} />}
     </div>
   );
 }
 
-function RowFailures({
-  failures,
-}: {
-  failures: { row: number; cccd: string; reason: string }[];
-}) {
+function RowMatches({ matched }: { matched: TransferUploadRowMatch[] }) {
   return (
-    <table className="mt-2 w-full text-xs">
-      <thead>
-        <tr className="text-left">
-          <th className="py-1 pr-2">Dòng</th>
-          <th className="py-1 pr-2">CCCD</th>
-          <th className="py-1">Lý do</th>
-        </tr>
-      </thead>
-      <tbody>
-        {failures.map((f) => (
-          <tr key={`${f.row}-${f.cccd}`} className="border-t border-slate-200">
-            <td className="py-1 pr-2 font-mono">{f.row}</td>
-            <td className="py-1 pr-2 font-mono">{f.cccd}</td>
-            <td className="py-1">{f.reason}</td>
+    <div className="mt-2 overflow-x-auto">
+      <p className="mb-1 text-xs font-medium text-emerald-900">Các dòng đã khớp &amp; đánh dấu đã trả</p>
+      <table className="w-full text-xs">
+        <thead>
+          <tr className="text-left">
+            <th className="py-1 pr-2">Dòng</th>
+            <th className="py-1 pr-2">Số TK / CCCD</th>
+            <th className="py-1 pr-2">Họ tên</th>
+            <th className="py-1 pr-2 text-right">Số tiền</th>
+            <th className="py-1 text-right">Dòng công</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {matched.map((m, idx) => (
+            <tr
+              key={`${m.row}-${m.account_number ?? ''}-${m.cccd ?? ''}-${idx}`}
+              className="border-t border-emerald-200/80"
+            >
+              <td className="py-1 pr-2 font-mono">{m.row}</td>
+              <td className="py-1 pr-2 font-mono">{m.account_number || m.cccd || '—'}</td>
+              <td className="py-1 pr-2">{m.full_name || '—'}</td>
+              <td className="py-1 pr-2 text-right font-mono tabular-nums">{formatCurrency(m.amount)}</td>
+              <td className="py-1 text-right font-mono tabular-nums">{m.timesheets_paid}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RowFailures({ failures }: { failures: TransferUploadRowFailure[] }) {
+  return (
+    <div className="mt-2 overflow-x-auto">
+      <p className="mb-1 text-xs font-medium text-red-900">Các dòng lệch / không khớp</p>
+      <table className="w-full text-xs">
+        <thead>
+          <tr className="text-left">
+            <th className="py-1 pr-2">Dòng</th>
+            <th className="py-1 pr-2">Số TK / CCCD</th>
+            <th className="py-1">Lý do</th>
+          </tr>
+        </thead>
+        <tbody>
+          {failures.map((f, idx) => (
+            <tr
+              key={`${f.row}-${f.account_number ?? ''}-${f.cccd ?? ''}-${idx}`}
+              className="border-t border-slate-200"
+            >
+              <td className="py-1 pr-2 font-mono">{f.row}</td>
+              <td className="py-1 pr-2 font-mono">{f.account_number || f.cccd || '—'}</td>
+              <td className="py-1">{f.reason}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

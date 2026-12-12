@@ -458,6 +458,14 @@ func (s *BulkTransferService) ImportResult(ctx context.Context, data []byte) (*B
 	codeByRow := make(map[int]string, len(rows))
 	uniqueCodes := make([]string, 0, len(rows))
 	for _, row := range rows {
+		if row.BankFailed {
+			result.Failures = append(result.Failures, RowFailure{
+				Row:     row.RowNumber,
+				Account: row.AccountNumber,
+				Reason:  bankFailureReason(row),
+			})
+			continue
+		}
 		code := vficCodePattern.FindString(row.Reference)
 		if code == "" {
 			result.Failures = append(result.Failures, RowFailure{

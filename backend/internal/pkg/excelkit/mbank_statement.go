@@ -73,17 +73,17 @@ func mapStatementHeaderRow(row []string) MBankStatementCols {
 		switch {
 		case cols.BankName < 0 && strings.Contains(normalized, "ngân hàng thụ hưởng"):
 			cols.BankName = j
-		case cols.AccountNumber < 0 && strings.Contains(normalized, "số tài khoản"):
+		case cols.AccountNumber < 0 && (strings.Contains(normalized, "số tài khoản") || strings.Contains(normalized, "số tk")):
 			cols.AccountNumber = j
-		case cols.TransactionCode < 0 && strings.Contains(normalized, "chi tiết thanh toán"):
+		case cols.TransactionCode < 0 && (strings.Contains(normalized, "chi tiết thanh toán") || strings.Contains(normalized, "nội dung chuyển khoản") || strings.Contains(normalized, "nội dung")):
 			cols.TransactionCode = j
-		case cols.Status < 0 && strings.Contains(normalized, "trạng thái giao dịch"):
+		case cols.Status < 0 && (strings.Contains(normalized, "trạng thái giao dịch") || (strings.Contains(normalized, "trạng thái") && !strings.Contains(normalized, "hạch toán"))):
 			cols.Status = j
 		case cols.Amount < 0 && strings.Contains(normalized, "số tiền"):
 			cols.Amount = j
-		case cols.AccountName < 0 && strings.Contains(normalized, "thụ hưởng"):
+		case cols.AccountName < 0 && (strings.Contains(normalized, "thụ hưởng") || strings.Contains(normalized, "tên")):
 			cols.AccountName = j
-		case cols.BankRef < 0 && strings.Contains(normalized, "bút toán") && !strings.Contains(normalized, "trạng thái"):
+		case cols.BankRef < 0 && (strings.Contains(normalized, "bút toán") || strings.Contains(normalized, "tài khoản phụ")) && !strings.Contains(normalized, "trạng thái"):
 			cols.BankRef = j
 		}
 	}

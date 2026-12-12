@@ -3,15 +3,17 @@ package billing
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
 	"api-server/internal/domain"
+	"api-server/internal/pkg/clock"
 
 	"github.com/xuri/excelize/v2"
 )
-
 // uploadRepoStub records the mutations ProcessUpload makes so the tests can
 // assert what would reach the database.
 type uploadRepoStub struct {
@@ -130,7 +132,7 @@ func TestProcessUploadDuplicateHealsStaleCounters(t *testing.T) {
 		Cycle: 4, WorkMonth: "2026-11", EmployeeID: 1, ProjectID: 1,
 		TimesheetID: 1, SourceUploadID: prior.ID, PaidAmount: 800000, CreatedAt: now,
 	}}}
-	svc := NewTransferUploadService(uploads, ky, nil, nil, nil, nil, nil, nil)
+	svc := NewTransferUploadService(uploads, ky, nil, nil, nil, nil, nil, nil, nil)
 
 	result, err := svc.ProcessUpload(context.Background(), 4, "2026-11", "proof.xlsx", transferResultBytes(t, "FT-HEAL"), 1)
 	if err != nil {
@@ -170,7 +172,7 @@ func TestProcessUploadDuplicateKeepsCorrectCounters(t *testing.T) {
 		Cycle: 4, WorkMonth: "2026-11", EmployeeID: 1, ProjectID: 1,
 		TimesheetID: 1, SourceUploadID: prior.ID, PaidAmount: 800000, CreatedAt: now,
 	}}}
-	svc := NewTransferUploadService(uploads, ky, nil, nil, nil, nil, nil, nil)
+	svc := NewTransferUploadService(uploads, ky, nil, nil, nil, nil, nil, nil, nil)
 
 	result, err := svc.ProcessUpload(context.Background(), 4, "2026-11", "proof.xlsx", transferResultBytes(t, "FT-HEAL"), 1)
 	if err != nil {
@@ -201,7 +203,7 @@ func TestProcessUploadDuplicateBackfillsStoredWorkbook(t *testing.T) {
 		TimesheetID: 1, SourceUploadID: prior.ID, PaidAmount: 800000, CreatedAt: now,
 	}}}
 	assets := &assetStorerStub{}
-	svc := NewTransferUploadService(uploads, ky, nil, nil, nil, assets, nil, nil)
+	svc := NewTransferUploadService(uploads, ky, nil, nil, nil, nil, assets, nil, nil)
 
 	data := transferResultBytes(t, "FT-ASSET")
 	result, err := svc.ProcessUpload(context.Background(), 4, "2026-11", "proof.xlsx", data, 1)
@@ -241,7 +243,7 @@ func TestProcessUploadDuplicateKeepsStoredWorkbook(t *testing.T) {
 		TimesheetID: 1, SourceUploadID: prior.ID, PaidAmount: 800000, CreatedAt: now,
 	}}}
 	assets := &assetStorerStub{}
-	svc := NewTransferUploadService(uploads, ky, nil, nil, nil, assets, nil, nil)
+	svc := NewTransferUploadService(uploads, ky, nil, nil, nil, nil, assets, nil, nil)
 
 	if _, err := svc.ProcessUpload(context.Background(), 4, "2026-11", "proof.xlsx", transferResultBytes(t, "FT-ASSET"), 1); err != nil {
 		t.Fatalf("process upload: %v", err)
@@ -263,7 +265,7 @@ func TestProcessUploadDuplicateUnparsableFallsBackToStoredOutcome(t *testing.T) 
 		CreatedAt: now, UpdatedAt: now,
 	}
 	uploads := &uploadRepoStub{prior: prior}
-	svc := NewTransferUploadService(uploads, &kyPaidStub{}, nil, nil, nil, nil, nil, nil)
+	svc := NewTransferUploadService(uploads, &kyPaidStub{}, nil, nil, nil, nil, nil, nil, nil)
 
 	result, err := svc.ProcessUpload(context.Background(), 4, "2026-11", "proof.xlsx", []byte("not a workbook"), 1)
 	if err != nil {
@@ -274,5 +276,191 @@ func TestProcessUploadDuplicateUnparsableFallsBackToStoredOutcome(t *testing.T) 
 	}
 	if len(uploads.updates) != 0 {
 		t.Fatalf("fallback must not rewrite counters, got %d updates", len(uploads.updates))
+	}
+}
+
+// passthroughTxManager runs the transaction callback directly in unit tests.
+type passthroughTxManager struct {
+	domain.TransactionManager
+}
+
+func (passthroughTxManager) WithTransaction(ctx context.Context, fn func(txCtx context.Context) error) error {
+	return fn(ctx)
+}
+
+// notifierStub records rejection pushes.
+type notifierStub struct {
+	calls int
+}
+
+func (s *notifierStub) NotifyUsersByRole(ctx context.Context, role domain.UserRole, notificationType domain.NotificationType, title, message string) error {
+	s.calls++
+	return nil
+}
+
+// reconEmployeeStub serves ID, CCCD, and bank-account lookups for reconciliation tests.
+type reconEmployeeStub struct {
+	domain.EmployeeRepository
+	byID      map[uint]*domain.Employee
+	byAccount map[string]*domain.Employee
+}
+
+func (s *reconEmployeeStub) GetByID(ctx context.Context, id uint) (*domain.Employee, error) {
+	if e, ok := s.byID[id]; ok {
+		return e, nil
+	}
+	return nil, domain.NewNotFoundError("not found")
+}
+
+func (s *reconEmployeeStub) GetByBankAccountNumber(ctx context.Context, account string) (*domain.Employee, error) {
+	if e, ok := s.byAccount[account]; ok {
+		return e, nil
+	}
+	return nil, domain.NewNotFoundError("not found")
+}
+
+// TestProcessUpload_MBankStatementReconcilesStatusAndAmount verifies:
+//   - row 1 (Thành công, account + amount match) -> paid + employee_pay_cycles + Matched
+//   - row 2 (Thất bại) -> never marked paid, reported in Failures with bank error
+//   - row 3 (Thành công, amount mismatch) -> never marked paid, reported in Failures with ₫
+func TestProcessUpload_MBankStatementReconcilesStatusAndAmount(t *testing.T) {
+	rows := [][]interface{}{
+		{"NGÂN HÀNG TMCP QUÂN ĐỘI"},
+		{"THÔNG TIN CHI TIẾT GIAO DỊCH LÔ"},
+		{"STT", "Số Tài khoản(A/C No.)", "Tên người thụ hưởng(Beneficiary)", "Ngân hàng thụ hưởng", "Số tiền(Amount)", "Chi tiết thanh toán(Payment Detail)", "Trạng thái giao dịch(Status)", "Bút toán tài khoản phụ"},
+		{float64(1), "0111222333", "NGUYEN VAN A", "MB", "1500000.0", "CL0001", "Thành công", "FT001"},
+		{float64(2), "0444555666", "TRAN THI B", "MB", "900000.0", "CL0002", "Thất bại", "Sai số tài khoản"},
+		{float64(3), "0777888999", "LE VAN C", "MB", "1000000.0", "CL0003", "Thành công", "FT003"},
+	}
+	data := buildWorkbook(t, rows)
+
+	empA := bulkEmployee(1, "Nguyễn Văn A", "0111222333")
+	empB := bulkEmployee(2, "Trần Thị B", "0444555666")
+	empC := bulkEmployee(3, "Lê Văn C", "0777888999")
+	emps := &reconEmployeeStub{
+		byID: map[uint]*domain.Employee{1: empA, 2: empB, 3: empC},
+		byAccount: map[string]*domain.Employee{
+			"0111222333": empA,
+			"0444555666": empB,
+			"0777888999": empC,
+		},
+	}
+	ts := &timesheetStub{byEmployee: map[uint][]*domain.Timesheet{
+		1: {
+			bulkTs(10, 1, 700000, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+			bulkTs(11, 1, 800000, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+		},
+		2: {bulkTs(20, 2, 900000, domain.TimesheetStatusApproved, domain.PaymentStatusPending)},
+		3: {bulkTs(30, 3, 1200000, domain.TimesheetStatusApproved, domain.PaymentStatusPending)},
+	}}
+	uploads := &uploadRepoStub{}
+	ky := &kyPaidStub{}
+	svc := NewTransferUploadService(uploads, ky, ts, emps, nil, passthroughTxManager{}, nil, &notifierStub{}, nil)
+
+	res, err := svc.ProcessUpload(context.Background(), 1, "2026-12", "mbank-kq.xlsx", data, 9)
+	if err != nil {
+		t.Fatalf("process upload: %v", err)
+	}
+	if res.Status != domain.TransferUploadStatusVerified || res.RowsTotal != 3 || res.RowsOK != 1 || res.RowsFailed != 2 {
+		t.Fatalf("outcome = %+v, want verified total=3 ok=1 failed=2", res)
+	}
+	if len(res.Matched) != 1 || res.Matched[0].Account != "0111222333" || res.Matched[0].Amount != 1500000 || res.Matched[0].TimesheetsPaid != 2 {
+		t.Fatalf("matched = %+v, want 1 row for 0111222333 @ 1500000 (2 ts)", res.Matched)
+	}
+	if len(ky.upserts) != 2 {
+		t.Fatalf("employee_pay_cycles upserts = %d, want 2 (only empA's timesheets)", len(ky.upserts))
+	}
+	if ts.byEmployee[1][0].PaymentStatus != domain.PaymentStatusPaid || ts.byEmployee[1][1].PaymentStatus != domain.PaymentStatusPaid {
+		t.Fatalf("empA timesheets must be paid")
+	}
+	if ts.byEmployee[2][0].PaymentStatus != domain.PaymentStatusPending {
+		t.Fatalf("bank-failed empB timesheet must stay pending")
+	}
+	if ts.byEmployee[3][0].PaymentStatus != domain.PaymentStatusPending {
+		t.Fatalf("amount-mismatched empC timesheet must stay pending")
+	}
+	if len(res.Failures) != 2 {
+		t.Fatalf("failures = %+v, want 2", res.Failures)
+	}
+	if !strings.Contains(res.Failures[0].Reason, "Thất bại") || !strings.Contains(res.Failures[0].Reason, "Sai số tài khoản") {
+		t.Errorf("bank failure reason = %q, want status + bank error", res.Failures[0].Reason)
+	}
+	if !strings.Contains(res.Failures[1].Reason, "1.000.000₫") || !strings.Contains(res.Failures[1].Reason, "1.200.000₫") {
+		t.Errorf("amount mismatch reason = %q, want formatted ₫ amounts", res.Failures[1].Reason)
+	}
+}
+
+// TestProcessUpload_OnePayVFICTranchesAndAccountCheck verifies that OnePay
+// eMB_BulkPayment workbooks reconcile via VFIC transaction codes (including
+// two split tranches for the same employee) and reject account mismatches.
+func TestProcessUpload_OnePayVFICTranchesAndAccountCheck(t *testing.T) {
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, clock.DefaultLocation)
+	to := time.Date(2026, 12, 7, 0, 0, 0, 0, clock.DefaultLocation)
+	code1 := "VFIC1111aaaa"
+	code2 := "VFIC2222bbbb"
+	codeWrongAcc := "VFIC3333cccc"
+
+	mkPayload := func(empID uint, ids []uint, amount int64) []byte {
+		b, err := json.Marshal(domain.TransactionCodeData{
+			BulkTransfer: &domain.BulkTransferPayData{
+				EmployeeID:   empID,
+				TimesheetIDs: ids,
+				Amount:       amount,
+				FromDate:     from,
+				ToDate:       to,
+			},
+		})
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		return b
+	}
+
+	rows := [][]interface{}{
+		{"DANH SÁCH GIAO DỊCH(LIST OF TRANSACTIONS)"},
+		{"STT", "Số tài khoản", "Tên người thụ hưởng", "Ngân hàng thụ hưởng", "Số tiền", "Nội dung chuyển khoản"},
+		{float64(1), "0111222333", "NGUYEN VAN A", "MB", float64(500000), code1},
+		{float64(2), "0111222333", "NGUYEN VAN A", "MB", float64(300000), code2},
+		{float64(3), "9999999999", "TRAN THI B", "MB", float64(400000), codeWrongAcc},
+	}
+	data := buildWorkbook(t, rows)
+
+	empA := bulkEmployee(1, "Nguyễn Văn A", "0111222333")
+	empB := bulkEmployee(2, "Trần Thị B", "0444555666")
+	emps := &reconEmployeeStub{byID: map[uint]*domain.Employee{1: empA, 2: empB}}
+	ts := &timesheetStub{byEmployee: map[uint][]*domain.Timesheet{
+		1: {
+			bulkTs(10, 1, 500000, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+			bulkTs(11, 1, 300000, domain.TimesheetStatusApproved, domain.PaymentStatusPending),
+		},
+		2: {bulkTs(20, 2, 400000, domain.TimesheetStatusApproved, domain.PaymentStatusPending)},
+	}}
+	codes := &txnCodeStub{byCode: map[string]*domain.TransactionCode{
+		code1:        {Code: code1, Data: mkPayload(1, []uint{10}, 500000)},
+		code2:        {Code: code2, Data: mkPayload(1, []uint{11}, 300000)},
+		codeWrongAcc: {Code: codeWrongAcc, Data: mkPayload(2, []uint{20}, 400000)},
+	}}
+	uploads := &uploadRepoStub{}
+	ky := &kyPaidStub{}
+	svc := NewTransferUploadService(uploads, ky, ts, emps, codes, passthroughTxManager{}, nil, &notifierStub{}, nil)
+
+	res, err := svc.ProcessUpload(context.Background(), 1, "2026-12", "eMB_BulkPayment.xlsx", data, 9)
+	if err != nil {
+		t.Fatalf("process upload: %v", err)
+	}
+	if res.Status != domain.TransferUploadStatusVerified || res.RowsTotal != 3 || res.RowsOK != 2 || res.RowsFailed != 1 {
+		t.Fatalf("outcome = %+v, want verified total=3 ok=2 failed=1", res)
+	}
+	if len(res.Matched) != 2 {
+		t.Fatalf("matched = %+v, want 2 tranches", res.Matched)
+	}
+	if ts.byEmployee[1][0].PaymentStatus != domain.PaymentStatusPaid || ts.byEmployee[1][1].PaymentStatus != domain.PaymentStatusPaid {
+		t.Fatalf("both split tranches of empA must be paid")
+	}
+	if ts.byEmployee[2][0].PaymentStatus != domain.PaymentStatusPending {
+		t.Fatalf("account-mismatched empB timesheet must stay pending")
+	}
+	if !strings.Contains(res.Failures[0].Reason, "số tài khoản không khớp") {
+		t.Errorf("account mismatch reason = %q", res.Failures[0].Reason)
 	}
 }

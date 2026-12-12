@@ -24,6 +24,23 @@ const ENDPOINTS = {
   bulkTransferResult: '/payrolls/bulk-transfer-result',
 } as const;
 
+export interface TransferUploadRowMatch {
+  row: number;
+  cccd?: string;
+  account_number?: string;
+  full_name?: string;
+  amount: number;
+  reference?: string;
+  timesheets_paid: number;
+}
+
+export interface TransferUploadRowFailure {
+  row: number;
+  cccd?: string;
+  account_number?: string;
+  reason: string;
+}
+
 export interface TransferUploadResult {
   upload_id: number;
   status: 'pending' | 'verified' | 'rejected';
@@ -31,7 +48,8 @@ export interface TransferUploadResult {
   rows_total: number;
   rows_ok: number;
   rows_failed: number;
-  failures: { row: number; cccd: string; reason: string }[];
+  matched?: TransferUploadRowMatch[];
+  failures: TransferUploadRowFailure[];
 }
 
 export interface TransferUploadSummary {

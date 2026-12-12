@@ -34,12 +34,13 @@ export function NhapKQDialog({ open, onOpenChange }: NhapKQDialogProps) {
 
   const handleUploaded = () => {
     void queryClient.invalidateQueries({ queryKey: QueryKeys.billing.all });
+    void queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.all });
     void queryClient.invalidateQueries({ queryKey: QueryKeys.timesheets.legacyAll });
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg gap-0 overflow-hidden rounded-xl p-0 sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] max-w-lg gap-0 overflow-y-auto rounded-xl p-0 sm:max-w-2xl">
         <div className="px-6 pt-5 pb-4">
           <DialogTitle className="text-base font-semibold text-foreground">
             Nhập KQ chuyển lô
